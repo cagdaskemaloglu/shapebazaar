@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRequestClient } from "@/lib/supabase/requestClient";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createCheckoutForm, SITE_URL } from "@/lib/iyzico";
+import {
+  getPaytrConfig, createPaytrToken, orderIdToOid, clientIp, PAYTR_PAYMENT_URL,
+} from "@/lib/paytr";
+import { SITE_URL } from "@/lib/siteUrl";
 import { collectModelIds, priceCart, PRICE_TOLERANCE_TL, normalizeTrPhone, type ModelPricingRow } from "@shapebazaar/shared";
 
 export async function POST(req: NextRequest) {
@@ -19,6 +22,13 @@ export async function POST(req: NextRequest) {
         (address.district != null && (typeof address.district !== "string" || address.district.length > 80))) {
       return NextResponse.json({ error: "Teslimat adresi eksik veya geçersiz", code: "INVALID_ADDRESS" }, { status: 400 });
     }
+
+    const cfg = getPaytrConfig();
+    if (!cfg) {
+      console.error("[payment/init] PayTR yapılandırması eksik: PAYTR_MERCHANT_ID / PAYTR_MERCHANT_KEY / PAYTR_MERCHANT_SALT / PAYTR_TEST_MODE(0|1)");
+      return NextResponse.json({ error: "Ödeme sistemi şu an kullanılamıyor", code: "PAYMENT_NOT_CONFIGURED" }, { status: 503 });
+    }
+    const locale: "tr" | "en" = body?.locale === "en" ? "en" : "tr";
 
     // ── FİYAT: istemcinin gönderdiği tutarlara GÜVENME ─────────────────────────────────────
     // Tasarım ücreti ve ağırlık veritabanından okunur, tutar sunucuda yeniden hesaplanır. Aksi halde
@@ -59,91 +69,34 @@ export async function POST(req: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    const nameParts = (profile?.full_name ?? "Ad Soyad").split(" ");
-    const firstName = nameParts[0] || "Ad";
-    const lastName  = nameParts.slice(1).join(" ") || "Soyad";
     // `05XX…` yazımı eskiden "+9005XX…" oluyordu: önce profil, sonra sepetteki adres telefonu E.164'e çevrilir
-    const phone     = normalizeTrPhone(profile?.phone) ?? normalizeTrPhone(address.phone) ?? "+905000000000";
+    const phone = normalizeTrPhone(profile?.phone) ?? normalizeTrPhone(address.phone) ?? "+905000000000";
 
-    const conversationId = `SB-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    const now = new Date().toISOString().replace("T", " ").slice(0, 19);
-
-    const iyzData = await createCheckoutForm({
-      locale:         "tr",
-      conversationId,
-      price:          subtotal.toFixed(2),
-      paidPrice:      grandTotal.toFixed(2),
-      currency:       "TRY",
-      basketId:       conversationId,
-      paymentGroup:   "PRODUCT",
-      callbackUrl:    `${SITE_URL}/api/payment/callback`,
-      enabledInstallments: [1],
-      buyer: {
-        id:                  user.id.slice(0, 36),
-        name:                firstName,
-        surname:             lastName,
-        gsmNumber:           phone.startsWith("+") ? phone : `+90${phone}`,
-        email:               user.email ?? "user@shapebazaar.com",
-        identityNumber:      "11111111111",
-        lastLoginDate:       now,
-        registrationDate:    now,
-        registrationAddress: address.line1 ?? "Adres",
-        ip:                  req.headers.get("x-forwarded-for")?.split(",")[0] ?? "127.0.0.1",
-        city:                address.city  ?? "Istanbul",
-        country:             "Turkey",
-        zipCode:             "34000",
-      },
-      shippingAddress: {
-        contactName: address.name  ?? `${firstName} ${lastName}`,
-        city:        address.city  ?? "Istanbul",
-        country:     "Turkey",
-        address:     address.line1 ?? "Adres",
-        zipCode:     "34000",
-      },
-      billingAddress: {
-        contactName: address.name  ?? `${firstName} ${lastName}`,
-        city:        address.city  ?? "Istanbul",
-        country:     "Turkey",
-        address:     address.line1 ?? "Adres",
-        zipCode:     "34000",
-      },
-      basketItems: items.map((item) => ({
-        id:        item.modelId,
-        name:      item.modelTitle.slice(0, 64),
-        category1: "3D Baskı",
-        itemType:  "PHYSICAL" as const,
-        price:     item.itemTotal.toFixed(2),
-      })),
-    });
-
-    if (iyzData.status !== "success") {
-      console.error("İyzico init error:", iyzData);
-      return NextResponse.json({ error: iyzData.errorMessage ?? "İyzico hatası" }, { status: 400 });
-    }
+    // Sipariş UUID'si önceden üretilir: PayTR `merchant_oid` = UUID'nin tiresiz hâli (yalnızca alfanümerik kabul eder);
+    // bildirimde (callback) siparişi bu sayede doğrudan bulur.
+    const orderId = crypto.randomUUID();
+    const oid = orderIdToOid(orderId);
 
     // Siparişi kaydet. Kullanıcı yukarıda doğrulandı (cookie/Bearer); yazmalar admin client ile
     // yapılır — `order_items` için hiç INSERT policy yok (006) ve `orders` için de kullanıcıya
     // INSERT/UPDATE hakkı vermek alıcının status/total_amount'u kendi eliyle yazmasına izin verir.
     const admin = adminForPricing;
-    const { data: order, error: orderErr } = await admin
-      .from("orders")
-      .insert({
-        buyer_id:       user.id,
-        status:         "pending",
-        shipping_cost:  shipping,
-        platform_fee:   platformFee,
-        total_amount:   grandTotal,
-        recipient_name: address.name,
-        address_line1:  address.line1,
-        city:           address.city,
-        district:       address.district ?? "",
-        phone:          address.phone    ?? "",
-        payment_id:     conversationId,
-      })
-      .select("id")
-      .single();
+    const { error: orderErr } = await admin.from("orders").insert({
+      id:             orderId,
+      buyer_id:       user.id,
+      status:         "pending",
+      shipping_cost:  shipping,
+      platform_fee:   platformFee,
+      total_amount:   grandTotal,
+      recipient_name: address.name,
+      address_line1:  address.line1,
+      city:           address.city,
+      district:       address.district ?? "",
+      phone:          address.phone    ?? "",
+      payment_id:     oid,
+    });
 
-    if (orderErr || !order) {
+    if (orderErr) {
       console.error("Order insert error:", orderErr);
       return NextResponse.json({ error: "Sipariş oluşturulamadı" }, { status: 500 });
     }
@@ -151,7 +104,7 @@ export async function POST(req: NextRequest) {
     // Order items
     const { error: itemsErr } = await admin.from("order_items").insert(
       items.map((item) => ({
-        order_id:      order.id,
+        order_id:      orderId,
         model_id:      item.modelId,
         model_title:   item.modelTitle,
         material:      item.material,
@@ -168,14 +121,38 @@ export async function POST(req: NextRequest) {
     if (itemsErr) {
       // Kalemsiz sipariş kalmasın (tasarımcı kazancı/puan şartı order_items'a bağlı)
       console.error("Order items insert error:", itemsErr);
-      await admin.from("orders").delete().eq("id", order.id);
+      await admin.from("orders").delete().eq("id", orderId);
       return NextResponse.json({ error: "Sipariş oluşturulamadı" }, { status: 500 });
     }
 
-    return NextResponse.json({
-      checkoutFormContent: iyzData.checkoutFormContent,
-      token:               iyzData.token,
-    });
+    // PayTR ödeme oturumu. Sepet satırları + kargo = payment_amount (kuruş, tamsayı).
+    let token: string;
+    try {
+      token = await createPaytrToken(cfg, {
+        userIp:      clientIp(req.headers),
+        merchantOid: oid,
+        email:       user.email ?? `${oid}@shapebazaar.com`,
+        amountKurus: Math.round(grandTotal * 100),
+        basket: [
+          ...items.map((i): [string, string, number] => [i.modelTitle.slice(0, 60), i.itemTotal.toFixed(2), 1]),
+          ["Kargo", shipping.toFixed(2), 1],
+        ],
+        userName:    address.name,
+        userAddress: [address.line1, address.district, address.city].filter(Boolean).join(" "),
+        userPhone:   phone,
+        okUrl:       `${SITE_URL}/${locale}/payment/success?orderId=${orderId}`,
+        failUrl:     `${SITE_URL}/${locale}/payment/failed?orderId=${orderId}`,
+        lang:        locale,
+      });
+    } catch (e) {
+      console.error("[payment/init] PayTR token error:", e);
+      await admin.from("orders").delete().eq("id", orderId); // ödeme başlatılamadı → bekleyen sipariş kalmasın
+      return NextResponse.json({ error: "Ödeme başlatılamadı. Lütfen tekrar deneyin.", code: "PAYMENT_PROVIDER_ERROR" }, { status: 502 });
+    }
+
+    // İstemci bu adresi açar: web tam sayfa yönlendirir, mobil WebView'a yükler. Sonuç için güvenilir kaynak,
+    // PayTR'ın sunucuya gönderdiği bildirimdir (/api/payment/callback); ok/fail sayfaları sadece kullanıcı arayüzüdür.
+    return NextResponse.json({ paymentUrl: PAYTR_PAYMENT_URL + token, orderId });
 
   } catch (err) {
     console.error("Payment init error:", err);

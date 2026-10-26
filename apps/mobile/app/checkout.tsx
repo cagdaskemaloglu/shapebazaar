@@ -37,27 +37,17 @@ function parsePaymentResult(rawUrl: string): { status: "success" | "failed"; ord
   }
 }
 
-// checkoutFormContent = <script>...</script><div id="iyzipay-checkout-form"></div>
-// Statik HTML olarak gömüyoruz: WebView'in parser'ı script'leri kendisi çalıştırır
-// (web'deki gibi innerHTML + script yeniden oluşturma gerekmez).
-function buildHtml(content: string) {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<style>html,body{margin:0;padding:12px;background:#F8FAFC;font-family:-apple-system,Roboto,sans-serif}</style>
-</head><body>${content}</body></html>`;
-}
-
 type Phase = "loading" | "ready" | "error";
 
 export default function CheckoutScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [errorMsg, setErrorMsg] = useState("");
   const [errorCode, setErrorCode] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
-  const [html, setHtml] = useState<string | null>(null);
+  const [payUrl, setPayUrl] = useState<string | null>(null);
   const [webLoaded, setWebLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -111,6 +101,7 @@ export default function CheckoutScreen() {
           grandTotal: grandTotal(),
           platformFee: grandTotal() * 0.1,
           address,
+          locale: i18n.language === "en" ? "en" : "tr",
         });
 
         const send = (accessToken: string) =>
@@ -143,12 +134,15 @@ export default function CheckoutScreen() {
         const data = await res.json().catch(() => ({}));
         // Sunucu fiyatları yeniden hesaplar; sepetteki tutar güncelse (tasarımcı fiyatı değişti vb.) durdurur
         if (res.status === 409 && data.code === "PRICE_CHANGED") return fail(t("payment.priceChanged"), "PRICE_CHANGED");
-        if (!res.ok || data.error || !data.checkoutFormContent) {
+        if (!res.ok || data.error || !data.paymentUrl) {
           console.warn("[checkout] init failed:", res.status, data?.error);
           return fail(t("payment.initError"), `HTTP_${res.status}`);
         }
 
-        setHtml(buildHtml(data.checkoutFormContent));
+        // PayTR güvenli ödeme sayfası. ANA belge olarak yüklenir (iframe değil): ödeme sonrası PayTR, kullanıcıyı
+        // bizim /payment/success|failed adresimize yönlendirir; bu ana çerçeve gezintisini aşağıda yakalıyoruz.
+        // (Alt çerçeve gezintileri onShouldStartLoadWithRequest'e düşmez.) Kesin sonuç sunucuya PayTR bildirimiyle gelir.
+        setPayUrl(data.paymentUrl);
         setPhase("ready");
       } catch (e) {
         console.warn("[checkout] init error:", e);
@@ -228,10 +222,10 @@ export default function CheckoutScreen() {
         </View>
       )}
 
-      {phase === "ready" && html && (
+      {phase === "ready" && payUrl && (
         <WebView
           originWhitelist={["https://*", "http://*", "about:*"]}
-          source={{ html, baseUrl: WEB_BASE_URL }}
+          source={{ uri: payUrl }}
           javaScriptEnabled
           domStorageEnabled
           thirdPartyCookiesEnabled

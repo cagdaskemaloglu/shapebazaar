@@ -1,113 +1,124 @@
 # ShapeBazaar Mobile — Mimari Kararlar
 
 > Bu doküman, ShapeBazaar'ın React Native/Expo mobil uygulamasına geçişi için
-> alınan mimari kararları ve gerekçelerini kayıt altına alır. Hem insan
-> geliştiricilerin hem de bu projede çalışacak Claude oturumlarının referans
-> alması için yazılmıştır.
+> alınan mimari kararları ve gerekçelerini kayıt altına alır.
 >
-> **Durum:** Kararlar alındı, geliştirme henüz başlamadı.
-> **Kapsam (v1):** Sadece alıcı (buyer) akışı — browse, sepet, ödeme, sipariş takibi.
-> Tasarımcı/partner/admin panelleri v1'de YOK, web'de kalmaya devam ediyor.
+> **Durum (Ekim 2026):** Faz 0–6 ve profil/fotoğraf/hesap silme özellikleri kodlandı; ödeme **PayTR**'a taşındı (Faz 9). Hangilerinin cihazda
+> test edildiği ve neyin beklediği: `docs/ROADMAP.md` ve `docs/TESTING.md`. Sistem geneli: `docs/ARCHITECTURE.md`.
 
 ---
 
 ## 1. Teknoloji Yığını
 
-| Katman | Seçim | Gerekçe |
+| Katman | Seçim | Gerekçe / Not |
 |---|---|---|
-| Framework | **React Native + Expo** (managed workflow, EAS Build) | Ekip zaten React/TypeScript biliyor; Expo App Store/Play Store build sürecini (imzalama, provisioning) büyük ölçüde otomatikleştiriyor. |
-| Backend | **Aynı Supabase projesi** (ayrı backend YOK) | Supabase JS client RN'de birebir çalışıyor. Aynı DB, aynı RLS politikaları, aynı Storage bucket'ları — sıfır backend tekrarı. |
-| Sunucu tarafı işlemler (ödeme vb.) | **Mevcut Next.js API route'ları** (`apps/web/src/app/api/*`) | Mobil app bunlara HTTPS ile istek atar. İyzico entegrasyonu, admin işlemleri gibi server-only mantık ikinci kez yazılmaz. |
-| State yönetimi | **Zustand** (cart.ts zaten bunu kullanıyor) | RN'de sorunsuz çalışır, web ile aynı store mantığı `packages/shared`'a taşınabilir. |
-| Stil | **NativeWind** (Tailwind sınıflarını RN'de kullanmayı sağlıyor) | Web'deki `className="text-sm text-[var(--text-primary)]..."` alışkanlığını büyük ölçüde korur, iki ayrı stil dili öğrenmeye gerek kalmaz. |
-| 3D Viewer | **expo-gl + expo-three** (native render, saf Three.js — react-three-fiber DEĞİL) | WebView'a göre çok daha akıcı. İlk planda react-three-fiber vardı ama Faz 3'te, Expo SDK 57 ile r3f'in `expo-gl` sürüm bağımlılığı arasında bilinen bir uyumsuzluk (gerçek cihazda çökme riski) tespit edildi; bu yüzden web'deki `ModelViewer.tsx` ile birebir aynı yaklaşıma (saf Three.js sahne yönetimi, GLView üzerinde) geçildi. Daha az soyutlama katmanı, daha az sürüm çakışması riski. |
-| Navigasyon | **Expo Router** (dosya tabanlı, Next.js App Router'a kavramsal olarak çok yakın) | Next.js'teki `[locale]/models/[id]` gibi dinamik route alışkanlığı doğrudan taşınır. |
-| i18n | **i18next + react-i18next** (mesaj JSON yapısı web'dekiyle aynı desende) | `messages/en.json`/`tr.json`'daki alıcı-kapsamındaki namespace'ler (`modelDetail`, `modelsPage`, `cart`, `auth`, vb.) doğrudan referans alınarak kopyalanır. |
-| Push bildirim | **Expo Notifications** (v1 sonrası, Faz 7) | Sipariş durum güncellemeleri için. |
+| Framework | React Native + Expo (SDK 57) | — |
+| Backend | Aynı Supabase projesi | Web ile birebir aynı DB, RLS, Storage. |
+| Sunucu tarafı işlemler | Mevcut Next.js API route'ları (`apps/web/src/app/api/*`) | Mobil, `createRequestClient()` ile hem Bearer token (mobile) hem cookie (web) destekleyen route'ları çağırır — bkz. Bölüm 4. |
+| State yönetimi | Zustand (`packages/shared/src/cart/`) | `createCartStore(storage?)` — web `localStorage`, mobile `AsyncStorage`. |
+| Stil | NativeWind (`4.1.23` — **caret kullanmayın**, `4.2.x` bozuk) | Web'deki Tailwind alışkanlığını korur. |
+| 3D Viewer | `expo-gl` + `expo-three` (saf Three.js, react-three-fiber DEĞİL) | Bkz. Bölüm 2 — bu karar birkaç kez revize edildi. |
+| Navigasyon | Expo Router | Next.js App Router'a kavramsal olarak yakın. |
+| i18n | i18next + react-i18next + expo-localization | `nav`/`auth` namespace'leri web'den taşındı. |
+| Ödeme (mobil) | `react-native-webview` | Bkz. Bölüm 4 — PayTR ödeme adresi WebView'e **ana belge** olarak yüklenir. |
 
 ---
 
-## 2. Repo Yapısı (Monorepo)
+## 2. 3D Viewer — Kararın Evrimi (önemli, tekrar keşfetmeyin)
+
+**İlk plan:** `react-three-fiber`. **Terk edildi:** Expo SDK 57 ile r3f'in
+`expo-gl` peer sürüm bağımlılığı arasında bilinen bir uyumsuzluk (gerçek
+cihazda çökme riski) bulundu.
+
+**İkinci plan (uygulanan):** `expo-gl` + `expo-three`, web'deki
+`ModelViewer.tsx` ile aynı yaklaşım (saf Three.js sahne yönetimi, GLView
+üzerinde). Bu yolda karşılaşılan ve çözülen sorunlar:
+
+1. **`THREE.WebGLRenderer: WebGL 1 is not supported since r163`** — three.js
+   r163'ten itibaren WebGL1 desteğini kaldırdı, ama `expo-gl`'in verdiği
+   context (mevcut `expo-three@8.0.0` ile birlikte kullanıldığında) WebGL1
+   varsayıyor. **Çözüm:** `three` sürümünü `0.162.0`'a sabitledik. `npm ls`
+   bir "invalid peer" uyarısı verecek (expo-three `^0.166.0` istiyor) — bu
+   zararsız, three.js'in WebGL1 kaldırma sınırı (r163) expo-three'nin beyan
+   ettiği peer aralığından daha kritik.
+
+2. **`ProgressEvent doesn't exist` / `Cannot convert null value to object`** —
+   `loader.load(url, ...)` metodu tarayıcıya özgü `FileLoader`/`XMLHttpRequest`
+   altyapısını kullanıyor, RN'de yok. **Çözüm:** dosyayı RN'in `fetch()`'i ile
+   indirip loader'ın `.parse(data)` metoduna vermek (`.load()` hiç
+   kullanılmıyor).
+
+3. **3MF formatı: "Cannot read property 'mesh' of undefined"** —
+   `ThreeMFLoader`'ın kendisi three.js'in tarayıcıya özgü DOM/XML API'lerine
+   dayanıyor. Bir DOMParser polyfill'i (`@xmldom/xmldom`) denendi, muhtemelen
+   `querySelector` desteklemediği için başarısız oldu. **Karar: 3MF formatı
+   mobile v1'den bilinçli olarak kapsam dışı bırakıldı.** STL ve OBJ test
+   edildi ve çalışıyor; 3MF modelleri mobile'da "desteklenmiyor, web'de
+   görüntüleyin" mesajı gösteriyor, web'de sorunsuz çalışmaya devam ediyor.
+
+4. **Rotasyon jesti aşırı hassastı** (küçük dokunuşta model birkaç tur
+   dönüyordu) — `PanResponder`'ın `gesture.dx`/`gesture.dy` değerleri jestin
+   BAŞINDAN BERİ kümülatiftir, her `onPanResponderMove` çağrısında bunu
+   doğrudan rotasyona eklemek üstel bir birikime yol açıyordu. **Çözüm:** bir
+   önceki değerden farkı (delta) alıp eklemek.
+
+5. **ScrollView, viewer'ın dokunma jestini çalıyordu** (sayfa kayıyordu) —
+   capture-fazı `PanResponder` handler'ları tek başına yeterli olmadı.
+   **Çözüm:** `ModelViewer3D`'ye bir `onInteractionChange(active: boolean)`
+   prop'u eklendi; üst ekran, kullanıcı viewer'a dokunduğu sürece kendi
+   `ScrollView`'ını `scrollEnabled={false}` ile native seviyede kapatıyor.
+
+---
+
+## 3. Repo Yapısı (Monorepo)
 
 ```
-shapebazaar/                     ← repo kökü
+shapebazaar/
 ├── apps/
-│   ├── web/                     ← mevcut Next.js uygulaması (taşınacak)
-│   │   ├── src/
-│   │   ├── public/
-│   │   ├── next.config.ts
-│   │   └── package.json
-│   └── mobile/                  ← yeni Expo uygulaması
-│       ├── app/                 ← Expo Router route'ları
-│       ├── components/
-│       ├── CLAUDE.md            ← mobile'a özel yönergeler (bkz. ayrı dosya)
-│       └── package.json
+│   ├── web/          ← Next.js (Vercel Root Directory: apps/web)
+│   └── mobile/        ← Expo Router
 ├── packages/
-│   └── shared/                  ← iki app'in de kullandığı ortak kod
-│       ├── pricing/             ← printPricing.ts (birebir taşınır, sıfır bağımlılık)
-│       ├── types/                ← Model, Order, CartItem, Profile vb. TS tipleri
-│       ├── constants/            ← CATEGORIES, MATERIALS, COLORS, SCALES, INFILLS
-│       ├── queries/               ← fetchModels gibi Supabase sorgu fonksiyonları
-│       │                            (supabase client dışarıdan inject edilir)
-│       └── package.json
-├── supabase/                     ← DEĞİŞMEZ, kökte kalır (tek backend, iki app paylaşır)
-├── package.json                  ← root workspace tanımı (npm workspaces)
-└── .github/workflows/            ← DEĞİŞMEZ (migration workflow zaten kökte)
+│   └── shared/
+│       ├── src/pricing/       ← calcPrintCost, calcTotalPrice
+│       ├── src/types/          ← Model, Order (CartItem BURADA DEĞİL, cart/'ta)
+│       ├── src/constants/       ← CATEGORIES, MATERIALS, COLORS, SCALES, INFILLS
+│       ├── src/queries/models.ts ← fetchModels, fetchModel, canRateModel, fetchRatings, submitRating
+│       ├── src/storage/          ← getModelPublicUrl, getModelSignedUrl
+│       └── src/cart/              ← createCartStore (CartItem tipi burada, tek kaynak)
+├── supabase/           ← değişmez, kökte
+└── .github/workflows/    ← değişmez, kökte
 ```
 
-**Paket yöneticisi:** npm workspaces (zaten npm kullanılıyor, yeni bir araç
-öğrenmeye gerek yok). İleride build cache/paralel build gerekirse Turborepo
-eklenebilir — v1 için şart değil.
-
-**Neden `packages/shared`'a `printPricing.ts` taşınıyor?** Bu dosya zaten
-Next.js'e hiçbir bağımlılığı olmayan saf TypeScript — taşınması sıfır risk,
-ve bu oturumda gördüğümüz gibi (aynı hesaplama mantığının iki yerde ayrı ayrı
-yazılıp senkron kalması gereken senaryo) tam olarak önlemek istediğimiz
-tekrar türünden.
+**Dikkat:** `CartItem` tipi SADECE `cart/index.ts`'te tanımlı olmalı. Daha
+önce `types/index.ts`'te de bir kopyası vardı, `index.ts`'in "ambiguous
+export" hatası vermesine yol açmıştı — silindi.
 
 ---
 
-## 3. Auth Stratejisi
+## 4. Ödeme Stratejisi — PayTR (iyzico'dan geçildi)
 
-- Aynı Supabase Auth projesi, aynı kullanıcı tablosu.
-- RN tarafında `@supabase/supabase-js` + `@react-native-async-storage/async-storage`
-  (session persistence için).
-- E-posta/şifre girişi: web'deki `LoginForm`/`RegisterForm` mantığının RN
-  karşılığı — aynı Supabase çağrıları (`signInWithPassword`, `signUp`).
-- Google OAuth: `expo-auth-session` ile deep-link tabanlı redirect akışı
-  (web'deki gibi popup değil, mobilde native tarayıcı açılıp uygulamaya geri döner).
-- Şifremi unuttum akışı: web'de zaten kurulu olan `resetPasswordForEmail` /
-  `updateUser` akışının aynısı — deep link `redirectTo` mobil app scheme'ine
-  (`shapebazaar://auth/reset-password`) yönlendirilir.
+Ödeme sağlayıcısı **PayTR iFrame API**. Mobilde kart bilgisi uygulamaya hiç girmez; PayTR'ın güvenli sayfası WebView'de açılır.
 
----
-
-## 4. Ödeme Stratejisi (İyzico + Store Politikaları)
-
-**Önemli uyumluluk notu:** ShapeBazaar **fiziksel ürün** (3D baskı) satıyor,
-dijital içerik/hizmet değil. Bu yüzden Apple'ın "harici ödeme kullanılamaz,
-In-App Purchase şart" kuralı **buraya uygulanmaz** — fiziksel mal/hizmet
-satışı İyzico gibi harici bir ödeme sağlayıcısıyla App Store/Play Store
-kurallarına uygun şekilde yapılabilir. (Bu konuda başvuru öncesi güncel
-App Store Review Guidelines 3.1.3 ve Play Store Payments Policy'yi tekrar
-kontrol etmenizi öneririm — politikalar zaman zaman güncelleniyor.)
-
-**Akış:**
-1. Mobil app, mevcut `POST /api/payment/init` route'una istek atar (aynı endpoint, web'de kullanılan).
-2. Dönen İyzico checkout URL'i bir **in-app browser** (`expo-web-browser`) içinde açılır.
-3. Ödeme tamamlanınca İyzico, mevcut `/api/payment/callback` route'una server-side post eder (bu değişmez).
-4. Mobil app, deep link veya polling ile sipariş durumunu kontrol edip kullanıcıyı "Sipariş Alındı" ekranına yönlendirir.
-
-Bu sayede İyzico entegrasyonu (imza doğrulama dahil, Faz 1'de güvenli olduğunu
-doğruladığımız kısım) **hiç değişmeden** iki platformda da çalışır.
-
----
+1. `app/checkout.tsx`, `POST {WEB}/api/payment/init`'e sepeti (+ `locale`) `Authorization: Bearer <access_token>` ile gönderir (`401`'de oturumu yenileyip bir kez daha dener; `PRICE_CHANGED` için ayrı mesaj).
+2. Sunucu fiyatı yeniden hesaplar, siparişi kaydeder ve `{ paymentUrl, orderId }` döner (`paymentUrl` = `https://www.paytr.com/odeme/guvenli/<token>`).
+3. WebView **`source={{ uri: paymentUrl }}`** ile **ana belge** olarak yükler. *iframe veya `html` kullanılmaz:* alt çerçeve gezintileri `onShouldStartLoadWithRequest`'e düşmez; ödeme sonrası PayTR kullanıcıyı bizim `/payment/success|failed` sayfamıza ana çerçevede yönlendirir ve biz bu gezintiyi yakalarız.
+4. Sonuç URL'si yalnız **kendi host'umuzda** (`www.shapebazaar.com` / `EXPO_PUBLIC_WEB_URL` host'u) eşleşirse sonuç sayılır; başarıda sepet temizlenir ve native `payment/success` (sipariş no), başarısızda `payment/failed` (sepet korunur) açılır. Yakalama tek seferliktir (`finished` ref), çıkış onayı + Android geri tuşu vardır.
+5. **Kesin sonuç sunucuya PayTR bildirimiyle gelir** (`/api/payment/callback`); başarı ekranı sadece arayüzdür. Bildirim birkaç saniye gecikebilir → Siparişler sekmesi her odakta yenilenir, listelenen siparişler yalnızca `paid_at` dolu olanlardır.
+6. Hata ekranı sunucu/token/ağ ayrımını kodla gösterir (`NO_SESSION`, `HTTP_401_TOKEN/SERVER`, `PRICE_CHANGED`, `HTTP_xxx`, `NETWORK`).
 
 ## 5. Neler Web'de Kalıyor (v1 kapsamı DIŞINDA)
+- Tasarımcı model yükleme/düzenleme, Partner paneli, Admin paneli
+- 3MF format desteği (mobile — bkz. Bölüm 2)
+- "Nasıl Çalışır" / Misyon-Vizyon gibi içerik sayfaları
 
-- Tasarımcı model yükleme/düzenleme (`/upload`, `/models/[id]/edit`)
-- Partner (yazıcı ortağı) paneli
-- Admin paneli
-- "Nasıl Çalışır" / Misyon-Vizyon gibi içerik sayfaları (mobilde basit bir WebView linkiyle veya hiç gösterilmeyebilir)
-
-Bunlar v1 sonrası ayrı fazlarda değerlendirilecek (bkz. `ROADMAP.md`).
+## 6. Sonradan eklenen mimari kararlar (Faz 4–9)
+- **Gezinme:** 5 sekme (Ana sayfa, Ara, Sepet, Siparişler, Profil). Ürün (`models/[id]`) ve sipariş (`order/[id]`) detayı **`(tabs)` içinde gizli sekme** (`href: null`), `backBehavior="history"`; alt çubuk görünür kalır. Detay ekranları `key={id}` ile sarılır ve odak kaybedilince unmount olur (3D viewer GL bağlamı arkada yaşamasın).
+- **Kimlikli API çağrıları:** `lib/api.ts` → `apiPost` (Bearer, `401`'de oturum yenileme, `ApiError.data` ile sunucu yanıtı). Teslim onayı, hesap silme bunu kullanır; ödeme ekranı kendi akışına sahiptir.
+- **Veri erişimi:** tüm okumalar `@shapebazaar/shared` sorgularıyla; `profiles`'ta **açık kolon listesi** (`useProfile`), `select("*")` yok. Hassas yazma yok (sipariş, ödeme, çekim yalnız sunucu).
+- **Ürün kartı (`ModelCard`):** 4:3 çerçeve, `contain`; vitrin fotoğrafı varsa sol üstte mini buton → görsel çevrilir, buton "3D"ye döner; fiyat satırında kargo hariç baskı ücreti. **`Animated` kullanılmaz**: görüntü `face`/`scaleX` state'inden çizilir, çevirme `requestAnimationFrame` ile state günceller (Animated'da görüntü bir basış geride kalıyordu).
+- **3D viewer (`ModelViewer3D`):** dünya eksenli (trackball) döndürme + eylemsizlik, hassasiyet görünüm genişliğine oranlı, oransal pinch zoom, başlangıç yönelimi `rotation` x/y/**z** (radyan, web ile aynı), `colorHex` değişince model rengi anında güncellenir, dolgu ışığı. 3MF yok.
+- **Fotoğraf galerisi (`PrintPhotoStrip`):** `visible` ile `index` **ayrı** state; kaydırma olayı yalnız `index`'i günceller (eskiden kapanırken yeniden açılıyordu).
+- **Dil:** i18next; cihaz dili + Profil'den kalıcı seçim (`setAppLanguage`, AsyncStorage).
+- **Profil:** `app/(tabs)/profile.tsx` (menü, dil, yasal bağlantılar — web sayfaları `WebBrowser` ile, hesap silme, çıkış), `app/account/edit.tsx` (ad, kullanıcı adı, şehir, hakkında), `app/account/delete.tsx` (web ile aynı API: önce `dryRun` ile engeller/etki, sonra yazıyla onay). Tasarımcı/yazıcı/admin için "Web panelini aç" kartı.
+- **Google OAuth (Expo Go):** `redirectTo` host'u IP ise Supabase allow-list'e bakmadan reddeder → `AuthProvider` dev'de host'u `127.0.0.1`'e çevirir; geliştirmede hata metni `redirectTo`'yu gösterir.
+- **Mağaza:** `eas.json` (`preview`, `production`), `usesNonExemptEncryption: false`; ikon/splash görselleri henüz yok (`docs/FAZ8-STORE-HAZIRLIK.md`).

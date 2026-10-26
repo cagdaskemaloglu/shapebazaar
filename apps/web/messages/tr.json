@@ -676,7 +676,7 @@
         "list": [
           "Yazıcı ortağı: siparişinizi basan ve kargolayan yazıcı ortağı, yalnızca siparişi yerine getirmek için teslimat adınızı, adresinizi, telefonunuzu ve sipariş içeriğini görür.",
           "Tasarımcı: modelinizin satıldığını ve satış istatistiklerini görür; alıcının kimlik ve adres bilgisini görmez.",
-          "Hizmet sağlayıcılar (veri işleyenler): barındırma, veritabanı, kimlik doğrulama ve dosya depolama (Supabase, Vercel), ödeme altyapısı ([ÖDEME SAĞLAYICISI]), e-posta gönderimi (Resend) ve Google ile giriş. Bu sağlayıcılar verileri yalnızca bizim adımıza ve talimatlarımız doğrultusunda işler.",
+          "Hizmet sağlayıcılar (veri işleyenler): barındırma, veritabanı, kimlik doğrulama ve dosya depolama (Supabase, Vercel), ödeme altyapısı (PayTR), e-posta gönderimi (Resend) ve Google ile giriş. Bu sağlayıcılar verileri yalnızca bizim adımıza ve talimatlarımız doğrultusunda işler.",
           "Yetkili kurum ve kuruluşlar: mevzuatın zorunlu kıldığı durumlarda."
         ]
       },
@@ -1051,6 +1051,22 @@
       "AWAITING_DELIVERY_PAYOUT": "Kargoladığınız {count} işin teslim onayı bekleniyor. Kazancınız teslimden sonra yatar, sonra hesabınızı silebilirsiniz.",
       "DESIGNER_SHIPPED_ORDERS": "Modellerinizi içeren {count} sipariş kargoda. Teslim edilince kazancınız yatar, sonra hesabınızı silebilirsiniz.",
       "NOT_FOUND": "Hesap bulunamadı."
+    }
+  },
+  "refunds": {
+    "tab": "İadeler",
+    "hint": "Tasarımcı hesabı silinince iptal edilen, eksik tutar tahsil edilen veya iptalden sonra ödemesi gelen siparişler. \"İade et\" PayTR üzerinden iade yapar. Kısmi iade için tutarı girin (boşsa tamamı iade edilir).",
+    "empty": "İade bekleyen sipariş yok.",
+    "button": "İade et",
+    "amountPlaceholder": "Tutar (₺)",
+    "confirm": "₺{amount} PayTR üzerinden iade edilecek. Onaylıyor musunuz?",
+    "done": "İade yapıldı.",
+    "failed": "İade başarısız",
+    "reasons": {
+      "designer_account_deleted": "Tasarımcı hesabı silindi",
+      "amount_mismatch": "Tahsil edilen tutar uyuşmadı",
+      "paid_after_cancel": "İptal edildikten sonra ödeme geldi",
+      "other": "Diğer"
     }
   }
 }

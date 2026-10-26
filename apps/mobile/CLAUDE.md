@@ -4,74 +4,118 @@ Bu dosya, `apps/mobile/` içinde çalışan herhangi bir Claude (Code) oturumunu
 ilk okuması gereken dosyadır. Amacı: web uygulamasıyla tutarlı, tekrar
 üretmeyen, mağaza onayına hazır bir mobil uygulama inşa etmek.
 
+## 📍 Güncel durum (Ekim 2026)
+Faz 0–3 cihazda test edildi. Faz 4–6 (sepet, ödeme, siparişler/takip), profil, baskı fotoğrafları (vitrin kartı, galeri), hesap silme ve **PayTR'a geçiş** kodlandı; hangilerinin cihazda doğrulandığı ve neyin beklediği için `docs/ROADMAP.md` (üstteki özet tablo) ve `docs/TESTING.md`. Sırada: PayTR kurulum/test, 011–012 migration'ları, mağaza hazırlığı (`docs/FAZ8-STORE-HAZIRLIK.md`). Yeni oturum önce `docs/ROADMAP.md`'yi okumalı.
+
 ## Proje bağlamı
 ShapeBazaar, Türkiye merkezli bir 3D baskı pazaryeri. Tasarımcılar model
 yüklüyor, alıcılar seçip sipariş veriyor, yazıcı ortakları basıp kargoluyor.
 Bu mobil app **sadece alıcı akışını** kapsıyor (v1). Detaylar için:
 - `../../docs/mobile/ARCHITECTURE.md` — mimari kararlar ve gerekçeleri
-- `../../docs/mobile/ROADMAP.md` — hangi fazda neyin yapılacağı
+- `../../docs/ROADMAP.md` — hangi fazda neyin yapıldığı/yapılacağı
 - `../web/` — referans alınacak mevcut web implementasyonu
 
 ## Altın kural: Web'i referans al, kopyalama
 Bir ekran/akış üzerinde çalışırken önce `apps/web/src/components/` içinde
-karşılığını bul ve iş mantığını (hangi alan zorunlu, fiyat nasıl hesaplanıyor,
-hangi RLS politikası hangi işlemi engelliyor) oradan anla. Ama:
+karşılığını bul ve iş mantığını oradan anla. Ama:
 - UI kodu **birebir port edilmez** — RN'in kendi bileşen/layout mantığı kullanılır.
 - İş mantığı (fiyat hesabı, validasyon kuralları) **kopyalanmaz**,
-  `packages/shared`'dan import edilir. Web'de `printPricing.ts`,
-  `fetchModels()` gibi paylaşılan kod varsa, mobile'da yeniden yazmak yerine
-  onu kullan. Paylaşılan bir şeyi mobile için özelleştirmen gerekiyorsa,
-  önce `packages/shared`'ı genişletmeyi düşün, sonra mobile'a özel kod yaz.
+  `packages/shared`'dan import edilir.
+
+## ⚠️ Bu projede zor yoldan öğrenilenler (tekrar keşfetme)
+
+### 1. Native 3D viewer — paket sürümleri kırılgan
+- `three` sürümü **`0.162.0`'a sabitli kalmalı** (üstüne çıkma). r163+
+  `WebGLRenderer`'dan WebGL1 desteğini kaldırdı, `expo-gl`'in verdiği context
+  ise (şu anki `expo-three@8.0.0` ile) WebGL1 varsayıyor. `npm ls three`
+  "invalid" peer uyarısı verecek (`expo-three` `^0.166.0` istiyor) — bu
+  **beklenen ve zararsız**, göz ardı edin.
+- `nativewind` **tam `4.1.23`'e sabitli kalmalı** (caret `^` kullanmayın).
+  `4.2.x` sürümleri `react-native-worklets/plugin` bulunamadı hatasıyla
+  bundling'i tamamen durduruyor.
+- `app.json`'da `icon`/`splash`/`adaptiveIcon` alanları YOK — gerçek görsel
+  dosyaları eklenene kadar (Faz 8) böyle kalmalı, yoksa bundling asset
+  hatasıyla çöküyor.
+
+### 2. Three.js loader'ları `.load()` değil `.parse()` ile kullanılmalı
+`STLLoader`/`OBJLoader`'ın `.load(url, ...)` metodu, tarayıcıya özgü
+`FileLoader`/`XMLHttpRequest`/`ProgressEvent` altyapısını kullanıyor — RN'de
+bunlar yok, "ProgressEvent doesn't exist" hatası verir. Doğru desen: dosyayı
+RN'in kendi `fetch()`'i ile indirip (`arrayBuffer()` veya `text()`), loader'ın
+`.parse(data)` metoduna vermek. `ModelViewer3D.tsx`'teki `loadModelFile()`
+fonksiyonu bu deseni uyguluyor, yeni bir loader eklerken aynı yaklaşımı takip
+edin.
+
+### 3. 3MF formatı desteklenmiyor (bilinçli karar)
+`ThreeMFLoader`, three.js'in tarayıcıya özgü DOM/XML API'lerine (muhtemelen
+`querySelector`) dayanıyor. İki farklı düzeltme denendi (DOMParser polyfill
+dahil), ikisi de "Cannot read property 'mesh' of undefined" hatasını
+çözemedi. **Bu formatı mobile'da desteklemeye çalışmayın** — `ModelViewer3D`
+zaten 3mf dosyalarını yüklemeden "desteklenmiyor" mesajı gösteriyor. Eğer
+ileride tekrar denenecekse: three.js'in kullandığı DOM API'lerini tam
+destekleyen ağır bir XML/DOM kütüphanesi (`@xmldom/xmldom` yetersiz kaldı)
+veya 3MF'in XML içeriğini elle (regex/manuel string parsing ile,
+DOMParser'a hiç dokunmadan) ayrıştıran özel bir mini-parser gerekebilir —
+ciddi bir efor, düşük öncelik.
+
+### 4. PanResponder + ScrollView çakışması
+Bir jest alanı (3D viewer gibi) bir `ScrollView` içindeyse:
+- PanResponder'da **capture-fazı** handler'ları (`onStartShouldSetPanResponderCapture`,
+  `onMoveShouldSetPanResponderCapture`) ve `onPanResponderTerminationRequest: () => false`
+  şart, ama tek başına iOS'ta yeterli olmayabiliyor.
+- En güvenilir çözüm: `onTouchStart`/`onTouchEnd` ile üst ekrana bir
+  "kullanıcı şu an viewer'a dokunuyor" sinyali gönderip, o sırada
+  `ScrollView`'ı `scrollEnabled={false}` ile **native seviyede** kapatmak.
+  `ModelViewer3D`'nin `onInteractionChange` prop'u bunun için var.
+- PanResponder'da `gesture.dx`/`gesture.dy` **jestin başından beri kümülatif**
+  değerlerdir, frame-başı delta değil — her `onPanResponderMove`'da doğrudan
+  toplamaya eklemeyin, bir önceki değerden farkını (delta) alın
+  (`onPanResponderGrant`'te sıfırlayıp izleyin).
+
+### 5. `models.file_url` tam URL değil, storage path'tir
+Supabase Storage'dan bir model dosyasını çekmeden önce MUTLAKA
+`getModelPublicUrl(supabase, model.file_url)` (`@shapebazaar/shared`) ile
+tam URL'e çevirin. Ham path'i doğrudan `fetch()`'e vermek 404 verir.
 
 ## Stil ve bileşen kuralları
 - NativeWind kullan (Tailwind sınıfları), web'deki renk token'larıyla birebir
-  aynı hex değerleri (`#FF6B35`, `#10B981`, `#1E293B`, `#F8FAFC`) — bunları
-  `tailwind.config.js`'de tema olarak tanımla, satır içi hex yazma.
-- Web'de `var(--text-primary)` gibi CSS custom property'lerle yapılan
-  light/dark mode ayrımı, RN'de `useColorScheme()` + NativeWind'in
-  `dark:` varyantlarıyla karşılanır.
+  aynı hex değerleri — `tailwind.config.js`'de tema olarak tanımlı.
 - Component dosya adlandırması web ile aynı desende: `PascalCase.tsx`.
 
 ## i18n kuralları
 - Çeviri anahtarları **web'deki `messages/en.json`/`tr.json` ile aynı isim ve
-  yapıda** olmalı (namespace + key). Örn. web'de `modelDetail.addToCart` neyse,
-  mobile'da da `modelDetail.addToCart` olmalı — anlamsız bir yeniden isimlendirme
-  gelecekte iki dosyayı elle senkron tutmayı zorlaştırır.
-- Sadece alıcı akışında kullanılan namespace'leri taşı (bkz. `ROADMAP.md` Faz 2).
-  Admin/partner/upload namespace'lerini taşımana gerek yok.
-- next-intl'e özgü `t.rich()` kalıpları (`<b>{chunks}</b>` gibi) i18next'te
-  `Trans` component'i ile karşılanır — birebir aynı sözdizimi değil, ama
-  aynı mesaj JSON'ını kullanabilirsin.
+  yapıda** olmalı. Sadece alıcı akışında kullanılan namespace'leri taşı.
+- next-intl'in `t.rich()` kalıpları i18next'te `Trans` component'i + `{{degisken}}`
+  (çift süslü parantez) interpolasyon sözdizimiyle karşılanıyor.
 
 ## Asla yapılmaması gerekenler
-- **Fiyat hesaplama mantığını (`calcPrintCost`, `calcTotalPrice`) mobile'da
-  yeniden yazma.** `packages/shared`'dan import et. Web ile mobile'da farklı
-  sonuç veren bir fiyat hesabı, gerçek para kaybına/güven sorununa yol açar.
-- **İyzico'yu native bir SDK ile entegre etmeye çalışma.** Mimari kararı
-  gereği ödeme, mevcut `/api/payment/*` route'ları + in-app browser üzerinden
-  yürütülüyor (bkz. `ARCHITECTURE.md`). Bunu değiştirmek büyük bir mimari
-  karar gerektirir, tek başına yapılmaz.
+- **Fiyat hesaplama mantığını mobile'da yeniden yazma.** `packages/shared`'dan import et.
+- **İyzico'yu native bir SDK ile entegre etmeye çalışma.** Ödeme, mevcut
+  `/api/payment/*` route'ları + WebView üzerinden yürütülüyor (bkz.
+  ARCHITECTURE.md). Route'lar Bearer token (`createRequestClient`) destekliyor.
 - **Yeni bir Supabase projesi/tablosu oluşturma.** Aynı backend, aynı şema.
-  Şema değişikliği gerekiyorsa `supabase/migrations/`'a (kökte) yeni bir
-  migration eklenir — web ve mobile aynı migration geçmişini paylaşır.
-- **RLS politikalarını mobile tarafında "bypass etmek" için service-role key
-  kullanma.** Mobile app, web'in client tarafı gibi `anon key` + RLS ile
-  çalışmalı. Service role key sadece server-side (Next.js API route'ları)
-  içindir ve mobile bundle'ına asla gömülmemeli.
-
-## Test
-- `packages/shared` içindeki paylaşılan mantık için testler zaten
-  `packages/shared/src/pricing/printPricing.test.ts`'te var (Vitest).
-  Mobile'a özel yeni iş mantığı eklersen, aynı Vitest kurulumuyla
-  `packages/shared` içinde test yaz — mobile'ın kendi test framework'üne
-  (varsa) gerek yok, paylaşılan kod tek bir yerde test edilir.
+- **RLS politikalarını mobile tarafında "bypass etmek" için service-role key kullanma.**
+- **`three` veya `nativewind` sürümünü yukarı çekme** (bkz. yukarıdaki "zor
+  yoldan öğrenilenler") — özellikle `npx expo install --fix` bu sürümleri
+  "düzeltmeye" çalışabilir, çalıştırdıktan sonra `package.json`'da bu iki
+  paketin sürümünü tekrar kontrol edin.
 
 ## Bir özellik eklerken izlenecek sıra
 1. `ROADMAP.md`'de hangi fazda olduğunu kontrol et, sırayı atlama.
-2. Web'deki karşılığını oku (component + kullandığı lib/hook'lar).
-3. Paylaşılması gereken bir iş mantığı varsa, önce `packages/shared`'a taşı/ekle
-   (web'i de bu paylaşılan koda bağlamayı unutma — böylece iki app aynı kaynağı kullanır).
+2. Web'deki karşılığını oku.
+3. Paylaşılması gereken bir iş mantığı varsa, önce `packages/shared`'a taşı/ekle.
 4. Mobile ekranını/bileşenini yaz.
-5. TR ve EN'de test et (i18n anahtarı eksikse sessizce İngilizce/Türkçe
-   karışık görünebilir — bu oturumda web'de defalarca karşılaştığımız hata
-   türü, mobile'da tekrarlanmamalı).
+5. TR ve EN'de test et.
+
+## Sonradan eklenen kurallar (Faz 4–9) — ihlal etme
+- **Ödeme:** PayTR ödeme adresi WebView'e **ana belge** olarak yüklenir (iframe/`html` değil). Sonuç sayfası yakalama yalnız kendi host'umuzda geçerli. Kesin sonuç sunucu bildirimidir; mobil sonuca güvenmez. Detay: `docs/mobile/ARCHITECTURE.md` §4.
+- **`Animated` kullanma** (bu kurulumda animasyon kareleri ekrana yansımıyor / görüntü geride kalıyor). `ModelCard` örneğini izle: state + `requestAnimationFrame`. Yeni animasyonu önce cihazda dene.
+- **`profiles` üzerinde `.select("*")` / `.select()` yok.** `useProfile`'daki gibi açık kolon listesi. Telefon/bakiye istemciden okunamaz.
+- **Hassas yazma yok:** sipariş, ödeme, çekim, fotoğraf onayı yalnız sunucu API'siyle. Kimlikli API için `lib/api.ts` (`apiPost`).
+- **Gizli sekmeler:** `(tabs)` altındaki detay ekranları `href: null`; yeni detay ekranı eklerken aynı kalıp (`key={id}` sarmalayıcı + odakta unmount).
+- **Modal/galeri:** "açık mı" ile "hangi öğe" ayrı state; kaydırma/olay işleyicileri `visible`'ı asla açmasın.
+- **i18n:** her metin TR+EN; anahtarlar eşit. Dil değişimi `setAppLanguage` ile (kalıcı).
+- **Hesap silme zorunlu (Apple 5.1.1(v))** — profilden erişilir; kuralları sunucuda (`docs/DECISIONS.md`).
+- **Telefon:** sepetteki telefon sunucuda E.164'e normalize edilir (`normalizeTrPhone`); istemci ham girdiyi gönderebilir.
+- **Fiyat:** istemci toplamı sunucuyla `≥ ₺1` farklıysa `409 PRICE_CHANGED` (kullanıcıya "sepeti yenile" mesajı). Ağırlığı olmayan model 50 g.
+- **Doğrulama:** `npx tsc --noEmit -p tsconfig.json`; `global.css` / `react-native-webview` tip hataları, paket kurulu değilken beklenen sandbox hatalarıdır.

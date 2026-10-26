@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PrintPhotosAdmin } from "@/components/admin/PrintPhotosAdmin";
 import { CatalogAdmin } from "@/components/admin/CatalogAdmin";
+import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
 
 interface OrderItem {
   id: string;
@@ -88,7 +89,8 @@ export function AdminDashboardClient() {
   const t     = useTranslations("admin");
   const tFree = useTranslations("modelsPage");
   const tPhotos = useTranslations("printPhotos");
-  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "test">("models");
+  const tRefunds = useTranslations("refunds");
+  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "test">("models");
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [pendingModels,   setPendingModels]   = useState<PendingModel[]>([]);
   const [pendingPartners, setPendingPartners] = useState<PendingPartner[]>([]);
@@ -331,6 +333,7 @@ export function AdminDashboardClient() {
             { id: "withdrawals", label: `${t("withdrawalRequests")} (${withdrawals.filter(w => w.status === "pending").length})` },
             { id: "photos",      label: `${tPhotos("tabPhotos")} (${pendingPhotoCount})`    },
             { id: "catalog",     label: tPhotos("tabCatalog")                            },
+            { id: "refunds",     label: tRefunds("tab")                                  },
             { id: "reports",     label: t("reportsTab")                                  },
             { id: "test",        label: "🧪 Test Siparişi", highlight: true            },
           ].map((t) => (
@@ -735,6 +738,7 @@ export function AdminDashboardClient() {
             {/* TEST SİPARİŞİ */}
             {tab === "photos"  && <PrintPhotosAdmin onPendingCount={setPendingPhotoCount} />}
             {tab === "catalog" && <CatalogAdmin />}
+            {tab === "refunds" && <RefundsAdmin />}
 
             {tab === "test" && (
               <div className="max-w-xl">

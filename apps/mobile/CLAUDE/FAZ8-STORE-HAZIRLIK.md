@@ -6,7 +6,7 @@
 
 | Konu | Sonuç | Bizim için anlamı |
 |---|---|---|
-| **Apple – fiziksel ürün ödemesi** (Guideline 3.1.3(e), yeni numaralamada 3.1.5) | Uygulama içinde tüketilmeyen **fiziksel ürün/hizmet** için uygulama içi satın alma (IAP) yerine Apple Pay / kart girişi gibi **başka ödeme yöntemleri kullanılmalı**. | iyzico ile kartlı ödeme **doğru ve zorunlu** yol; IAP **kullanmayın**. Forumlarda yanlış anlaşılma kaynaklı ret hikâyeleri var → inceleme notunda açıkça "fiziksel 3D baskı ürünü, kargoyla gönderilir" yazın (bkz. §4). |
+| **Apple – fiziksel ürün ödemesi** (Guideline 3.1.3(e), yeni numaralamada 3.1.5) | Uygulama içinde tüketilmeyen **fiziksel ürün/hizmet** için uygulama içi satın alma (IAP) yerine Apple Pay / kart girişi gibi **başka ödeme yöntemleri kullanılmalı**. | PayTR ile kartlı ödeme **doğru ve zorunlu** yol; IAP **kullanmayın**. Forumlarda yanlış anlaşılma kaynaklı ret hikâyeleri var → inceleme notunda açıkça "fiziksel 3D baskı ürünü, kargoyla gönderilir" yazın (bkz. §4). |
 | **Apple – hesap silme** (Guideline 5.1.1(v)) | Hesap oluşturmayı destekleyen uygulama, **uygulama içinden hesap silmeyi** de sunmak zorunda (31 Ocak 2022'den beri). Seçenek kolay bulunur olmalı; kişisel veriler silinmeli; yasal saklama yükümlülükleri ayrıca uygulanır. | **Mobilde şu an YOK → gönderim öncesi zorunlu iş.** (§3) |
 | **Google Play – kapalı test** | **13 Kasım 2023'ten sonra açılmış KİŞİSEL** geliştirici hesaplarında: en az **12 test kullanıcısı, kesintisiz 14 gün** kapalı testte kalmadan production başvurusu yapılamaz. **Kurumsal (organization) hesaplar muaf.** | Hesap türü takvimi belirler: kişisel hesapta en az ~3 hafta, kurumsalda yok. |
 | **Google Play – hesap silme** | Doğrulanamadı (arama sonuçları bu konuyu kapsamadı). Play Console'daki **Data safety** formu, hesap oluşturan uygulamalardan silme yolu / web bağlantısı ister. | Play Console'da formu doldururken net görülecek; hesap silmeyi Apple için zaten yapıyoruz, web bağlantısı da gerekecek. |
@@ -59,7 +59,7 @@ UPDATE orders SET refund_pending = FALSE, status = 'refunded' WHERE id = '<sipar
 **Web'den silme:** `https://www.shapebazaar.com/en/account/delete` (herkese açık; Google Data safety formundaki "hesap silme URL'si" alanı için).
 
 ## 4. İnceleme notu taslağı (App Review Notes)
-> ShapeBazaar sells **physical 3D-printed products** that are manufactured by independent print partners and shipped by courier to the customer. Payment is collected with a card through our payment provider (iyzico) inside a secure web form, as required by Guideline 3.1.3(e)/3.1.5 for physical goods. The app does not sell digital content or unlock digital features. Demo account: `<e-posta>` / `<şifre>`. To test checkout, `<test kartı bilgisi veya ekran kaydı>`.
+> ShapeBazaar sells **physical 3D-printed products** that are manufactured by independent print partners and shipped by courier to the customer. Payment is collected with a card through our payment provider (PayTR) inside a secure web form, as required by Guideline 3.1.3(e)/3.1.5 for physical goods. The app does not sell digital content or unlock digital features. Demo account: `<e-posta>` / `<şifre>`. To test checkout, `<test kartı bilgisi veya ekran kaydı>`.
 
 (İnceleyici gerçek kartla ödeme yapamayabilir; test ödeme yöntemini ya da ekran kaydını notta mutlaka belirtin.)
 

@@ -1,7 +1,7 @@
 # ShapeBazaar Mobile — Yol Haritası (v1: Sadece Alıcı)
 
 > Her faz, kendinden önceki fazın üzerine inşa edilecek şekilde sıralandı.
-> **Son güncelleme:** 010 canlıya uygulandı (denetim sorgusu hepsi true). Mobil profil fazı (6.8) ve 011 politika temizliği kodlandı. GitHub Actions migration iş akışı için `SUPABASE_ACCESS_TOKEN` ve `SUPABASE_DB_PASSWORD` secret'ları hâlâ güncellenmedi.
+> **Son güncelleme:** Ödeme altyapısı PayTR'a geçirildi (kod + testler hazır; kurulum ve test senden bekliyor, bkz. PAYTR-KURULUM.md). Mobil fotoğraf görüntüleyicisinin kendiliğinden açılma hatası düzeltildi.
 
 ## Faz 0 — Monorepo Geçişi ✅ TAMAMLANDI
 📄 Ayrıntılı adımlar: `MONOREPO_MIGRATION.md`
@@ -155,12 +155,18 @@ RLS/fonksiyon denetiminde (migration dosyalarına göre) bulunan ve **010_securi
 - İlk başarılı çalıştırmadan önce **migration geçmişi onarılmalı**: veritabanı elle kuruldu, geçmiş tablosunda 001–00x kayıtlı değil; `db push` 001'den başlayıp `CREATE TABLE` hatası alır. Elle uygulanmış sürümler `supabase migration repair --status applied …` ile işaretlenmeli (iş akışındaki `repair_versions` girdisi).
 - **010'a bağımlı kod (çekim API'si, admin çekim route'u) DB'de fonksiyonlar yokken çalışmaz → CI düzelene/010 elle uygulanana kadar bu kodu deploy etme.**
 
-## ⚠️ Engel — Ödeme altyapısı
-- iyzico canlı (production) başvurusu Findeks değerlendirmesi nedeniyle onaylanmadı → **gerçek ödeme alınamıyor**; şimdiye kadarki testler sandbox. Karar (4 Ekim 2026): şimdilik aksiyon yok, muhtemelen ödeme sağlayıcısı değişecek.
-- Sağlayıcıdan **bağımsız** kalanlar: sunucu fiyat doğrulaması (`priceCart`), sipariş/ürün kayıtları, yazıcı havuzu, fotoğraf akışı, hesap silme.
-- Sağlayıcıya **bağlı** kalanlar (değişince yeniden yazılacak): `lib/iyzico.ts`, `payment/init`, `payment/callback`, mobil `checkout.tsx` (iyzico checkout formunu WebView'da gösteriyor), iade (şu an elle).
-- Not: cüzdan/çekim sistemi kullanıcı bakiyesi tutuyor (parayı platform tutuyor görünümü). Yeni sağlayıcıyı seçerken **pazaryeri / alt üye iş yeri (split ödeme)** desteği ve mevzuat uyumu (ödeme hizmetleri mevzuatı) mutlaka sorulmalı.
-- Mağaza yayını için gerçek ödeme şart değil (inceleme notunda açıklanır), ama müşteriye açılmak için şart.
+## Faz 9 — Ödeme altyapısı: iyzico → PayTR ✅ KOD TAMAM, KURULUM + TEST BEKLİYOR
+iyzico canlı başvurusu reddedildi (Findeks değerlendirmesi); karar (7 Ekim 2026): **PayTR iFrame API**. Ayrıntılı kurulum/yama/test: **`PAYTR-KURULUM.md`**.
+- [x] `lib/paytr.ts`: token alma (`get-token`), HMAC imzaları, bildirim doğrulama (sabit zamanlı), iade API'si, `merchant_oid` ↔ sipariş UUID eşlemesi, saf karar mantığı (`decideCallbackAction`). İmzalar bağımsız Python HMAC'iyle karşılaştırıldı; 45 birim testi
+- [x] `payment/init`: sunucuda fiyat doğrulaması korunarak PayTR token'ı alır, `paymentUrl` döner (token alınamazsa bekleyen sipariş silinir — hayalet sipariş kalmaz). Sahte TC kimlik gibi iyzico kalıntıları kalktı. 16 uçtan uca test
+- [x] `payment/callback` (PayTR Bildirim URL'si): hash doğrulama, koşullu `pending→paid` geçişi (eşzamanlı/tekrar bildirimde tek e-posta, tek yazıcı işi), eksik tutarda ve iptalden sonra gelen ödemede **iade bekliyor** işareti, geçici hatada `OK` DÖNMEYİP PayTR'ın yeniden denemesini sağlama. 24 uçtan uca test
+- [x] Admin: **İadeler** sekmesi + `POST /api/admin/orders/refund` (PayTR iade API'si; kısmi iade; çift iade koruması). 15 uçtan uca test. Hesap silme (009) ve tutar uyuşmazlığı kaynaklı iptaller artık tek tıkla iade edilir
+- [x] Mobil: WebView `paymentUrl`'i ana belge olarak yükler (iframe değil: alt çerçeve gezintileri yakalanmıyor); sonuç sayfası yakalama mantığı aynı
+- [x] Gizlilik politikasında ödeme sağlayıcısı PayTR olarak güncellendi
+- [ ] **Senin yapacağın:** PayTR panelinde Bildirim URL'si, Vercel `PAYTR_*` değişkenleri, `CartDrawer.tsx` yaması, `lib/iyzico.ts` silme (bkz. PAYTR-KURULUM.md §2) — **bu oturumda orijinal repo kopyası kaybolduğu için web tarafında tam `next build` yapılamadı; yeni dosyalar gerçek `next`/`supabase-js` tipleriyle ayrı denetlendi**
+- [ ] Test modunda uçtan uca ödeme (PayTR-KURULUM.md §3), sonra `PAYTR_TEST_MODE=0`
+- [ ] PayTR **pazaryeri / alt üye iş yeri (split ödeme)** ve mevzuat uyumu: cüzdan/çekim sistemi parayı platformda tutuyor — sağlayıcı ve muhasebeciyle netleştir
+- [ ] Mağaza inceleme notunda PayTR test ödemesi açıklaması
 
 ## Faz 7 — Push Bildirimleri (başlanmadı, opsiyonel hızlandırma)
 - [ ] Expo push token kaydı

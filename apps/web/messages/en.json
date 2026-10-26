@@ -601,7 +601,7 @@
         "list": [
           "Print partner: the partner who prints and ships your order sees your delivery name, address, phone and the order contents, solely to fulfil the order.",
           "Designer: sees that their model was sold and sales statistics; does not see the buyer's identity or address.",
-          "Service providers (data processors): hosting, database, authentication and file storage (Supabase, Vercel), payment infrastructure ([PAYMENT PROVIDER]), email delivery (Resend) and Google sign-in. They process data only on our behalf and under our instructions.",
+          "Service providers (data processors): hosting, database, authentication and file storage (Supabase, Vercel), payment infrastructure (PayTR), email delivery (Resend) and Google sign-in. They process data only on our behalf and under our instructions.",
           "Authorized public bodies: where required by law."
         ]
       },
@@ -1122,6 +1122,22 @@
       "AWAITING_DELIVERY_PAYOUT": "{count} job(s) you shipped are awaiting delivery confirmation. Your earnings are paid after delivery, then you can delete your account.",
       "DESIGNER_SHIPPED_ORDERS": "{count} order(s) containing your models are in transit. Your earnings are paid after delivery, then you can delete your account.",
       "NOT_FOUND": "Account not found."
+    }
+  },
+  "refunds": {
+    "tab": "Refunds",
+    "hint": "Orders cancelled when a designer account was deleted, orders where the wrong amount was collected, or payments that arrived after cancellation. \"Refund\" refunds through PayTR. Enter an amount for a partial refund (empty = full refund).",
+    "empty": "No orders awaiting refund.",
+    "button": "Refund",
+    "amountPlaceholder": "Amount (₺)",
+    "confirm": "₺{amount} will be refunded through PayTR. Continue?",
+    "done": "Refund completed.",
+    "failed": "Refund failed",
+    "reasons": {
+      "designer_account_deleted": "Designer account deleted",
+      "amount_mismatch": "Collected amount did not match",
+      "paid_after_cancel": "Payment arrived after cancellation",
+      "other": "Other"
     }
   }
 }

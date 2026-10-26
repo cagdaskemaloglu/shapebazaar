@@ -67,7 +67,7 @@ export function PrintPhotoGallery({ modelId }: { modelId: string }) {
 
       {current && (
         <div className="fixed inset-0 z-[100] bg-black/85 flex items-center justify-center p-4" onClick={close}>
-          <button type="button" onClick={close} aria-label={t("close")} className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20">
+          <button type="button" onClick={(e) => { e.stopPropagation(); close(); }} aria-label={t("close")} className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20">
             <X size={20} />
           </button>
           {photos.length > 1 && (

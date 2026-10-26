@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View, Text, FlatList, Image, Pressable, Modal, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Camera, X } from "lucide-react-native";
@@ -16,9 +16,21 @@ interface Props {
 export function PrintPhotoStrip({ photos, title, description }: Props) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  // Açık/kapalı durumu ile aktif fotoğraf sırası AYRI tutulur. Eskiden tek bir `openIndex` vardı ve
+  // `visible={openIndex !== null}` idi; kaydırma bitişi (onMomentumScrollEnd) `setOpenIndex(sayı)` çağırdığı
+  // için, pencere kapanırken liste yeniden düzenlenip bu olay tetiklenince görüntüleyici KENDİLİĞİNDEN
+  // yeniden açılıyordu. Artık kaydırma olayı yalnızca sırayı günceller, hiçbir şekilde `visible`'ı açamaz.
+  const [visible, setVisible] = useState(false);
+  const [index, setIndex] = useState(0);
+  const startIndex = useRef(0); // görüntüleyici açılırken ilk gösterilecek fotoğraf (kapanırken değişmez)
 
   if (photos.length === 0) return null; // onaylı fotoğraf yoksa bölüm hiç görünmez
+
+  const openAt = (i: number) => {
+    startIndex.current = i;
+    setIndex(i);
+    setVisible(true);
+  };
 
   const caption = (p: PrintPhoto) => {
     const meta = [p.material, p.color_name, p.scale_percent ? `%${p.scale_percent}` : null].filter(Boolean).join(" · ");
@@ -41,7 +53,7 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
         keyExtractor={(p) => p.id}
         ItemSeparatorComponent={() => <View style={{ width: 8 }} />}
         renderItem={({ item, index }) => (
-          <Pressable onPress={() => setOpenIndex(index)}>
+          <Pressable onPress={() => openAt(index)}>
             <Image
               source={{ uri: buildPrintPhotoUrl(SUPABASE_URL, item.thumb_path) }}
               style={{ width: 112, height: 112, borderRadius: 12 }}
@@ -52,7 +64,7 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
         )}
       />
 
-      <Modal visible={openIndex !== null} transparent animationType="fade" onRequestClose={() => setOpenIndex(null)}>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
         <View className="flex-1 bg-black/90">
           <FlatList
             horizontal
@@ -60,9 +72,9 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
             showsHorizontalScrollIndicator={false}
             data={photos}
             keyExtractor={(p) => p.id}
-            initialScrollIndex={openIndex ?? 0}
+            initialScrollIndex={startIndex.current}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-            onMomentumScrollEnd={(e) => setOpenIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+            onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item }) => (
               <View style={{ width, height }} className="items-center justify-center">
                 <Image
@@ -77,7 +89,7 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
             )}
           />
           <Pressable
-            onPress={() => setOpenIndex(null)}
+            onPress={() => setVisible(false)}
             accessibilityLabel={t("printPhotos.close")}
             hitSlop={10}
             className="absolute top-14 right-5 w-10 h-10 rounded-full bg-white/15 items-center justify-center"

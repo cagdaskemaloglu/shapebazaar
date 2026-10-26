@@ -1,0 +1,81 @@
+# Veritabanı — şema, yetki modeli, migration'lar
+
+> Güncel: Ekim 2026. **Tek doğruluk kaynağı `supabase/migrations/`.** Canlı veritabanı geçmişte panelden elle büyütüldü; dosyalardan **sapmış olabilir** (ör. `orders` 28 kolon, `profiles.region`, `print_jobs.deadline` dosyalarda yoktu, `print_jobs` canlıda hiç yoktu). Şüphede `supabase/checks/security_audit.sql` çalıştır.
+
+## 1. Tablolar (özet; tam tanım migration'larda)
+| Tablo | Önemli kolonlar / notlar |
+|---|---|
+| `profiles` (auth.users ile 1-1) | `role` (buyer/designer/printer_partner/admin), `is_partner_approved`, `wallet_balance`*, `phone`*, `full_name`, `username` (UNIQUE), `avatar_url`, `bio`, `city`, `region`, `onboarding_done`, `shop_*` (yazıcı dükkânı). *İstemciden **okunamaz** (012) |
+| `categories` | kategori adları (tr/en) |
+| `models` | `designer_id`, `title`/`title_en`, `base_price`, `is_free`, `weight_grams`, `is_published` (admin onayı), `file_url` (özel bucket), `thumbnail_url`, `rotation_x/y/z` (radyan), sayaçlar (`print_count`, `view_count`, puan), `showcase_photo_id`/`showcase_photo_path`/`showcase_thumb_path` (vitrin; 008) |
+| `model_images` | ek görseller (panelden oluşturulmuş; migration yok) |
+| `model_ratings` | `user_id`, `model_id`, puan/yorum; ekleme için **satın alma şartı** (sipariş `shipped/delivered`) |
+| `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at` |
+| `order_items` | `order_id`, `model_id` (model silinince NULL), `model_title`, `material`, `color_name/hex`, `scale_percent`, `infill`, `model_price` (tasarımcı kazancının dayanağı), `print_cost`, `item_total` |
+| `print_jobs` | `order_id` (UNIQUE), `printer_id`, `status`, `region`, `claimed_at`, `printed_at`, `deadline`, `printer_notes`, **`photos_required`** |
+| `print_photos` | `order_item_id`, `print_job_id`, `model_id`, `printer_id`, `photo_path`, `thumb_path`, `status` (pending/approved), sipariş bilgisi kopyası (`material`, `color_name`, `scale_percent`) |
+| `wallet_transactions` | `user_id`, `type` (`earn`/`spend`/`refund`/`admin_adjustment`), `amount` (pozitif), `description`, `ref_order_id` |
+| `withdrawal_requests` | `user_id`, `amount`, `iban`, `full_name`, `status` (pending/approved/rejected/paid), `admin_note`, **`balance_held`** |
+| `addresses` | kayıtlı adresler (kullanıcıya özel) |
+
+**Durumlar:** `orders.status`: `pending, paid, in_print, printed, shipped, delivered, cancelled, refunded`. `print_jobs.status`: `available, claimed, printing, done, failed`. Ödemesi alınmış sipariş = `paid_at` dolu (mobil listeler yalnız bunları gösterir).
+
+## 2. Yetki modeli (3 katman — hepsini birlikte düşün)
+1. **RLS politikaları** (satır düzeyi).
+2. **Kolon yetkileri** (`GRANT/REVOKE … (kolon)`): `print_jobs` UPDATE yalnız `status, printer_id, claimed_at, deadline`; `profiles` SELECT'te `phone` ve `wallet_balance` kapalı.
+3. **Tetikleyiciler** (`current_user IN ('anon','authenticated')` ise korur; service-role/cron/SQL Editor serbest): rol/bakiye/partner onayı, model yayın/sayaç/vitrin/sahiplik, puan taşıma, model silme.
+4. **Service-role** (Next.js API'leri): RLS'i aşar; hassas yazmaların tek yolu.
+
+### Tablo bazında özet (kullanıcı rolleri için)
+| Tablo | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| profiles | herkes (hassas kolonlar hariç) | — (`handle_new_user` tetikleyicisi) | kendisi (rol/bakiye/partner onayı korunur) | — |
+| models | yayında=herkes; kendi; admin | kendi (yayında doğamaz) | kendi (yayına alamaz, sayaçlar/vitrin/sahiplik sabit) | kendi (aktif siparişi yoksa) |
+| model_ratings | herkes | kendi + satın alma şartı | kendi (`user_id`/`model_id` sabit) | — |
+| orders | **yalnız kendi** | **YOK** | **YOK** | YOK |
+| order_items | alıcı (kendi siparişi), tasarımcı (kendi modeli) | **YOK** | YOK | YOK |
+| print_jobs | onaylı yazıcı: `available` + kendi | **YOK** | onaylı yazıcı (kolon kısıtlı) | YOK |
+| print_photos | herkes: `approved`; yazıcı: kendi | **YOK** | YOK | YOK |
+| wallet_transactions | kendi | YOK | YOK | YOK |
+| withdrawal_requests | kendi; admin | **YOK** (RPC) | YOK | YOK |
+| addresses | kendi | kendi | kendi | kendi |
+
+## 3. Fonksiyonlar ve tetikleyiciler
+| Ad | Kim çalıştırır | Ne yapar |
+|---|---|---|
+| `is_admin()` | SECURITY DEFINER | politikalarda admin kontrolü |
+| `handle_new_user` | tetikleyici | kayıtta `profiles` satırı |
+| rating/view fonksiyonları | SECURITY DEFINER | puan ortalaması, görüntülenme sayacı |
+| `increment_wallet(uid, amount)` | **yalnız service_role** | cüzdan bakiyesi artır (teslim onayı) |
+| `request_withdrawal(...)` / `resolve_withdrawal(...)` | **yalnız service_role** | çekim talebi (bakiye düşer) / sonuçlandır (reddedilirse iade) |
+| `account_deletion_report(uid)` / `account_deletion_prepare(uid, days)` | **yalnız service_role** | hesap silme engelleri+etki / tek işlemde hazırlık |
+| `my_profile_private()` | authenticated | kullanıcının **kendi** telefonu ve bakiyesi |
+| `protect_profile_columns`, `protect_model_columns`, `protect_rating_columns`, `protect_model_delete` | tetikleyici | bkz. §2 katman 3 |
+| `clear_showcase_if_unavailable` | tetikleyici | vitrin fotoğrafı onaydan çıkar/silinirse model kopyalarını temizler |
+
+> **Kural:** SECURITY DEFINER fonksiyon yazarsan hemen `REVOKE ALL … FROM PUBLIC, anon, authenticated` + gerekli role `GRANT EXECUTE`. Supabase varsayılanı fonksiyonları herkese açar.
+
+## 4. Storage
+`model-files` (özel), `model-thumbnails`, `model-images`, `avatars` (kullanıcı kendi klasörüne yazar), `print-photos` (herkese açık okuma; yazma yalnız service-role; yalnız `image/jpeg`, ≤3 MB).
+
+## 5. Migration'lar ve DEPLOY SIRASI
+| No | İçerik | Kodla ilişkisi / sıra |
+|---|---|---|
+| 001–006 | ilk şema, storage, çekim talepleri, cüzdan RPC, çok dilli başlık, `order_items` + puan koruması | temel (dosya adlarına bak) |
+| 007 | `orders` üzerinde kullanıcı INSERT/UPDATE politikaları kaldırıldı | **önce kod** (`payment/init` admin client ile yazmalı), sonra 007 |
+| 008 | `print_jobs` (yoksa kurar) + `print_photos` + vitrin + bucket | **önce DB**, sonra kod |
+| 009 | hesap silme: `orders` kolonları + `account_deletion_*` | **önce DB** (hesap silme API'si, anonimleştirme cron'u, PayTR callback/iade `refund_pending`/`cancel_reason`'a bağlı) |
+| 010 | güvenlik sıkılaştırma + çekim muhasebesi | **önce DB** (çekim API'si/admin route fonksiyonlara bağlı); sonra kodu hemen deploy et (eski dashboard doğrudan çekim insert'i 010'dan sonra çalışmaz) |
+| 011 | canlıdaki tehlikeli politikaların temizliği | bağımsız (tüm yazmalar service-role) |
+| 012 | `profiles` telefon/bakiye gizliliği, `my_profile_private()` | **önce KOD** (`dashboard/page.tsx`, `payment/init` güncel), sonra 012 |
+**PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
+
+## 6. Migration yazma kuralları
+- Dosya adı `NNN_aciklama.sql`; başlıkta **sorun + çözüm + kod/deploy bağımlılığı** yaz.
+- **Idempotent** (iki kez çalışınca hata vermesin): `IF NOT EXISTS`, `DROP POLICY/TRIGGER IF EXISTS`, `CREATE OR REPLACE`, `ADD COLUMN IF NOT EXISTS`, `ON CONFLICT DO NOTHING`.
+- Yeni tablo → **RLS aç**, politikayı kapalı başlat; yazma yetkisini kullanıcıdan al (`REVOKE INSERT, UPDATE, DELETE … FROM anon, authenticated`).
+- Canlı şema sapmış olabilir → `jsonb_populate_record`/dinamik kolon listesi gibi **kolon adına bağımlı olmayan** yaklaşımlar tercih et; varlığını varsaydığın kolonu `ADD COLUMN IF NOT EXISTS` ile garantiye al.
+- İstemci kodunda `profiles` yeni kolon okuyacaksa `GRANT SELECT (kolon)` ekle (012 sonrası varsayılan kapalı).
+- Uygulamadan sonra `security_audit.sql` (ve ilgili `*_check.sql`) çalıştır.
+- Migration'ı **önce temiz bir PostgreSQL'de** (ya da staging projede) iki kez çalıştırıp dene.
+- **CI:** GitHub Actions `supabase db push` kullanır; geçmiş (`supabase_migrations`) elle uygulananları bilmez → ilk çalıştırmadan önce `supabase migration repair --status applied …`.
