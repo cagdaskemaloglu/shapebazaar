@@ -12,3 +12,4 @@ Başlangıç noktası: kökteki `CLAUDE.md`. Güncel durum: `ROADMAP.md`.
 | PayTR'ı nasıl kurarım? | `PAYTR-KURULUM.md` |
 | Mağazaya çıkış için ne gerekli? | `FAZ8-STORE-HAZIRLIK.md` |
 | Mobil uygulama kararları/kuralları | `mobile/ARCHITECTURE.md`, `../apps/mobile/CLAUDE.md` |
+| Toplu sipariş odağına geçiş planı ve açık kararlar | `TOPLU-SIPARIS-PLANI.md` |
