@@ -62,3 +62,14 @@
 
 ## Mağaza
 - Fiziksel ürün → **IAP değil kart ödemesi** (Apple 3.1.3(e)/3.1.5). Google Play hesabı **kişisel** → 12 test kullanıcısı × 14 gün kapalı test. `eas.json` hazır, `usesNonExemptEncryption: false`.
+
+## Toplu sipariş odağı (Aralık 2026) — ayrıntı: `TOPLU-SIPARIS-PLANI.md`
+- **Ana odak toplu sipariş; tekli sipariş aynı motorun "1 adet" hâli.** Katalog ve bireysel akış korunur.
+- **Yazıcı kazancı** (`packages/shared/src/pricing/earnings.ts`): yazıcının satış bedeli = satır toplamı − tasarım ücreti × adet (baskı + o kısma düşen komisyon). Bundan **%10 platform komisyonu ve %30 KDV/vergi payı** düşülür, kalan **%60 yazıcıya**. *Gerekçe:* tasarım ücreti yazıcının bedeline katılırsa dağıtılan toplam tahsilatı aşabiliyor (testle güvenceye alındı: dağıtılan ≤ tahsil edilen). Eski formül (`total_amount × %15`, kargo dahil) yazıcının maliyetini karşılamıyordu. Tasarımcı payı değişmedi (%90). *Not:* Türkiye genel KDV oranı %20'dir; "%30" stopaj vb. içeriyorsa oran tek sabitten değiştirilir — **muhasebeci onayı bekliyor.**
+- **Kargo:** alıcıdan alınan kargo ücreti, kargoyu gönderen yazıcıya kesintisiz iade edilir (ayrı cüzdan kaydı). Çok yazıcılı siparişte kargo **koli başına** alınacak (dağıtım motoruyla).
+- **Adet indirimi** yalnız baskı ücretine: 10+ %5, 50+ %10, 100+ %15. **Acil teslim farkı** (baskıya): 3 gün +%25, 4–5 gün +%10, 6+ gün yok (`planner.ts`; toplu teklif akışında bağlanacak). En kısa teslim **3 gün** (1 üretim + 2 kargo günü); aynı şehirde kargo 1 gün.
+- **İş dağıtımı: karma model.** Sistem siparişi tam plakalar hâlinde en az yazıcıya böler ve en uygun yazıcıya **teklif eder** (kabul süresi 2 saat); süre dolarsa sıradaki adaya, aday kalmazsa bölgedeki havuza düşer. Yazıcının `print_jobs`'a doğrudan yazma yetkisi bu aşamada service-role API'lerine taşınacak.
+- **Özel modeller:** alıcının yüklediği model katalogda görünmez, admin yayın onayı olmadan sahibince sipariş edilebilir; dosyası yalnız atanan yazıcılara açılır. Kullanım koşullarına fikrî mülkiyet maddesi eklenecek.
+- **Kurumsal:** toplu siparişte isteğe bağlı kurumsal fatura (ünvan, VKN, vergi dairesi). Ödeme PayTR kart; PayTR limitini aşan siparişler için havale/EFT (admin onaylı) sonraki aşama.
+- **Kalite kontrolü:** ≥2 foto kuralı toplu siparişte **parti başına** (her yazıcı kendi partisi için).
+- **Fotoğraf görüntüleyici:** kapanıştan sonraki 600 ms içinde gelen açma istekleri yok sayılır (✕ dokunuşunun alttaki küçük resme geçip görüntüleyiciyi yeniden açması).

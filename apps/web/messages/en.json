@@ -50,7 +50,7 @@
     "step2Title": "Configure",
     "step2Desc": "Choose size, color, and material. See the price instantly.",
     "step3Title": "Pay & send",
-    "step3Desc": "Secure Iyzico payment. Your nearest print partner gets the order immediately.",
+    "step3Desc": "Secure PayTR payment. Your nearest print partner gets the order immediately.",
     "step4Title": "Receive",
     "step4Desc": "Delivered to your door in 3–5 business days. Track your order in real-time.",
     "ctaTitle": "Ready to get started?",
@@ -214,6 +214,10 @@
     "quality": "Quality Guarantee",
     "addToCart": "Add to Cart",
     "addedToCart": "Added to Cart!",
+    "quantity": "Quantity",
+    "quantityHint": "Bulk discount on printing: {t1}+ pcs {r1}%, {t2}+ pcs {r2}%, {t3}+ pcs {r3}%.",
+    "unitTotal": "Per piece",
+    "volumeDiscount": "{percent}% volume discount applied to printing",
     "designer": "Designer",
     "backToModels": "← Back to models",
     "notFound": "Model not found",
@@ -720,8 +724,8 @@
     "shipping": "Shipping",
     "total": "Total",
     "securePayment": "Secure Payment",
-    "securePaymentDesc": "You will be redirected to Iyzico secure payment page",
-    "payWith": "Pay with Iyzico →",
+    "securePaymentDesc": "You will be redirected to the PayTR secure payment page",
+    "payWith": "Pay Securely →",
     "redirecting": "Redirecting…",
     "back": "← Back",
     "safeShipping": "Safe Shipping",
@@ -764,18 +768,26 @@
       "title": "Order Summary",
       "shipping": "Shipping",
       "total": "Total",
-      "security": "You will be redirected to İyzico secure payment page"
+      "security": "You will be redirected to the PayTR secure payment page"
     },
     "buttons": {
       "order": "Place Order →",
       "toPayment": "Proceed to Payment →",
-      "pay": "Pay with İyzico →",
+      "pay": "Pay Securely →",
       "back": "← Back",
       "paying": "Redirecting…"
     },
     "errors": {
       "required": "Upload at least {min} photos for every item before entering shipping details.",
-      "connection": "Connection error. Please try again."
+      "connection": "Connection error. Please try again.",
+      "noPaymentUrl": "Could not get the payment page. Please try again."
+    },
+    "quantity": {
+      "label": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "unitPrice": "{price} each",
+      "discount": "{percent}% volume discount applied"
     },
     "footer": {
       "safe": "Secure Payment",

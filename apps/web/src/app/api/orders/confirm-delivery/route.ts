@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRequestClient } from "@/lib/supabase/requestClient";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-const PRINTER_EARNING_RATE = 0.15;
-const DESIGNER_EARNING_RATE = 0.90; // model fiyatının %90'ı tasarımcıya
+import { calcOrderEarnings } from "@shapebazaar/shared";
 
 /**
  * Müşteri "Teslim Aldım" dediğinde çağrılır.
@@ -11,7 +9,9 @@ const DESIGNER_EARNING_RATE = 0.90; // model fiyatının %90'ı tasarımcıya
  * - status='shipped' -> 'delivered' geçişini ATOMİK yapar (WHERE status='shipped'
  *   şartıyla) — bu sayede çift tıklama / route'un iki kez çağrılması çift ödemeye
  *   yol açmaz: sadece geçişi gerçekten yapan istek kazançları dağıtır.
- * - Yazıcı ortağına ve tasarımcı(lar)a kazançlarını cüzdanlarına yansıtır.
+ * - Yazıcı ortağına ve tasarımcı(lar)a kazançlarını cüzdanlarına yansıtır. Tutarlar
+ *   `packages/shared/src/pricing/earnings.ts`'ten gelir (yazıcı: satırın baskı kısmı − %10 komisyon − %30 KDV,
+ *   + kargo iadesi; tasarımcı: tasarım ücreti × adet × %90).
  */
 export async function POST(req: NextRequest) {
   const { orderId } = await req.json();
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     .eq("id", orderId)
     .eq("buyer_id", user.id)
     .eq("status", "shipped")
-    .select("id, total_amount, buyer_id")
+    .select("id, total_amount, shipping_cost, buyer_id")
     .single();
 
   if (updateErr || !order) {
@@ -46,7 +46,28 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // ── Yazıcı ortağı kazancı ──
+  const { data: items, error: itemsErr } = await admin
+    .from("order_items")
+    .select("model_id, model_title, model_price, print_cost, item_total, quantity")
+    .eq("order_id", orderId);
+  if (itemsErr) console.error("[confirm-delivery] order_items okunamadı:", itemsErr);
+
+  const earnings = calcOrderEarnings(items ?? [], order.shipping_cost);
+  const tl = (k: number) => k / 100;
+
+  async function credit(userId: string, amountK: number, description: string, tag: string) {
+    if (amountK <= 0) return;
+    const { error: wErr } = await admin.from("wallet_transactions").insert({
+      user_id: userId, type: "earn", amount: tl(amountK), description, ref_order_id: order!.id,
+    });
+    if (wErr) console.error(`[confirm-delivery] ${tag} wallet insert error:`, wErr);
+    const { error: rpcErr } = await admin.rpc("increment_wallet", { uid: userId, amount: tl(amountK) });
+    if (rpcErr) console.error(`[confirm-delivery] ${tag} increment_wallet error:`, rpcErr);
+  }
+
+  const shortId = order.id.slice(0, 8);
+
+  // ── Yazıcı ortağı kazancı (baskı + kargo iadesi, ayrı kayıtlar: ekstrede ne için ödendiği görünsün) ──
   const { data: printJob } = await admin
     .from("print_jobs")
     .select("printer_id")
@@ -54,53 +75,31 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (printJob?.printer_id) {
-    const printerEarning = order.total_amount * PRINTER_EARNING_RATE;
-    const { error: pwErr } = await admin.from("wallet_transactions").insert({
-      user_id:      printJob.printer_id,
-      type:         "earn",
-      amount:       printerEarning,
-      description:  `Baskı kazancı — #${order.id.slice(0, 8)}`,
-      ref_order_id: order.id,
-    });
-    if (pwErr) console.error("[confirm-delivery] printer wallet insert error:", pwErr);
-
-    const { error: prpcErr } = await admin.rpc("increment_wallet", { uid: printJob.printer_id, amount: printerEarning });
-    if (prpcErr) console.error("[confirm-delivery] printer increment_wallet error:", prpcErr);
+    await credit(printJob.printer_id, earnings.printerPrintK, `Baskı kazancı — #${shortId}`, "printer");
+    await credit(printJob.printer_id, earnings.printerShippingK, `Kargo ücreti iadesi — #${shortId}`, "printer shipping");
   } else {
     console.error("[confirm-delivery] print_job / printer_id bulunamadı, order:", orderId);
   }
 
   // ── Tasarımcı kazançları (sipariş birden fazla model içerebilir) ──
-  const { data: items } = await admin
-    .from("order_items")
-    .select("model_id, model_title, model_price")
-    .eq("order_id", orderId);
+  for (const [i, item] of (items ?? []).entries()) {
+    const designerK = earnings.items[i].designerK;
+    if (!item.model_id || designerK <= 0) continue;
 
-  if (items) {
-    for (const item of items) {
-      if (!item.model_id || !item.model_price || item.model_price <= 0) continue;
+    const { data: model } = await admin
+      .from("models")
+      .select("designer_id")
+      .eq("id", item.model_id)
+      .single();
+    if (!model?.designer_id) continue;
 
-      const { data: model } = await admin
-        .from("models")
-        .select("designer_id")
-        .eq("id", item.model_id)
-        .single();
-
-      if (!model?.designer_id) continue;
-
-      const designerEarning = item.model_price * DESIGNER_EARNING_RATE;
-      const { error: dwErr } = await admin.from("wallet_transactions").insert({
-        user_id:      model.designer_id,
-        type:         "earn",
-        amount:       designerEarning,
-        description:  `Satış kazancı — ${item.model_title} (#${order.id.slice(0, 8)})`,
-        ref_order_id: order.id,
-      });
-      if (dwErr) console.error("[confirm-delivery] designer wallet insert error:", dwErr);
-
-      const { error: drpcErr } = await admin.rpc("increment_wallet", { uid: model.designer_id, amount: designerEarning });
-      if (drpcErr) console.error("[confirm-delivery] designer increment_wallet error:", drpcErr);
-    }
+    const qty = earnings.items[i].quantity;
+    await credit(
+      model.designer_id,
+      designerK,
+      `Satış kazancı — ${item.model_title}${qty > 1 ? ` ×${qty}` : ""} (#${shortId})`,
+      "designer",
+    );
   }
 
   return NextResponse.json({ ok: true });

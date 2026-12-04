@@ -50,7 +50,7 @@
     "step2Title": "Yapılandır",
     "step2Desc": "Boyut, renk ve malzeme seçimini yap. Anlık fiyat gör.",
     "step3Title": "Öde ve gönder",
-    "step3Desc": "Güvenli İyzico ödeme. En yakın yazıcı ortağı siparişini hemen alır.",
+    "step3Desc": "Güvenli PayTR ödeme. En yakın yazıcı ortağı siparişini hemen alır.",
     "step4Title": "Teslim al",
     "step4Desc": "3–5 iş gününde kapına gelir. Sipariş durumunu anlık takip et.",
     "ctaTitle": "Başlamaya hazır mısın?",
@@ -261,6 +261,10 @@
     "quality": "Kalite Garantisi",
     "addToCart": "Sepete Ekle",
     "addedToCart": "Sepete Eklendi!",
+    "quantity": "Adet",
+    "quantityHint": "Toplu siparişte baskı ücretinden indirim: {t1}+ adet %{r1}, {t2}+ adet %{r2}, {t3}+ adet %{r3}.",
+    "unitTotal": "Adet başı",
+    "volumeDiscount": "Baskı ücretine %{percent} adet indirimi uygulandı",
     "designer": "Tasarımcı",
     "backToModels": "← Modellere dön",
     "notFound": "Model bulunamadı",
@@ -809,18 +813,26 @@
       "title": "Sipariş Özeti",
       "shipping": "Kargo",
       "total": "Toplam",
-      "security": "İyzico güvenli ödeme sayfasına yönlendirileceksiniz"
+      "security": "PayTR güvenli ödeme sayfasına yönlendirileceksiniz"
     },
     "buttons": {
       "order": "Sipariş Ver →",
       "toPayment": "Ödemeye Geç →",
-      "pay": "İyzico ile Öde →",
+      "pay": "Güvenli Öde →",
       "back": "← Geri",
       "paying": "Yönlendiriliyor…"
     },
     "errors": {
       "required": "Kargo bilgisi girmeden önce her ürün için en az {min} fotoğraf yüklemelisiniz.",
-      "connection": "Bağlantı hatası. Lütfen tekrar deneyin."
+      "connection": "Bağlantı hatası. Lütfen tekrar deneyin.",
+      "noPaymentUrl": "Ödeme sayfası alınamadı. Lütfen tekrar deneyin."
+    },
+    "quantity": {
+      "label": "Adet",
+      "decrease": "Adedi azalt",
+      "increase": "Adedi artır",
+      "unitPrice": "Adet başı {price}",
+      "discount": "%{percent} adet indirimi uygulandı"
     },
     "footer": {
       "safe": "Güvenli Ödeme",

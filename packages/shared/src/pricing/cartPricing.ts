@@ -3,9 +3,11 @@ import {
   SCALE_FACTOR,
   INFILL_FACTOR,
   SHIPPING_COST_TL,
-  PLATFORM_FEE_RATE,
   calcPrintCost,
   resolveWeightGrams,
+  normalizeQuantity,
+  priceLine,
+  MAX_QUANTITY,
 } from "./printPricing";
 
 /**
@@ -42,14 +44,17 @@ export interface PricedItem {
   infill: string;
   colorName: string;
   colorHex: string;
-  designPrice: number;
-  printCost: number;
-  platformFee: number;
-  itemTotal: number;      // 2 ondalığa yuvarlanmış: tasarım + baskı + komisyon
+  quantity: number;
+  discountRate: number;   // adet indirimi (yalnız baskı ücretine)
+  designPrice: number;    // ADET BAŞINA tasarım ücreti (tasarımcı kazancının dayanağı)
+  printCost: number;      // ADET BAŞINA baskı ücreti, indirim uygulanmış
+  unitTotal: number;      // ADET BAŞINA tasarım + baskı + komisyon
+  platformFee: number;    // SATIR komisyonu
+  itemTotal: number;      // SATIR toplamı = unitTotal × quantity (2 ondalık)
 }
 
 export type CartPricingError =
-  | "EMPTY_CART" | "TOO_MANY_ITEMS" | "INVALID_ITEM" | "INVALID_OPTION" | "MODEL_NOT_FOUND" | "MODEL_UNAVAILABLE";
+  | "EMPTY_CART" | "TOO_MANY_ITEMS" | "INVALID_ITEM" | "INVALID_OPTION" | "INVALID_QUANTITY" | "MODEL_NOT_FOUND" | "MODEL_UNAVAILABLE";
 
 export type CartPricingResult =
   | { ok: true; items: PricedItem[]; subtotal: number; shipping: number; grandTotal: number; platformFee: number }
@@ -87,6 +92,9 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
     const { modelId, material, scale, infill, colorName, colorHex } = it;
 
     if (typeof modelId !== "string" || !UUID_RE.test(modelId)) return fail("INVALID_ITEM", "Geçersiz ürün");
+    // Adet gönderilmezse 1 (eski sepetler / eski mobil sürüm). Kesirli, sıfır, negatif veya üst sınır aşımı reddedilir.
+    const quantity = normalizeQuantity(it.quantity);
+    if (quantity === null) return fail("INVALID_QUANTITY", `Adet 1 ile ${MAX_QUANTITY} arasında bir tam sayı olmalı`, modelId);
     if (typeof material !== "string" || typeof scale !== "string" || typeof infill !== "string") {
       return fail("INVALID_OPTION", "Geçersiz baskı seçeneği", modelId);
     }
@@ -108,22 +116,21 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
 
     const printCost = calcPrintCost(material, resolveWeightGrams(model.weight_grams), SCALE_FACTOR[scale], INFILL_FACTOR[infill]);
 
-    const designK = toKurus(designPrice);
-    const printK  = toKurus(printCost);
-    const itemFeeK = Math.round((designK + printK) * PLATFORM_FEE_RATE);
-    const itemTotalK = designK + printK + itemFeeK;
-
-    subtotalK += itemTotalK;
-    feeK += itemFeeK;
+    const line = priceLine(designPrice, printCost, quantity);
+    subtotalK += line.lineTotalK;
+    feeK += line.lineFeeK;
     priced.push({
       modelId,
       modelTitle: model.title ?? "Model",
       material, scale, infill,
       colorName, colorHex,
-      designPrice: fromKurus(designK),
-      printCost: fromKurus(printK),
-      platformFee: fromKurus(itemFeeK),
-      itemTotal: fromKurus(itemTotalK),
+      quantity,
+      discountRate: line.discountRate,
+      designPrice: fromKurus(line.unitDesignK),
+      printCost: fromKurus(line.unitPrintK),
+      unitTotal: fromKurus(line.unitTotalK),
+      platformFee: fromKurus(line.lineFeeK),
+      itemTotal: fromKurus(line.lineTotalK),
     });
   }
 

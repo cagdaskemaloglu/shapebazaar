@@ -1,0 +1,3 @@
+{
+  "/api/cron/scrub-order-pii/route": "app/api/cron/scrub-order-pii/route.js"
+}

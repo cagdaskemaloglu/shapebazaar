@@ -68,6 +68,7 @@
 | 010 | güvenlik sıkılaştırma + çekim muhasebesi | **önce DB** (çekim API'si/admin route fonksiyonlara bağlı); sonra kodu hemen deploy et (eski dashboard doğrudan çekim insert'i 010'dan sonra çalışmaz) |
 | 011 | canlıdaki tehlikeli politikaların temizliği | bağımsız (tüm yazmalar service-role) |
 | 012 | `profiles` telefon/bakiye gizliliği, `my_profile_private()` | **önce KOD** (`dashboard/page.tsx`, `payment/init` güncel), sonra 012 |
+| 013 | `order_items.quantity` (1..1000) + `discount_rate` (adet / toplu sipariş temeli) | **önce DB**, sonra kod (yeni `payment/init` ve `confirm-delivery` bu kolonları kullanır; migration tek başına zararsız, varsayılan 1) |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları

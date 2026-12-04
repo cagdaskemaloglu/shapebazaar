@@ -6,7 +6,8 @@ import {
   INFILL_FACTOR,
   resolveWeightGrams,
   SHIPPING_COST_TL,
-  PLATFORM_FEE_RATE,
+  priceLine,
+  normalizeQuantity,
 } from "../pricing/printPricing";
 
 export interface CartItem {
@@ -20,9 +21,15 @@ export interface CartItem {
   scale: string;
   infill: string;
   weightGrams: number;
-  designPrice: number;
-  printCost: number;
-  itemTotal: number; // designPrice + printCost + platformFee (model sayfasıyla eşleşir)
+  designPrice: number;  // adet başına tasarım ücreti
+  printCost: number;    // adet başına İNDİRİMSİZ baskı maliyeti (adet değişince indirim buradan yeniden hesaplanır)
+  /** Adet. Eski (adet öncesi) kayıtlı sepetlerde yoktur → 1 sayılır. */
+  quantity?: number;
+  /** Adet indirimi oranı (yalnız baskı ücretine) */
+  discountRate?: number;
+  /** Adet başına toplam (tasarım + indirimli baskı + komisyon) */
+  unitTotal?: number;
+  itemTotal: number; // SATIR toplamı = unitTotal × quantity (model sayfası ve sunucuyla eşleşir)
 }
 
 export interface CartAddress {
@@ -35,6 +42,8 @@ export interface CartStore {
   address: CartAddress;
   addItem:    (item: Omit<CartItem, "cartItemId">) => void;
   removeItem: (cartItemId: string) => void;
+  /** Adedi değiştirir; satır fiyatı (adet indirimi dahil) yeniden hesaplanır. Geçersiz adet yok sayılır. */
+  setQuantity: (cartItemId: string, quantity: number) => void;
   clearCart:  () => void;
   setAddress: (addr: CartAddress) => void;
 
@@ -63,6 +72,14 @@ export function createCartStore(storage?: StateStorage) {
 
         removeItem: (cartItemId) =>
           set((s) => ({ items: s.items.filter((i) => i.cartItemId !== cartItemId) })),
+
+        setQuantity: (cartItemId, quantity) => {
+          const q = normalizeQuantity(quantity);
+          if (q === null) return;
+          set((s) => ({
+            items: s.items.map((i) => (i.cartItemId === cartItemId ? { ...i, ...linePricing(i.designPrice, i.printCost, q) } : i)),
+          }));
+        },
 
         clearCart: () => set({ items: [] }),
 
@@ -95,6 +112,8 @@ export function buildCartItem(params: {
   weightGrams: number;
   isFree: boolean;
   basePrice: number;
+  /** Adet (varsayılan 1) */
+  quantity?: number;
 }): Omit<CartItem, "cartItemId"> {
   const designPrice = params.isFree ? 0 : params.basePrice;
   // Web `?? 50`, mobil `?? 0` veriyordu: aynı model iki uygulamada farklı fiyatlanıyordu. Kural artık burada.
@@ -105,7 +124,7 @@ export function buildCartItem(params: {
     SCALE_FACTOR[params.scale]   ?? 1,
     INFILL_FACTOR[params.infill] ?? 1,
   );
-  const platformFee = (designPrice + printCost) * PLATFORM_FEE_RATE;
+  const quantity = normalizeQuantity(params.quantity) ?? 1;
   return {
     modelId:      params.modelId,
     modelTitle:   params.modelTitle,
@@ -118,6 +137,20 @@ export function buildCartItem(params: {
     weightGrams,
     designPrice,
     printCost,
-    itemTotal: designPrice + printCost + platformFee,
+    ...linePricing(designPrice, printCost, quantity),
   };
 }
+
+/** Sepet satırının adet/indirim/toplam alanları — sunucudaki `priceCart` ile aynı fonksiyondan (`priceLine`). */
+function linePricing(designPrice: number, printCost: number, quantity: number) {
+  const line = priceLine(designPrice, printCost, quantity);
+  return {
+    quantity,
+    discountRate: line.discountRate,
+    unitTotal: line.unitTotalK / 100,
+    itemTotal: line.lineTotalK / 100,
+  };
+}
+
+/** Eski kayıtlı sepetlerde `quantity` yoktur */
+export const cartItemQuantity = (i: Pick<CartItem, "quantity">) => i.quantity ?? 1;

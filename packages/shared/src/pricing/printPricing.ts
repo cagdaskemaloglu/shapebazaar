@@ -108,3 +108,72 @@ export function defaultPrintPrice(
   const { total } = calcTotalPrice(designPrice, printCost);
   return { printCost, printWithFee: total - designPrice, total };
 }
+
+/* ─────────────────────────────────────────────────────────────
+ * ADET + ADET İNDİRİMİ (toplu sipariş)
+ * Satır fiyatının TEK kaynağı `priceLine`: sepet (web/mobil), ürün sayfası ve sunucu (`priceCart`)
+ * aynı fonksiyonu çağırır. Kuruş (tamsayı) üzerinden hesaplanır → istemci ve sunucu birebir aynı sonucu bulur.
+ * ───────────────────────────────────────────────────────────── */
+
+/** Bir sepet satırında izin verilen en büyük adet */
+export const MAX_QUANTITY = 1000;
+
+/**
+ * Adet indirimi kademeleri — yalnızca BASKI ücretine uygulanır (tasarım ücretine değil; tasarımcının payı
+ * adet başına sabit kalır). Büyükten küçüğe sıralı olmalı.
+ */
+export const VOLUME_DISCOUNT_TIERS: readonly { minQty: number; rate: number }[] = [
+  { minQty: 100, rate: 0.15 },
+  { minQty: 50,  rate: 0.10 },
+  { minQty: 10,  rate: 0.05 },
+];
+
+export function volumeDiscountRate(quantity: number): number {
+  for (const tier of VOLUME_DISCOUNT_TIERS) if (quantity >= tier.minQty) return tier.rate;
+  return 0;
+}
+
+/** Geçerli adet (1..MAX_QUANTITY tamsayı) ise döndürür; `undefined`/`null` = 1 (eski sepetler/eski mobil sürüm adet göndermez). */
+export function normalizeQuantity(q: unknown): number | null {
+  if (q === undefined || q === null) return 1;
+  const n = typeof q === "string" && q.trim() !== "" ? Number(q) : q;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > MAX_QUANTITY) return null;
+  return n;
+}
+
+const kurus = (tl: number) => Math.round(tl * 100);
+
+export interface LinePrice {
+  quantity: number;
+  discountRate: number;
+  /** adet başına, kuruş */
+  unitDesignK: number;
+  unitPrintK: number;   // indirim uygulanmış
+  unitFeeK: number;
+  unitTotalK: number;
+  /** satır toplamları, kuruş */
+  lineDesignK: number;
+  linePrintK: number;
+  lineFeeK: number;
+  lineTotalK: number;
+}
+
+/**
+ * Bir sepet satırını fiyatlar. `printCost` = adet başına İNDİRİMSİZ baskı maliyeti (`calcPrintCost`).
+ * Komisyon adet başına (tasarım + indirimli baskı) üzerinden alınır.
+ */
+export function priceLine(designPrice: number, printCost: number, quantity: number): LinePrice {
+  const discountRate = volumeDiscountRate(quantity);
+  const unitDesignK = kurus(designPrice);
+  const unitPrintK  = Math.round(kurus(printCost) * (1 - discountRate));
+  const unitFeeK    = Math.round((unitDesignK + unitPrintK) * PLATFORM_FEE_RATE);
+  const unitTotalK  = unitDesignK + unitPrintK + unitFeeK;
+  return {
+    quantity, discountRate,
+    unitDesignK, unitPrintK, unitFeeK, unitTotalK,
+    lineDesignK: unitDesignK * quantity,
+    linePrintK:  unitPrintK * quantity,
+    lineFeeK:    unitFeeK * quantity,
+    lineTotalK:  unitTotalK * quantity,
+  };
+}

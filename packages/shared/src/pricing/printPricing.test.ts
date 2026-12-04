@@ -10,7 +10,7 @@ import {
   LABOR_COST_TL,
   PLATFORM_FEE_RATE,
   EXCHANGE_RATE_TL_PER_USD,
-} from "@/lib/printPricing";
+} from "./printPricing";
 
 describe("FILAMENT_PRICE_PER_GRAM", () => {
   it("her malzeme için kg fiyatının 1/1000'i olmalı", () => {

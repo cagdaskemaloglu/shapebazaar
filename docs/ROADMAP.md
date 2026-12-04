@@ -14,7 +14,7 @@
 | 8.8 | hukuki sayfalar + web hesap silme | ✅ kod; **yer tutucular + hukukçu onayı bekliyor** |
 | 9 | ödeme: iyzico → PayTR | ✅ kod + test; **kurulum, CartDrawer yaması, tam build ve test ödemesi bekliyor** |
 | CI | GitHub Actions migration iş akışı | ❌ secret'lar düzeltilmedi |
-| 10 | **Toplu sipariş odağı** (adet, teslim tarihi, tabla/kapasite planlama, siparişi yazıcılara bölme) + kazanç formülü düzeltmesi | 📝 hazırlık: `TOPLU-SIPARIS-PLANI.md` — kararlar bekleniyor. Bulgular: web `CartDrawer` hâlâ iyzico'yu bekliyor (web ödemesi çalışmaz), yazıcı kazancı `total_amount×%15` (kargo dahil, yanlış) |
+| 10 | **Toplu sipariş odağı** (adet, teslim tarihi, tabla/kapasite planlama, siparişi yazıcılara bölme) | 🔄 **10A tamam (kod + test):** web PayTR yaması + iyzico kaldırıldı, adet + adet indirimi (web sepet/ürün sayfası, sunucu, migration 013), yeni kazanç formülü (%60 + kargo iadesi), üretim planlama motoru (`packages/shared/src/production`), foto görüntüleyici koruması. **Sırada:** 013'ü uygula → deploy → test ödemesi; sonra B (model geometrisi, yazıcı makine profili), D (toplu teklif akışı), E (dağıtım). Plan: `TOPLU-SIPARIS-PLANI.md` |
 Ayrıntılar aşağıda; test ve doğrulama durumu için `docs/TESTING.md`.
 
 

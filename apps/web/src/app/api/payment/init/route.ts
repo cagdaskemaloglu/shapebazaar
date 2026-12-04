@@ -112,9 +112,11 @@ export async function POST(req: NextRequest) {
         color_hex:     item.colorHex,
         scale_percent: parseFloat(item.scale) || 100, // "Özel" → NaN → 100
         infill:        item.infill,
-        model_price:   item.designPrice,
-        print_cost:    item.printCost,
-        item_total:    item.itemTotal,
+        quantity:      item.quantity,
+        discount_rate: item.discountRate,
+        model_price:   item.designPrice, // adet başına (tasarımcı kazancının dayanağı)
+        print_cost:    item.printCost,   // adet başına, adet indirimi uygulanmış
+        item_total:    item.itemTotal,   // satır toplamı (birim × adet)
       }))
     );
 
@@ -134,7 +136,7 @@ export async function POST(req: NextRequest) {
         email:       user.email ?? `${oid}@shapebazaar.com`,
         amountKurus: Math.round(grandTotal * 100),
         basket: [
-          ...items.map((i): [string, string, number] => [i.modelTitle.slice(0, 60), i.itemTotal.toFixed(2), 1]),
+          ...items.map((i): [string, string, number] => [i.modelTitle.slice(0, 60), i.unitTotal.toFixed(2), i.quantity]),
           ["Kargo", shipping.toFixed(2), 1],
         ],
         userName:    address.name,

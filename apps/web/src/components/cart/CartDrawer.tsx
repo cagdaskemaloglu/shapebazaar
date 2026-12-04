@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { X, Trash2, ShoppingCart, ChevronRight, Shield, Truck } from "lucide-react";
+import { X, Trash2, ShoppingCart, ChevronRight, Shield, Truck, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCartStore } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 import { formatPrice } from "@/lib/utils";
 import { usePathname } from "next/navigation";
-import { SHIPPING_COST_TL } from "@shapebazaar/shared";
+import { SHIPPING_COST_TL, MAX_QUANTITY, cartItemQuantity } from "@shapebazaar/shared";
 
 type DrawerStep = "cart" | "address" | "payment";
 
@@ -14,7 +14,7 @@ export function CartDrawer() {
   const t = useTranslations("cart");
   const { isOpen, close } = useCartDrawer();
   const {
-    items, removeItem, clearCart,
+    items, removeItem, setQuantity, clearCart,
     subtotal, shipping, grandTotal,
     address, setAddress,
   } = useCartStore();
@@ -48,61 +48,29 @@ export function CartDrawer() {
             colorHex:    i.colorHex,
             scale:       i.scale,
             infill:      i.infill,
-            designPrice: i.designPrice,
-            printCost:   i.printCost,
-            itemTotal:   i.itemTotal,
+            quantity:    cartItemQuantity(i),
           })),
-          subtotal:    subtotal(),
-          shipping:    shipping(),
           grandTotal:  grandTotal(),
-          platformFee: grandTotal() * 0.1,
           address,
+          locale:      locale === "en" ? "en" : "tr",
         }),
       });
-      const data = await res.json();
-      console.log("[payment/init] response:", data);
+      const data = await res.json().catch(() => ({}));
 
-      if (data.error) {
-        setPayError(data.error);
+      if (!res.ok || data.error) {
+        setPayError(data.error ?? t("errors.connection"));
+        setPaying(false);
+        return;
+      }
+      if (!data.paymentUrl) {
+        setPayError(t("errors.noPaymentUrl"));
         setPaying(false);
         return;
       }
 
-      if (!data.checkoutFormContent) {
-        setPayError("İyzico form içeriği alınamadı. Lütfen tekrar deneyin.");
-        setPaying(false);
-        return;
-      }
-
-      // İyzico yeni flow: <script> inject ederek ödeme sayfasını açar
-      const container = document.createElement("div");
-      container.innerHTML = data.checkoutFormContent;
-      document.body.appendChild(container);
-
-      // Önce form dene (eski flow)
-      const form = container.querySelector("form");
-      if (form) {
-        form.submit();
-        return;
-      }
-
-      // Yeni flow: script tag'lerini çalıştır
-      const scripts = container.querySelectorAll("script");
-      if (scripts.length > 0) {
-        scripts.forEach((oldScript) => {
-          const newScript = document.createElement("script");
-          if (oldScript.src) {
-            newScript.src = oldScript.src;
-          } else {
-            newScript.textContent = oldScript.textContent;
-          }
-          newScript.type = oldScript.type || "text/javascript";
-          document.body.appendChild(newScript);
-        });
-      } else {
-        setPayError("Ödeme formu oluşturulamadı.");
-        setPaying(false);
-      }
+      // PayTR güvenli ödeme sayfasına tam sayfa yönlendirme. Sonuç, PayTR'ın sunucuya gönderdiği bildirimle
+      // (/api/payment/callback) kaydedilir; yönlendirme sürerken "yönlendiriliyor" durumu açık kalır.
+      window.location.href = data.paymentUrl;
     } catch (err) {
       console.error("[payment] error:", err);
       setPayError(t("errors.connection"));
@@ -197,9 +165,47 @@ export function CartDrawer() {
                       <div className="w-3 h-3 rounded-full border border-[var(--border)]" style={{ background: item.colorHex }} />
                       <span className="text-xs text-[var(--text-tertiary)]">{item.colorName}</span>
                     </div>
-                    <div className="text-sm font-semibold text-[#FF6B35] mt-1">
-                      {formatPrice(item.itemTotal, locale)}
+                    <div className="flex items-center justify-between gap-2 mt-2">
+                      <div className="flex items-center rounded-lg border border-[var(--border)] overflow-hidden">
+                        <button
+                          type="button"
+                          aria-label={t("quantity.decrease")}
+                          disabled={cartItemQuantity(item) <= 1}
+                          onClick={() => setQuantity(item.cartItemId, cartItemQuantity(item) - 1)}
+                          className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30"
+                        ><Minus size={12} /></button>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={MAX_QUANTITY}
+                          aria-label={t("quantity.label")}
+                          value={cartItemQuantity(item)}
+                          onChange={(e) => setQuantity(item.cartItemId, Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
+                          className="w-12 h-7 text-center text-sm bg-transparent text-[var(--text-primary)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <button
+                          type="button"
+                          aria-label={t("quantity.increase")}
+                          disabled={cartItemQuantity(item) >= MAX_QUANTITY}
+                          onClick={() => setQuantity(item.cartItemId, cartItemQuantity(item) + 1)}
+                          className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30"
+                        ><Plus size={12} /></button>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-semibold text-[#FF6B35]">{formatPrice(item.itemTotal, locale)}</div>
+                        {cartItemQuantity(item) > 1 && (
+                          <div className="text-[11px] text-[var(--text-tertiary)]">
+                            {t("quantity.unitPrice", { price: formatPrice(item.unitTotal ?? item.itemTotal, locale) })}
+                          </div>
+                        )}
+                      </div>
                     </div>
+                    {(item.discountRate ?? 0) > 0 && (
+                      <div className="text-[11px] text-[#10B981] mt-1">
+                        {t("quantity.discount", { percent: Math.round((item.discountRate ?? 0) * 100) })}
+                      </div>
+                    )}
                   </div>
                   <button
                     onClick={() => removeItem(item.cartItemId)}
@@ -249,7 +255,7 @@ export function CartDrawer() {
               <div className="bg-[var(--bg-secondary)] rounded-xl p-4 flex flex-col gap-2 text-sm">
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex justify-between text-[var(--text-secondary)]">
-                    <span className="truncate max-w-[200px]">{item.modelTitle} ({item.material})</span>
+                    <span className="truncate max-w-[200px]">{item.modelTitle} ({item.material}){cartItemQuantity(item) > 1 ? ` ×${cartItemQuantity(item)}` : ""}</span>
                     <span className="shrink-0 ml-2">{formatPrice(item.itemTotal, locale)}</span>
                   </div>
                 ))}
@@ -287,7 +293,7 @@ export function CartDrawer() {
             <div className="flex flex-col gap-1.5 text-sm">
               {items.map((item) => (
                 <div key={item.cartItemId} className="flex justify-between text-[var(--text-secondary)]">
-                  <span className="truncate max-w-[220px]">{item.modelTitle}</span>
+                  <span className="truncate max-w-[220px]">{item.modelTitle}{cartItemQuantity(item) > 1 ? ` ×${cartItemQuantity(item)}` : ""}</span>
                   <span className="shrink-0 ml-2">{formatPrice(item.itemTotal, locale)}</span>
                 </div>
               ))}

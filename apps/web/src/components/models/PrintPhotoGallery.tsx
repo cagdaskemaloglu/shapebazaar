@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { X, ChevronLeft, ChevronRight, Camera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { fetchModelPrintPhotos, buildPrintPhotoUrl, type PrintPhoto } from "@shapebazaar/shared";
@@ -21,7 +21,10 @@ export function PrintPhotoGallery({ modelId }: { modelId: string }) {
     return () => { cancelled = true; };
   }, [modelId]);
 
-  const close = useCallback(() => setOpen(null), []);
+  // Kapanıştan hemen sonra gelen açma tıklaması (dokunmatik ekranda ✕'ten alttaki küçük resme geçen dokunuş) yok sayılır
+  const closedAt = useRef(0);
+  const close = useCallback(() => { closedAt.current = Date.now(); setOpen(null); }, []);
+  const openAt = (i: number) => { if (Date.now() - closedAt.current >= 600) setOpen(i); };
   const step  = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + photos.length) % photos.length)), [photos.length]);
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function PrintPhotoGallery({ modelId }: { modelId: string }) {
           <button
             key={p.id}
             type="button"
-            onClick={() => setOpen(i)}
+            onClick={() => openAt(i)}
             className="aspect-square rounded-lg overflow-hidden bg-[var(--bg-tertiary)] border border-[var(--border)] hover:opacity-90 transition-opacity"
           >
             <img src={buildPrintPhotoUrl(SUPABASE_URL, p.thumb_path)} alt="" loading="lazy" className="w-full h-full object-cover" />

@@ -23,10 +23,18 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(0);
   const startIndex = useRef(0); // görüntüleyici açılırken ilk gösterilecek fotoğraf (kapanırken değişmez)
+  // ✕'e dokunuş, modal kapanırken alttaki küçük resme "geçip" görüntüleyiciyi yeniden açabiliyor (iOS'ta görüldü).
+  // Kapanıştan sonraki kısa süre içinde gelen açma istekleri yok sayılır.
+  const closedAt = useRef(0);
+  const close = () => {
+    closedAt.current = Date.now();
+    setVisible(false);
+  };
 
   if (photos.length === 0) return null; // onaylı fotoğraf yoksa bölüm hiç görünmez
 
   const openAt = (i: number) => {
+    if (Date.now() - closedAt.current < 600) return;
     startIndex.current = i;
     setIndex(i);
     setVisible(true);
@@ -64,7 +72,7 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
         )}
       />
 
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
         <View className="flex-1 bg-black/90">
           <FlatList
             horizontal
@@ -89,7 +97,7 @@ export function PrintPhotoStrip({ photos, title, description }: Props) {
             )}
           />
           <Pressable
-            onPress={() => setVisible(false)}
+            onPress={close}
             accessibilityLabel={t("printPhotos.close")}
             hitSlop={10}
             className="absolute top-14 right-5 w-10 h-10 rounded-full bg-white/15 items-center justify-center"
