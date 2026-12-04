@@ -1,3 +1,0 @@
-{
-  "/api/cron/reset-print-jobs/route": "app/api/cron/reset-print-jobs/route.js"
-}
