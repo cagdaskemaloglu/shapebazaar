@@ -233,6 +233,22 @@
     "printPriceHint": "Varsayılan ayarlarla (PLA · %100 · %25 dolgu) baskı ücreti, kargo hariç"
   },
   "modelDetail": {
+    "deliveryCheck": {
+      "title": "Teslim süresi kontrolü",
+      "days": "Teslim süresi",
+      "dayOption": "{d} gün",
+      "city": "Teslimat ili",
+      "cityPlaceholder": "ör. Ankara",
+      "check": "Kontrol et",
+      "feasible": "{quantity} adet {days} günde teslim edilebilir — {printers} yazıcı ortağı, {parcels} koli.",
+      "geometryMissing": "Bu modelin ölçüleri henüz dosyadan hesaplanmadı; teslim süresi şu an planlanamıyor.",
+      "noPrinter": "Şu an bu malzeme ve ölçü için uygun yazıcı ortağı yok.",
+      "tooShort": "En kısa teslim süresi {min} gündür (1 üretim + 2 kargo günü).",
+      "earliest": "Bu sürede yetişmiyor. En erken teslim: {days} gün.",
+      "noCapacity": "Bu adet için şu an yeterli yazıcı kapasitesi yok.",
+      "error": "Kontrol edilemedi. Lütfen tekrar deneyin.",
+      "note": "Hesap, yazıcı ortaklarımızın makinelerine ve mevcut yüküne göre tahmindir. Teslim tarihiyle sipariş verme yakında; şu an siparişler standart sürede hazırlanır."
+    },
     "home": "Ana Sayfa",
     "models": "Modeller",
     "noRating": "Henüz değerlendirme yok",
@@ -477,6 +493,7 @@
     "deliveredConfirmed": "Teslimatı onayladınız. Teşekkürler!"
   },
   "partner": {
+    "machinesTab": "Makinelerim",
     "pageTitle": "Yazıcı Ortağı Ol",
     "pageSubtitle": "3D yazıcınızı ShapeBazaar ekosistemine katın. Sipariş havuzundan iş alın, her baskıdan kazanın.",
     "earn": "Her baskıdan kazan",
@@ -935,7 +952,7 @@
     "tags": "Etiketler",
     "tagsPlaceholder": "raf, organizasyon, mutfak (virgülle ayır)",
     "estimatedWeight": "Tahmini Ağırlık (gram)",
-    "weightHint": "%100 boyutta tahmini baskı ağırlığı",
+    "weightHint": "Boş bırakabilirsin: ölçü ve ağırlık dosyadan otomatik hesaplanır. Dilimleyicideki değeri girersen (makul aralıktaysa) o kullanılır.",
     "dimensions": "Boyutlar (mm) —",
     "optional": "opsiyonel",
     "licensePricingTitle": "Lisans & Fiyatlandırma",
@@ -1080,5 +1097,36 @@
       "paid_after_cancel": "İptal edildikten sonra ödeme geldi",
       "other": "Diğer"
     }
+  },
+  "partnerMachines": {
+    "intro": "Toplu siparişler, makine kapasitene ve teslim süresine göre sana bölünerek atanır. Makinelerini doğru gir: tabla ölçüsü, kaç adet olduğu, basabildiğin malzemeler ve günde kaç saat çalıştığı.",
+    "capacitySample": "{machines} makineyle örnek kapasite: 40×40×30 mm, 20 g PLA parçadan 3 günlük teslimde yaklaşık {units} adet.",
+    "empty": "Henüz makine eklemedin. Makine eklemeden toplu sipariş ataması alamazsın.",
+    "loadError": "Makineler yüklenemedi.",
+    "saveError": "Kaydedilemedi. Lütfen değerleri kontrol et.",
+    "invalid": "Tabla ölçüleri 50–2000 mm, adet 1–200, günlük saat 1–24 olmalı ve en az bir malzeme seçilmeli.",
+    "confirmDelete": "Bu makine silinsin mi?",
+    "unnamed": "Yazıcı",
+    "verified": "Admin tarafından doğrulandı",
+    "hoursPerDay": "günde {h} saat",
+    "deactivate": "Pasif yap",
+    "activate": "Aktif yap",
+    "delete": "Sil",
+    "addTitle": "Makine ekle",
+    "model": "Yazıcı modeli",
+    "custom": "Özel (elle gir)",
+    "name": "Ad (isteğe bağlı)",
+    "bed_x": "Tabla X (mm)",
+    "bed_y": "Tabla Y (mm)",
+    "bed_z": "Yükseklik Z (mm)",
+    "count": "Bu modelden kaç adet",
+    "dailyHours": "Günlük çalışma saati",
+    "add": "Ekle"
+  },
+  "adminGeometry": {
+    "button": "Eksik model geometrilerini hesapla",
+    "running": "Hesaplanıyor…",
+    "progress": "{done} hesaplandı, {failed} başarısız, {remaining} kaldı",
+    "error": "Hesaplama başlatılamadı."
   }
 }

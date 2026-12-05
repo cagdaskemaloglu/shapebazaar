@@ -15,7 +15,7 @@ export function CartDrawer() {
   const { isOpen, close } = useCartDrawer();
   const {
     items, removeItem, setQuantity, clearCart,
-    subtotal, shipping, grandTotal,
+    shipping, grandTotal,
     address, setAddress,
   } = useCartStore();
 

@@ -25,6 +25,7 @@ import {
   SCALE_FACTOR,
   INFILL_FACTOR,
 } from "@shapebazaar/shared";
+import { DeliveryCheck } from "@/components/models/DeliveryCheck";
 import { useCartStore, buildCartItem } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 
@@ -477,6 +478,8 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
                 t3: VOLUME_DISCOUNT_TIERS[0].minQty, r3: VOLUME_DISCOUNT_TIERS[0].rate * 100,
               })}
             </p>
+
+            <DeliveryCheck modelId={model.id} material={material} scale={scale} infill={infill} quantity={quantity} />
 
             {/* Price breakdown */}
             <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-4 text-sm flex flex-col gap-1.5">

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Search, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { GeometryBackfillButton } from "@/components/admin/GeometryBackfillButton";
 
 interface CatalogModel {
   id: string;
@@ -53,6 +54,7 @@ export function CatalogAdmin() {
 
   return (
     <div className="flex flex-col gap-3">
+      <GeometryBackfillButton />
       <div className="relative max-w-sm">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
         <input

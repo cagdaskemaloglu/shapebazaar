@@ -186,6 +186,22 @@
     "printPriceHint": "Print cost with default settings (PLA · 100% · 25% infill), shipping excluded"
   },
   "modelDetail": {
+    "deliveryCheck": {
+      "title": "Delivery time check",
+      "days": "Delivery time",
+      "dayOption": "{d} days",
+      "city": "Delivery city",
+      "cityPlaceholder": "e.g. Ankara",
+      "check": "Check",
+      "feasible": "{quantity} pcs can be delivered in {days} days — {printers} print partner(s), {parcels} parcel(s).",
+      "geometryMissing": "This model's dimensions haven't been calculated from the file yet; delivery can't be planned right now.",
+      "noPrinter": "No print partner is currently available for this material and size.",
+      "tooShort": "The shortest delivery time is {min} days (1 production + 2 shipping days).",
+      "earliest": "Not possible in this time. Earliest delivery: {days} days.",
+      "noCapacity": "There isn't enough printer capacity for this quantity right now.",
+      "error": "Could not check. Please try again.",
+      "note": "This is an estimate based on our print partners' machines and current load. Ordering with a delivery date is coming soon; orders are currently prepared in the standard time."
+    },
     "home": "Home",
     "models": "Models",
     "noRating": "No reviews yet",
@@ -872,6 +888,7 @@
     ]
   },
   "partner": {
+    "machinesTab": "My Machines",
     "loading": "Loading…",
     "downloadError": "Download error",
     "downloadLinksError": "Could not fetch download links. Please try again.",
@@ -1006,7 +1023,7 @@
     "tags": "Tags",
     "tagsPlaceholder": "shelf, organizer, kitchen (comma separated)",
     "estimatedWeight": "Estimated Weight (grams)",
-    "weightHint": "Estimated print weight at 100% scale",
+    "weightHint": "You can leave this empty: size and weight are calculated from the file. If you enter your slicer value (within a reasonable range) it is used.",
     "dimensions": "Dimensions (mm) —",
     "optional": "optional",
     "licensePricingTitle": "License & Pricing",
@@ -1151,5 +1168,36 @@
       "paid_after_cancel": "Payment arrived after cancellation",
       "other": "Other"
     }
+  },
+  "partnerMachines": {
+    "intro": "Bulk orders are split and assigned to you based on your machine capacity and the delivery deadline. Enter your machines accurately: bed size, how many you have, the materials you can print and how many hours a day they run.",
+    "capacitySample": "Sample capacity with {machines} machines: about {units} pcs of a 40×40×30 mm, 20 g PLA part for a 3-day delivery.",
+    "empty": "You haven't added any machines yet. You can't receive bulk order assignments without machines.",
+    "loadError": "Could not load machines.",
+    "saveError": "Could not save. Please check the values.",
+    "invalid": "Bed size must be 50–2000 mm, count 1–200, daily hours 1–24, and at least one material selected.",
+    "confirmDelete": "Delete this machine?",
+    "unnamed": "Printer",
+    "verified": "Verified by admin",
+    "hoursPerDay": "{h} h/day",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "delete": "Delete",
+    "addTitle": "Add machine",
+    "model": "Printer model",
+    "custom": "Custom (enter manually)",
+    "name": "Name (optional)",
+    "bed_x": "Bed X (mm)",
+    "bed_y": "Bed Y (mm)",
+    "bed_z": "Height Z (mm)",
+    "count": "How many of this model",
+    "dailyHours": "Daily working hours",
+    "add": "Add"
+  },
+  "adminGeometry": {
+    "button": "Calculate missing model geometry",
+    "running": "Calculating…",
+    "progress": "{done} done, {failed} failed, {remaining} remaining",
+    "error": "Could not start the calculation."
   }
 }

@@ -1,6 +1,6 @@
 # Toplu Sipariş Odağına Geçiş — Hazırlık ve Plan
 
-> Aralık 2026 · Durum: **kararlar verildi (`DECISIONS.md` → "Toplu sipariş odağı"), Aşama A + adet + planlama motoru kodlandı.** §4'teki sorular varsayılanlarla kapatıldı; muhasebe onayı (KDV oranı) bekliyor. Bu dosya proje incelemesinin bulgularını,
+> Aralık 2026 · Durum: **kararlar verildi (`DECISIONS.md` → "Toplu sipariş odağı"), Aşama A + adet + planlama motoru kodlandı; B (geometri, makine profili) ve D'nin teslim süresi kontrolü kodlandı.** §4'teki sorular varsayılanlarla kapatıldı; muhasebe onayı (KDV oranı) bekliyor. Bu dosya proje incelemesinin bulgularını,
 > notlardaki her maddenin koddaki karşılığını ve onaylanması gereken kararları içerir.
 
 ## 0. Hedef (kullanıcı notlarından)

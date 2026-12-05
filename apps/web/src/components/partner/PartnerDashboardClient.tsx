@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
+import { PrinterMachinesPanel } from "@/components/partner/PrinterMachinesPanel";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -121,7 +122,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
     failed:    { label: "—",             color: "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"           },
   };
 
-  const [tab,             setTab]             = useState<"pool" | "mine" | "history">("pool");
+  const [tab,             setTab]             = useState<"pool" | "mine" | "history" | "machines">("pool");
   const [poolJobs,        setPoolJobs]        = useState<PrintJob[]>([]);
   const [myJobs,          setMyJobs]          = useState<PrintJob[]>([]);
   const [earnings,        setEarnings]        = useState(0);
@@ -337,6 +338,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
           { id: "pool",    label: `${t("orderPool")} (${poolJobs.length})`     },
           { id: "mine",    label: `${t("activeJobs")} (${activeJobs.length})`  },
           { id: "history", label: `${t("history")} (${completedJobs.length})`  },
+          { id: "machines", label: t("machinesTab") },
         ].map((tb) => (
           <button key={tb.id} onClick={() => setTab(tb.id as any)}
             className={`px-4 py-2 rounded-lg text-sm transition-all ${
@@ -350,7 +352,9 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
       </div>
 
       {/* Liste */}
-      {loading ? (
+      {tab === "machines" ? (
+        <PrinterMachinesPanel userId={userId} />
+      ) : loading ? (
         <div className="text-center py-16 text-sm text-[var(--text-tertiary)]">{t("loading")}</div>
       ) : displayJobs.length === 0 ? (
         <div className="text-center py-16">

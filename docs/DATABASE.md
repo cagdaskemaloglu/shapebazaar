@@ -17,6 +17,7 @@
 | `wallet_transactions` | `user_id`, `type` (`earn`/`spend`/`refund`/`admin_adjustment`), `amount` (pozitif), `description`, `ref_order_id` |
 | `withdrawal_requests` | `user_id`, `amount`, `iban`, `full_name`, `status` (pending/approved/rejected/paid), `admin_note`, **`balance_held`** |
 | `addresses` | kayıtlı adresler (kullanıcıya özel) |
+| `printer_machines` (014) | `printer_id`, `bed_x/y/z_mm`, `machine_count`, `materials[]`, `daily_hours`, `throughput_g_per_hour`, `is_active`, `verified` (yalnız admin). Toplu sipariş planlamasının kapasite kaynağı |
 
 **Durumlar:** `orders.status`: `pending, paid, in_print, printed, shipped, delivered, cancelled, refunded`. `print_jobs.status`: `available, claimed, printing, done, failed`. Ödemesi alınmış sipariş = `paid_at` dolu (mobil listeler yalnız bunları gösterir).
 
@@ -69,6 +70,7 @@
 | 011 | canlıdaki tehlikeli politikaların temizliği | bağımsız (tüm yazmalar service-role) |
 | 012 | `profiles` telefon/bakiye gizliliği, `my_profile_private()` | **önce KOD** (`dashboard/page.tsx`, `payment/init` güncel), sonra 012 |
 | 013 | `order_items.quantity` (1..1000) + `discount_rate` (adet / toplu sipariş temeli) | **önce DB**, sonra kod (yeni `payment/init` ve `confirm-delivery` bu kolonları kullanır; migration tek başına zararsız, varsayılan 1) |
+| 014 | model geometrisi (`bbox_*_mm`, `volume_cm3`, `est_weight_grams`, `geometry_*`; kullanıcı yazamaz, `weight_grams` tahminin 0,6–2 katına sıkıştırılır) + `printer_machines` (RLS: yazıcı kendi satırları, `verified` yalnız admin) | **önce DB**, sonra kod (geometri/teklif API'leri, yazıcı paneli). Sonra admin › Katalog › "Eksik model geometrilerini hesapla" |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları

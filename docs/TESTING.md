@@ -23,6 +23,8 @@ Bu testler tek seferlik betikler. Kalıcı olması için `vitest` ile `apps/web/
 
 - **Aralık 2026 (toplu sipariş temeli):** `npm test` (packages/shared, vitest) → **41/41 geçti**: adet/indirim (`quantity.test.ts`), istemci–sunucu fiyat eşitliği her adette, sepet `setQuantity`, kazanç formülü + "dağıtılan ≤ tahsil edilen" (`earnings.test.ts`), üretim planlayıcı — 30 adet/3 gün örneği, kısmi plaka, en erken teslim (`planner.test.ts`). Migration 013 temiz PostgreSQL 16'da iki kez çalıştırıldı, adet 0 reddedildi. Web `tsc` temiz. (`next build` sahte env değerleriyle geçti. vitest'in `vite` eşi eksikti ve test dosyası eski yolu içe aktarıyordu → düzeltildi.)
 
+- **Aralık 2026 (10B):** `npm test` → **49/49**: geometri (ikili 'solid' başlıklı STL, ASCII STL, dörtgen/negatif indisli OBJ, birimli 3MF, döndürme, hacim). Döndürmeli sınır kutusu three.js `Box3` ile 6 yönelimde karşılaştırıldı (en büyük fark 0,005 mm). Migration 014 temiz PostgreSQL 16'da (Supabase rolleri/`auth.uid()` taklidiyle) iki kez çalıştırıldı: ağırlık sıkıştırma (5→60, 900→200, 150 korunur), dosya değişince geometri sıfırlanır, kullanıcı geometri/`verified` yazamaz, alıcı makine ekleyemez, başkasının makinesi görünmez, geçersiz tabla reddedilir. Web `tsc` + `next build` (sahte env) + yeni dosyalarda `eslint` temiz. **Çalıştırılmadı:** `/api/models/geometry` ve `/api/quote` gerçek Supabase'e karşı (depodan indirme, profil/makine sorguları) — canlıda denenmeli.
+
 ## 2. Hiç çalıştırılmadı / senin doğrulaman gerekenler (cihaz ve canlı)
 Claude bunları çalıştıramaz (cihaz, canlı Supabase/Vercel, PayTR hesabı gerekir).
 - [ ] **011** ve **012** canlıya uygulandı mı; `security_audit.sql` sorgu 1 hepsi `true`, sorgu 3'te telefon/bakiye/IBAN yok
