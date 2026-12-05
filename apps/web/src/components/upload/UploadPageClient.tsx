@@ -141,7 +141,7 @@ export function UploadPageClient() {
     if (step === "file")    return !!file;
     if (step === "details") return meta.title.trim().length > 2 && meta.titleEn.trim().length > 2
       && meta.description.trim().length > 0 && meta.descriptionEn.trim().length > 0
-      && !!meta.category && meta.weightGrams.trim().length > 0;
+      && !!meta.category; // ağırlık isteğe bağlı: sunucu dosyadan hesaplar (014)
     if (step === "pricing") return meta.isFree || parseFloat(meta.basePrice) > 0;
     return true;
   }
@@ -218,6 +218,16 @@ export function UploadPageClient() {
         rotation_z:   rotation.z,
         ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
       });
+
+      // Geometri (ölçü, hacim, ağırlık tahmini) sunucuda dosyadan hesaplanır; başarısız olsa da yükleme tamamlanır
+      // (admin sonradan yeniden hesaplatabilir).
+      if (model?.id) {
+        await fetch("/api/models/geometry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ modelId: model.id }),
+        }).catch((e) => console.warn("Geometry compute failed:", e));
+      }
 
       // Fotoğrafları yükle ve model_images tablosuna kaydet
       if (photos.length > 0 && model?.id) {
@@ -515,7 +525,7 @@ export function UploadPageClient() {
               </div>
               <div>
                 <label className="text-xs text-[var(--text-tertiary)] block mb-1.5">
-                  {t("estimatedWeight")} <span className="text-red-400">*</span>
+                  {t("estimatedWeight")} <span className="font-normal">{t("optional")}</span>
                 </label>
                 <input type="number" placeholder="örn: 45" min="1" value={meta.weightGrams}
                   onChange={(e) => updateMeta("weightGrams", e.target.value)}

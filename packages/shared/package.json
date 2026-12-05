@@ -13,9 +13,10 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
-    "vitest": "^5.0.0",
-    "@types/node": "^22",
     "@supabase/supabase-js": "^2.106.2",
+    "@types/node": "^22",
+    "vite": "^8.4.1",
+    "vitest": "^5.0.0",
     "zustand": "^5.0.14"
   }
 }

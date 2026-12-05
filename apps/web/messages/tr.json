@@ -50,7 +50,7 @@
     "step2Title": "Yapılandır",
     "step2Desc": "Boyut, renk ve malzeme seçimini yap. Anlık fiyat gör.",
     "step3Title": "Öde ve gönder",
-    "step3Desc": "Güvenli İyzico ödeme. En yakın yazıcı ortağı siparişini hemen alır.",
+    "step3Desc": "Güvenli PayTR ödeme. En yakın yazıcı ortağı siparişini hemen alır.",
     "step4Title": "Teslim al",
     "step4Desc": "3–5 iş gününde kapına gelir. Sipariş durumunu anlık takip et.",
     "ctaTitle": "Başlamaya hazır mısın?",
@@ -233,6 +233,22 @@
     "printPriceHint": "Varsayılan ayarlarla (PLA · %100 · %25 dolgu) baskı ücreti, kargo hariç"
   },
   "modelDetail": {
+    "deliveryCheck": {
+      "title": "Teslim süresi kontrolü",
+      "days": "Teslim süresi",
+      "dayOption": "{d} gün",
+      "city": "Teslimat ili",
+      "cityPlaceholder": "ör. Ankara",
+      "check": "Kontrol et",
+      "feasible": "{quantity} adet {days} günde teslim edilebilir — {printers} yazıcı ortağı, {parcels} koli.",
+      "geometryMissing": "Bu modelin ölçüleri henüz dosyadan hesaplanmadı; teslim süresi şu an planlanamıyor.",
+      "noPrinter": "Şu an bu malzeme ve ölçü için uygun yazıcı ortağı yok.",
+      "tooShort": "En kısa teslim süresi {min} gündür (1 üretim + 2 kargo günü).",
+      "earliest": "Bu sürede yetişmiyor. En erken teslim: {days} gün.",
+      "noCapacity": "Bu adet için şu an yeterli yazıcı kapasitesi yok.",
+      "error": "Kontrol edilemedi. Lütfen tekrar deneyin.",
+      "note": "Hesap, yazıcı ortaklarımızın makinelerine ve mevcut yüküne göre tahmindir. Teslim tarihli sipariş için sepette ödeme adımında teslim süresini seçin; süreye göre acil teslim farkı uygulanabilir."
+    },
     "home": "Ana Sayfa",
     "models": "Modeller",
     "noRating": "Henüz değerlendirme yok",
@@ -261,6 +277,10 @@
     "quality": "Kalite Garantisi",
     "addToCart": "Sepete Ekle",
     "addedToCart": "Sepete Eklendi!",
+    "quantity": "Adet",
+    "quantityHint": "Toplu siparişte baskı ücretinden indirim: {t1}+ adet %{r1}, {t2}+ adet %{r2}, {t3}+ adet %{r3}.",
+    "unitTotal": "Adet başı",
+    "volumeDiscount": "Baskı ücretine %{percent} adet indirimi uygulandı",
     "designer": "Tasarımcı",
     "backToModels": "← Modellere dön",
     "notFound": "Model bulunamadı",
@@ -473,6 +493,22 @@
     "deliveredConfirmed": "Teslimatı onayladınız. Teşekkürler!"
   },
   "partner": {
+    "machinesTab": "Makinelerim",
+    "myEarningNet": "Kazancın (komisyon %10 + KDV %30 düşülmüş, kargo iadesi dahil)",
+    "batchQty": "{qty} adet",
+    "batchLabel": "Parti {no}",
+    "shipBy": "En geç kargo: {date}",
+    "offers": {
+      "title": "Sana özel teklifler",
+      "subtitle": "Teslim tarihli siparişlerden kapasitene göre ayrılan partiler. Süre dolarsa başka yazıcıya geçer.",
+      "plates": "{count} tabla",
+      "expiresIn": "Kabul için {minutes} dk",
+      "accept": "Kabul et",
+      "decline": "Reddet",
+      "gone": "Bu teklif artık geçerli değil.",
+      "expired": "Teklifin süresi doldu.",
+      "failed": "İşlem yapılamadı. Lütfen tekrar deneyin."
+    },
     "pageTitle": "Yazıcı Ortağı Ol",
     "pageSubtitle": "3D yazıcınızı ShapeBazaar ekosistemine katın. Sipariş havuzundan iş alın, her baskıdan kazanın.",
     "earn": "Her baskıdan kazan",
@@ -809,18 +845,43 @@
       "title": "Sipariş Özeti",
       "shipping": "Kargo",
       "total": "Toplam",
-      "security": "İyzico güvenli ödeme sayfasına yönlendirileceksiniz"
+      "security": "PayTR güvenli ödeme sayfasına yönlendirileceksiniz"
     },
     "buttons": {
       "order": "Sipariş Ver →",
       "toPayment": "Ödemeye Geç →",
-      "pay": "İyzico ile Öde →",
+      "pay": "Güvenli Öde →",
       "back": "← Geri",
       "paying": "Yönlendiriliyor…"
     },
     "errors": {
       "required": "Kargo bilgisi girmeden önce her ürün için en az {min} fotoğraf yüklemelisiniz.",
-      "connection": "Bağlantı hatası. Lütfen tekrar deneyin."
+      "connection": "Bağlantı hatası. Lütfen tekrar deneyin.",
+      "noPaymentUrl": "Ödeme sayfası alınamadı. Lütfen tekrar deneyin."
+    },
+    "quantity": {
+      "label": "Adet",
+      "decrease": "Adedi azalt",
+      "increase": "Adedi artır",
+      "unitPrice": "Adet başı {price}",
+      "discount": "%{percent} adet indirimi uygulandı"
+    },
+    "delivery": {
+      "title": "Teslim süresi",
+      "standard": "Standart",
+      "standardHint": "Uygun ilk yazıcı basar, tek kargo",
+      "days": "{days} gün",
+      "rush": "+%{percent} acil",
+      "scheduledHint": "Sipariş, süreye yetişecek şekilde yazıcılara bölünür ve tarihinde teslim edilir.",
+      "quoting": "Kapasite hesaplanıyor…",
+      "parcels": "{count} koli (farklı yazıcılardan)",
+      "rushLine": "Acil teslim farkı (%{percent}) fiyatlara dahil",
+      "due": "Tahmini teslim: {date}",
+      "notFeasible": "Bu sepet {days} günde yetişmiyor. En erken teslim: {earliest} gün.",
+      "noPrinter": "Şu an bu sepet için uygun yazıcı kapasitesi yok. Standart siparişle devam edebilirsiniz.",
+      "geometryMissing": "Sepetteki bir modelin ölçüleri henüz hesaplanmadı; teslim tarihli sipariş verilemiyor.",
+      "failed": "Teslim süresi hesaplanamadı. Lütfen tekrar deneyin.",
+      "useEarliest": "{days} gün seç"
     },
     "footer": {
       "safe": "Güvenli Ödeme",
@@ -923,7 +984,7 @@
     "tags": "Etiketler",
     "tagsPlaceholder": "raf, organizasyon, mutfak (virgülle ayır)",
     "estimatedWeight": "Tahmini Ağırlık (gram)",
-    "weightHint": "%100 boyutta tahmini baskı ağırlığı",
+    "weightHint": "Boş bırakabilirsin: ölçü ve ağırlık dosyadan otomatik hesaplanır. Dilimleyicideki değeri girersen (makul aralıktaysa) o kullanılır.",
     "dimensions": "Boyutlar (mm) —",
     "optional": "opsiyonel",
     "licensePricingTitle": "Lisans & Fiyatlandırma",
@@ -1068,5 +1129,36 @@
       "paid_after_cancel": "İptal edildikten sonra ödeme geldi",
       "other": "Diğer"
     }
+  },
+  "partnerMachines": {
+    "intro": "Toplu siparişler, makine kapasitene ve teslim süresine göre sana bölünerek atanır. Makinelerini doğru gir: tabla ölçüsü, kaç adet olduğu, basabildiğin malzemeler ve günde kaç saat çalıştığı.",
+    "capacitySample": "{machines} makineyle örnek kapasite: 40×40×30 mm, 20 g PLA parçadan 3 günlük teslimde yaklaşık {units} adet.",
+    "empty": "Henüz makine eklemedin. Makine eklemeden toplu sipariş ataması alamazsın.",
+    "loadError": "Makineler yüklenemedi.",
+    "saveError": "Kaydedilemedi. Lütfen değerleri kontrol et.",
+    "invalid": "Tabla ölçüleri 50–2000 mm, adet 1–200, günlük saat 1–24 olmalı ve en az bir malzeme seçilmeli.",
+    "confirmDelete": "Bu makine silinsin mi?",
+    "unnamed": "Yazıcı",
+    "verified": "Admin tarafından doğrulandı",
+    "hoursPerDay": "günde {h} saat",
+    "deactivate": "Pasif yap",
+    "activate": "Aktif yap",
+    "delete": "Sil",
+    "addTitle": "Makine ekle",
+    "model": "Yazıcı modeli",
+    "custom": "Özel (elle gir)",
+    "name": "Ad (isteğe bağlı)",
+    "bed_x": "Tabla X (mm)",
+    "bed_y": "Tabla Y (mm)",
+    "bed_z": "Yükseklik Z (mm)",
+    "count": "Bu modelden kaç adet",
+    "dailyHours": "Günlük çalışma saati",
+    "add": "Ekle"
+  },
+  "adminGeometry": {
+    "button": "Eksik model geometrilerini hesapla",
+    "running": "Hesaplanıyor…",
+    "progress": "{done} hesaplandı, {failed} başarısız, {remaining} kaldı",
+    "error": "Hesaplama başlatılamadı."
   }
 }

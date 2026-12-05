@@ -16,10 +16,16 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   calcPrintCost,
-  calcTotalPrice,
+  priceLine,
+  resolveWeightGrams,
+  normalizeQuantity,
+  MAX_QUANTITY,
+  SHIPPING_COST_TL,
+  VOLUME_DISCOUNT_TIERS,
   SCALE_FACTOR,
   INFILL_FACTOR,
 } from "@shapebazaar/shared";
+import { DeliveryCheck } from "@/components/models/DeliveryCheck";
 import { useCartStore, buildCartItem } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 
@@ -104,6 +110,7 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
   const [viewerTab,   setViewerTab]   = useState<ViewerTab>("3d");
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [quantity,    setQuantity]    = useState(1);
 
   const addItem        = useCartStore((s) => s.addItem);
   const { open: openCart } = useCartDrawer();
@@ -174,13 +181,19 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
 
   // ── Fiyat hesaplama ──
   const designPrice = model.is_free ? 0 : model.base_price;
-  const weightGrams = model.weight_grams ?? 50;
+  const weightGrams = resolveWeightGrams(model.weight_grams);
   const printCost   = calcPrintCost(
     material, weightGrams,
     SCALE_FACTOR[scale]   ?? 1,
     INFILL_FACTOR[infill] ?? 1,
   );
-  const { platformFee, total: totalPrice } = calcTotalPrice(designPrice, printCost);
+  // Sepet ve sunucuyla aynı fonksiyon (kuruş hassasiyeti, adet indirimi dahil)
+  const line        = priceLine(designPrice, printCost, quantity);
+  const unitPrint   = line.unitPrintK / 100;
+  const platformFee = line.unitFeeK / 100;
+  const unitTotal   = line.unitTotalK / 100;
+  const totalPrice  = line.lineTotalK / 100;
+  const changeQuantity = (q: number) => setQuantity(normalizeQuantity(Math.min(MAX_QUANTITY, Math.max(1, Math.floor(q) || 1))) ?? 1);
 
   const designer     = model.designer;
   const designerName = designer?.username
@@ -206,9 +219,10 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
       colorHex:     COLORS[colorIdx].hex,
       scale,
       infill,
-      weightGrams:  model.weight_grams ?? 50,
+      weightGrams:  weightGrams,
       isFree:       model.is_free,
       basePrice:    model.base_price,
+      quantity,
     }));
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
@@ -440,6 +454,33 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
               ))}
             </ConfigRow>
 
+            <ConfigRow label={t("quantity")}>
+              <div className="flex items-center rounded-lg border border-[var(--border)] overflow-hidden">
+                <button type="button" aria-label="-" disabled={quantity <= 1} onClick={() => changeQuantity(quantity - 1)}
+                  className="w-8 h-8 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30">−</button>
+                <input
+                  type="number" inputMode="numeric" min={1} max={MAX_QUANTITY} value={quantity}
+                  aria-label={t("quantity")}
+                  onChange={(e) => changeQuantity(Number(e.target.value))}
+                  className="w-16 h-8 text-center text-sm bg-transparent text-[var(--text-primary)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button type="button" aria-label="+" disabled={quantity >= MAX_QUANTITY} onClick={() => changeQuantity(quantity + 1)}
+                  className="w-8 h-8 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30">+</button>
+              </div>
+              {[10, 50, 100].map((q) => (
+                <OptionBtn key={q} active={quantity === q} onClick={() => changeQuantity(q)}>{q}</OptionBtn>
+              ))}
+            </ConfigRow>
+            <p className="-mt-2 text-[11px] text-[var(--text-tertiary)]">
+              {t("quantityHint", {
+                t1: VOLUME_DISCOUNT_TIERS[2].minQty, r1: VOLUME_DISCOUNT_TIERS[2].rate * 100,
+                t2: VOLUME_DISCOUNT_TIERS[1].minQty, r2: VOLUME_DISCOUNT_TIERS[1].rate * 100,
+                t3: VOLUME_DISCOUNT_TIERS[0].minQty, r3: VOLUME_DISCOUNT_TIERS[0].rate * 100,
+              })}
+            </p>
+
+            <DeliveryCheck modelId={model.id} material={material} scale={scale} infill={infill} quantity={quantity} />
+
             {/* Price breakdown */}
             <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-4 text-sm flex flex-col gap-1.5">
               <div className="flex justify-between text-[var(--text-secondary)]">
@@ -451,7 +492,10 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>{t("printCost")} ({material} · {scale} · {infill.split(" ")[0]})</span>
-                <span>{formatPrice(printCost, locale)}</span>
+                <span>
+                  {line.discountRate > 0 && <s className="mr-1.5 text-[var(--text-tertiary)]">{formatPrice(printCost, locale)}</s>}
+                  {formatPrice(unitPrint, locale)}
+                </span>
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>{t("platformFee")}</span>
@@ -459,8 +503,25 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
               </div>
               <div className="flex justify-between text-xs text-[var(--text-tertiary)]">
                 <span>{t("shippingNote")}</span>
-                <span>+{formatPrice(150, locale)}</span>
+                <span>+{formatPrice(SHIPPING_COST_TL, locale)}</span>
               </div>
+              {quantity > 1 && (
+                <>
+                  <div className="flex justify-between text-[var(--text-secondary)]">
+                    <span>{t("unitTotal")}</span>
+                    <span>{formatPrice(unitTotal, locale)}</span>
+                  </div>
+                  <div className="flex justify-between text-[var(--text-secondary)]">
+                    <span>{t("quantity")}</span>
+                    <span>×{quantity}</span>
+                  </div>
+                  {line.discountRate > 0 && (
+                    <div className="flex justify-between text-[#10B981] text-xs">
+                      <span>{t("volumeDiscount", { percent: Math.round(line.discountRate * 100) })}</span>
+                    </div>
+                  )}
+                </>
+              )}
               <div className="border-t border-[var(--border)] pt-1.5 flex justify-between font-semibold text-[var(--text-primary)]">
                 <span>{t("total")}</span>
                 <span className="text-[#FF6B35]">{formatPrice(totalPrice, locale)}</span>

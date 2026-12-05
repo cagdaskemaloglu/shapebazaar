@@ -9,6 +9,7 @@ import {
   MATERIALS, COLORS, SCALES, INFILLS, INFILL_LABEL_KEY,
   getModelPublicUrl, fetchModelPrintPhotos,
   type Model, type ModelRating, type PrintPhoto,
+  resolveWeightGrams,
 } from "@shapebazaar/shared";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../lib/auth/AuthProvider";
@@ -253,7 +254,7 @@ function ModelDetailScreen({ id }: { id: string }) {
           {(() => {
             const designPrice = model.is_free ? 0 : model.base_price;
             const printCost = calcPrintCost(
-              material, model.weight_grams ?? 0,
+              material, resolveWeightGrams(model.weight_grams),
               SCALE_FACTOR[scale] ?? 1, INFILL_FACTOR[infill] ?? 1
             );
             const { platformFee, total } = calcTotalPrice(designPrice, printCost);
@@ -269,7 +270,7 @@ function ModelDetailScreen({ id }: { id: string }) {
                 colorHex: COLORS[colorIdx].hex,
                 scale,
                 infill,
-                weightGrams: model.weight_grams ?? 0,
+                weightGrams: resolveWeightGrams(model.weight_grams),
                 isFree: model.is_free,
                 basePrice: model.base_price,
               }));

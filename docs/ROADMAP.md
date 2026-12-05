@@ -14,6 +14,7 @@
 | 8.8 | hukuki sayfalar + web hesap silme | ✅ kod; **yer tutucular + hukukçu onayı bekliyor** |
 | 9 | ödeme: iyzico → PayTR | ✅ kod + test; **kurulum, CartDrawer yaması, tam build ve test ödemesi bekliyor** |
 | CI | GitHub Actions migration iş akışı | ❌ secret'lar düzeltilmedi |
+| 10 | **Toplu sipariş odağı** (adet, teslim tarihi, tabla/kapasite planlama, siparişi yazıcılara bölme) | 🔄 **10A ✅** web PayTR, adet + indirim (013), kazanç formülü, planlayıcı, foto koruması. **10B ✅ (kod + test)** model geometrisi dosyadan (014), yazıcı paneli › Makinelerim, admin geometri doldurma. **10D kısmi ✅** ürün sayfasında teslim süresi kontrolü (`/api/quote`). **10E ✅ (kod + test)** teslim tarihli sipariş: sepette süre seçimi, sunucu planlaması, acil fark + koli başına kargo, partilere bölme, yazıcıya teklif/kabul/ret/yeniden atama, parti başına foto/kargo/kazanç (015). **Sırada:** 015'i uygula → **hemen** deploy → yazıcılar makine girsin → test siparişi (bkz. TESTING); sonra özel model yükleme (D), ana sayfa konumlandırması (F), teklif e-postası, mobilde teslim süresi. Plan: `TOPLU-SIPARIS-PLANI.md` |
 Ayrıntılar aşağıda; test ve doğrulama durumu için `docs/TESTING.md`.
 
 

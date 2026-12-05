@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrderConfirmation } from "@/lib/email/resend";
 import { getPaytrConfig, verifyCallback, oidToOrderId, decideCallbackAction } from "@/lib/paytr";
+import { OFFER_TTL_HOURS } from "@/lib/planning";
+
+/** `orders.plan` (payment/init yazar) */
+interface ScheduledPlan {
+  batches: { orderItemId: string; printerId: string; quantity: number; plates: number; shipByDay: number }[];
+}
 
 /**
  * PayTR "Bildirim URL" — ödemenin KESİN sonucu buraya, PayTR sunucusundan asenkron POST ile gelir
@@ -11,7 +17,7 @@ import { getPaytrConfig, verifyCallback, oidToOrderId, decideCallbackAction } fr
  *  - Kullanıcı oturumu YOK (sunucudan sunucuya) → service-role client; güvenlik, bildirimin HASH ile
  *    doğrulanmasından gelir: hash'i geçemeyen sahte "başarılı ödeme" bildirimi işlenmez.
  *  - Aynı bildirim birden çok kez gelebilir → her adım idempotent (durum geçişi koşullu UPDATE, yazıcı
- *    işi UPSERT). İşlendiğinde düz metin `OK` döner (aksi halde PayTR sonsuza dek tekrar dener).
+ *    işleri UPSERT). İşlendiğinde düz metin `OK` döner (aksi halde PayTR sonsuza dek tekrar dener).
  *  - Geçici bir hata olursa (veritabanı vb.) `OK` DÖNÜLMEZ → PayTR daha sonra yeniden dener.
  *  - Karar mantığı `decideCallbackAction` (saf fonksiyon, birim testli): tutar eksikse veya sipariş zaten
  *    iptal edilmişse sipariş ödenmiş sayılmaz, "iade bekliyor" (refund_pending) işaretlenir.
@@ -53,15 +59,37 @@ export async function POST(req: NextRequest) {
   const action = decideCallbackAction(order, n);
   console.log("[paytr callback]", n.merchant_oid, n.status, n.total_amount, "→", action.kind, "reason" in action ? action.reason : "");
 
-  /** Ödenmiş siparişin yazıcı işi (UNIQUE order_id → tekrar çağrı güvenli). Hata → false (PayTR yeniden denesin). */
-  async function ensurePrintJob(o: { id: string; buyer_id: string }): Promise<boolean> {
-    const { data: buyerProfile } = await admin.from("profiles").select("region").eq("id", o.buyer_id).maybeSingle();
+  /**
+   * Ödenmiş siparişin yazıcı iş(ler)i. UNIQUE(order_id, batch_no) + ignoreDuplicates → tekrar çağrı güvenli.
+   *  - Standart sipariş: tek iş (batch_no 0), bölgesel havuza ('available').
+   *  - Teslim tarihli sipariş: ödeme anındaki plandaki her parti (batch_no 1..n) planlanan yazıcıya TEKLİF edilir
+   *    ('offered', OFFER_TTL_HOURS saat). Reddedilen/süresi dolan teklif başka yazıcıya geçer (cron / teklif API'si).
+   * Hata → false (PayTR yeniden denesin).
+   */
+  async function ensurePrintJobs(o: { id: string; buyer_id: string }): Promise<boolean> {
+    const [{ data: buyerProfile }, { data: full }] = await Promise.all([
+      admin.from("profiles").select("region").eq("id", o.buyer_id).maybeSingle(),
+      admin.from("orders").select("order_type, plan").eq("id", o.id).maybeSingle(),
+    ]);
     const region = buyerProfile?.region ?? "TR";
     await admin.from("orders").update({ buyer_region: region }).eq("id", o.id);
+
+    const plan = full?.order_type === "scheduled" ? (full.plan as ScheduledPlan | null) : null;
+    const now = Date.now();
+    const rows = plan?.batches?.length
+      ? plan.batches.map((b, i) => ({
+          order_id: o.id, batch_no: i + 1, region,
+          order_item_id: b.orderItemId, quantity: b.quantity, plates: b.plates,
+          status: "offered", offered_to: b.printerId,
+          offer_expires_at: new Date(now + OFFER_TTL_HOURS * 3600_000).toISOString(),
+          ship_by: new Date(now + b.shipByDay * 86400_000).toISOString(),
+        }))
+      : [{ order_id: o.id, batch_no: 0, status: "available", region }];
+
     const { error } = await admin
       .from("print_jobs")
-      .upsert({ order_id: o.id, status: "available", region }, { onConflict: "order_id", ignoreDuplicates: true });
-    if (error) console.error("[paytr callback] print_job upsert error:", error);
+      .upsert(rows, { onConflict: "order_id,batch_no", ignoreDuplicates: true });
+    if (error) console.error("[paytr callback] print_jobs upsert error:", error);
     return !error;
   }
 
@@ -99,7 +127,7 @@ export async function POST(req: NextRequest) {
         }).catch(console.error);
       }
 
-      if (!(await ensurePrintJob(updated))) return new NextResponse("job error", { status: 500 });
+      if (!(await ensurePrintJobs(updated))) return new NextResponse("job error", { status: 500 });
       return OK();
     }
 
@@ -127,7 +155,7 @@ export async function POST(req: NextRequest) {
       // Tekrarlanan başarılı bildirimde yazıcı işinin var olduğunu garanti et (ilk bildirimde iş oluşturma
       // hata verdiyse PayTR'ın yeniden denemesi bu yoldan gelir; sipariş zaten 'paid' görünür).
       if (action.reason === "already_processed" && n.status === "success" && order && ["paid", "in_print", "printed"].includes(order.status)) {
-        if (!(await ensurePrintJob({ id: order.id, buyer_id: order.buyer_id }))) return new NextResponse("job error", { status: 500 });
+        if (!(await ensurePrintJobs({ id: order.id, buyer_id: order.buyer_id }))) return new NextResponse("job error", { status: 500 });
       }
       return OK();
     }

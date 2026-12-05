@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { reassignOffer } from "@/lib/offers";
 
 // Bu endpoint Vercel Cron tarafından her saat çağrılır ----
 // vercel.json: { "crons": [{ "path": "/api/cron/reset-print-jobs", "schedule": "0 * * * *" }] }
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
     const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
     const { data: staleDone, error: err3 } = await supabase
       .from("print_jobs")
-      .select("id, order_id, printed_at")
+      .select("id, order_id, printed_at, tracking_number")
       .eq("status", "done")
       .lt("printed_at", fortyEightHoursAgo);
 
@@ -65,7 +66,8 @@ export async function GET(req: NextRequest) {
         .eq("id", job.order_id)
         .single();
 
-      if (!order?.tracking_number) {
+      // Parti işlerinde takip no işin kendisinde (015); standart işte siparişte
+      if (!job.tracking_number && !order?.tracking_number) {
         // Kargo girilmemiş — havuza geri döndür
         await supabase
           .from("print_jobs")
@@ -81,6 +83,17 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // 4. Kabul süresi dolan parti teklifleri → başka yazıcıya ya da havuza (teslim tarihli siparişler)
+    const { data: expiredOffers, error: err4 } = await supabase
+      .from("print_jobs")
+      .select("id, order_id, order_item_id, quantity, offered_to, declined_by")
+      .eq("status", "offered")
+      .lt("offer_expires_at", now)
+      .limit(50);
+    if (err4) throw err4;
+    const offers = { reoffered: 0, pooled: 0, skipped: 0 };
+    for (const job of expiredOffers ?? []) offers[await reassignOffer(supabase, job)]++;
+
     const totalReset = (resetClaimed?.length ?? 0) + (resetPrinting?.length ?? 0) + resetDone;
     console.log(`[CRON] Reset: ${resetClaimed?.length ?? 0} claimed, ${resetPrinting?.length ?? 0} printing, ${resetDone} done-without-cargo`);
 
@@ -89,6 +102,7 @@ export async function GET(req: NextRequest) {
       resetClaimed:   resetClaimed?.length ?? 0,
       resetPrinting:  resetPrinting?.length ?? 0,
       resetDone,
+      offers,
       totalReset,
       at:             now,
     });

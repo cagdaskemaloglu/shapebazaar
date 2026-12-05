@@ -36,6 +36,7 @@
 | **Reçine PLA fiyatıyla satılıyordu** | eksik tahsilat | `printPricing` (tablo anahtarı) |
 | Çerez politikası Google Analytics/Stripe'tan söz ediyordu (kodda yok) | yanlış beyan | çerez metni düzeltildi |
 | `reset-print-jobs` cron'u kimliksiz istemciyle çalışıyordu | güncellemeler RLS'e takılıp sessizce hiçbir şey yapmıyordu | admin client |
+| Yazıcı kendi `print_jobs` satırında `status`'u istediği değere çekebiliyordu (008 kolon yetkisi) | toplu siparişte kargosuz/fotoğrafsız `done` → kazanç | 015 tetikleyicisi: tarayıcıdan yalnız `available→claimed`, `claimed→printing`; `offered` satır değiştirilemez |
 
 ## 4. Yeni özellik kontrol listesi
 - [ ] Yeni tablo: RLS açık mı? Kullanıcıdan yazma yetkisi alındı mı? Hassas yazma service-role'de mi?
@@ -61,4 +62,6 @@
 - Çekim ödemesi elle (banka); admin onayı kritik. Para tutan **cüzdan sistemi mevzuat/pazaryeri uyumu** için PayTR ve muhasebeciyle netleştirilmeli.
 - Kendi API route'larımızda (ödeme başlatma, hesap silme vb.) uygulama düzeyinde oran sınırlama yok; yalnız Supabase Auth'un yerleşik limitleri geçerli (panelde Authentication › Rate Limits).
 - Canlıda hâlâ doğrulanacak: `security_audit.sql` tüm satırları `true`; 011 ve 012'nin uygulanması.
+- Yazıcı üstlendiği işte `deadline`'ı tarayıcıdan uzatabilir (008 kolon yetkisi) → `reset-print-jobs` işi geç geri alır. Toplu siparişte asıl tarih `ship_by` (yazıcı yazamaz); gerekirse üstlenme/baskıya alma da sunucu API'sine taşınmalı.
+- `partner/jobs/list` teklif edilen partide alıcının adresini kabulden önce de döndürür (havuzdaki işlerde de böyle; arayüz teklif kartında göstermiyor). Sıkılaştırılabilir.
 - CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor.

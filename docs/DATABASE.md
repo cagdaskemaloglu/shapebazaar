@@ -12,13 +12,14 @@
 | `model_ratings` | `user_id`, `model_id`, puan/yorum; ekleme için **satın alma şartı** (sipariş `shipped/delivered`) |
 | `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at` |
 | `order_items` | `order_id`, `model_id` (model silinince NULL), `model_title`, `material`, `color_name/hex`, `scale_percent`, `infill`, `model_price` (tasarımcı kazancının dayanağı), `print_cost`, `item_total` |
-| `print_jobs` | `order_id` (UNIQUE), `printer_id`, `status`, `region`, `claimed_at`, `printed_at`, `deadline`, `printer_notes`, **`photos_required`** |
+| `print_jobs` | `order_id` + `batch_no` (UNIQUE birlikte, 015; standart sipariş tek iş, `batch_no`=0), `printer_id`, `status`, `region`, `claimed_at`, `printed_at`, `deadline`, `printer_notes`, **`photos_required`**; parti (015): `order_item_id`, `quantity`, `plates`, `offered_to`, `offer_expires_at`, `declined_by[]`, `ship_by`, `tracking_number`, `cargo_company`, `shipped_at` |
 | `print_photos` | `order_item_id`, `print_job_id`, `model_id`, `printer_id`, `photo_path`, `thumb_path`, `status` (pending/approved), sipariş bilgisi kopyası (`material`, `color_name`, `scale_percent`) |
 | `wallet_transactions` | `user_id`, `type` (`earn`/`spend`/`refund`/`admin_adjustment`), `amount` (pozitif), `description`, `ref_order_id` |
 | `withdrawal_requests` | `user_id`, `amount`, `iban`, `full_name`, `status` (pending/approved/rejected/paid), `admin_note`, **`balance_held`** |
 | `addresses` | kayıtlı adresler (kullanıcıya özel) |
+| `printer_machines` (014) | `printer_id`, `bed_x/y/z_mm`, `machine_count`, `materials[]`, `daily_hours`, `throughput_g_per_hour`, `is_active`, `verified` (yalnız admin). Toplu sipariş planlamasının kapasite kaynağı |
 
-**Durumlar:** `orders.status`: `pending, paid, in_print, printed, shipped, delivered, cancelled, refunded`. `print_jobs.status`: `available, claimed, printing, done, failed`. Ödemesi alınmış sipariş = `paid_at` dolu (mobil listeler yalnız bunları gösterir).
+**Durumlar:** `orders.status`: `pending, paid, in_print, printed, shipped, delivered, cancelled, refunded`. `print_jobs.status`: `offered` (015, partinin planlanan yazıcıya teklifi), `available, claimed, printing, done, failed`. `orders.order_type`: `standard` | `scheduled` (015: `delivery_days`, `due_at`, `rush_rate`, `parcels`, `plan`). Ödemesi alınmış sipariş = `paid_at` dolu (mobil listeler yalnız bunları gösterir).
 
 ## 2. Yetki modeli (3 katman — hepsini birlikte düşün)
 1. **RLS politikaları** (satır düzeyi).
@@ -68,6 +69,9 @@
 | 010 | güvenlik sıkılaştırma + çekim muhasebesi | **önce DB** (çekim API'si/admin route fonksiyonlara bağlı); sonra kodu hemen deploy et (eski dashboard doğrudan çekim insert'i 010'dan sonra çalışmaz) |
 | 011 | canlıdaki tehlikeli politikaların temizliği | bağımsız (tüm yazmalar service-role) |
 | 012 | `profiles` telefon/bakiye gizliliği, `my_profile_private()` | **önce KOD** (`dashboard/page.tsx`, `payment/init` güncel), sonra 012 |
+| 013 | `order_items.quantity` (1..1000) + `discount_rate` (adet / toplu sipariş temeli) | **önce DB**, sonra kod (yeni `payment/init` ve `confirm-delivery` bu kolonları kullanır; migration tek başına zararsız, varsayılan 1) |
+| 014 | model geometrisi (`bbox_*_mm`, `volume_cm3`, `est_weight_grams`, `geometry_*`; kullanıcı yazamaz, `weight_grams` tahminin 0,6–2 katına sıkıştırılır) + `printer_machines` (RLS: yazıcı kendi satırları, `verified` yalnız admin) | **önce DB**, sonra kod (geometri/teklif API'leri, yazıcı paneli). Sonra admin › Katalog › "Eksik model geometrilerini hesapla" |
+| 015 | teslim tarihli sipariş (`orders.order_type/delivery_days/due_at/rush_rate/parcels/plan`) + siparişin yazıcı **partilerine** bölünmesi (`print_jobs` UNIQUE(`order_id`,`batch_no`), `offered` durumu, parti kargo kolonları) + tetikleyici: yazıcı tarayıcıdan yalnız `available→claimed`, `claimed→printing` yapabilir | **önce DB, HEMEN ardından kod.** Arada gelen PayTR bildiriminde eski kod `onConflict: order_id` hatası verir → 500 döner, PayTR yeniden dener (sipariş kaybolmaz). Eski kod kargolamayı service-role ile yaptığından tetikleyiciden etkilenmez |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları

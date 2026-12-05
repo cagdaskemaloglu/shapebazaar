@@ -50,7 +50,7 @@
     "step2Title": "Configure",
     "step2Desc": "Choose size, color, and material. See the price instantly.",
     "step3Title": "Pay & send",
-    "step3Desc": "Secure Iyzico payment. Your nearest print partner gets the order immediately.",
+    "step3Desc": "Secure PayTR payment. Your nearest print partner gets the order immediately.",
     "step4Title": "Receive",
     "step4Desc": "Delivered to your door in 3–5 business days. Track your order in real-time.",
     "ctaTitle": "Ready to get started?",
@@ -186,6 +186,22 @@
     "printPriceHint": "Print cost with default settings (PLA · 100% · 25% infill), shipping excluded"
   },
   "modelDetail": {
+    "deliveryCheck": {
+      "title": "Delivery time check",
+      "days": "Delivery time",
+      "dayOption": "{d} days",
+      "city": "Delivery city",
+      "cityPlaceholder": "e.g. Ankara",
+      "check": "Check",
+      "feasible": "{quantity} pcs can be delivered in {days} days — {printers} print partner(s), {parcels} parcel(s).",
+      "geometryMissing": "This model's dimensions haven't been calculated from the file yet; delivery can't be planned right now.",
+      "noPrinter": "No print partner is currently available for this material and size.",
+      "tooShort": "The shortest delivery time is {min} days (1 production + 2 shipping days).",
+      "earliest": "Not possible in this time. Earliest delivery: {days} days.",
+      "noCapacity": "There isn't enough printer capacity for this quantity right now.",
+      "error": "Could not check. Please try again.",
+      "note": "This is an estimate based on our print partners' machines and current load. To order with a delivery date, choose the delivery time at the payment step of your cart; a rush surcharge may apply."
+    },
     "home": "Home",
     "models": "Models",
     "noRating": "No reviews yet",
@@ -214,6 +230,10 @@
     "quality": "Quality Guarantee",
     "addToCart": "Add to Cart",
     "addedToCart": "Added to Cart!",
+    "quantity": "Quantity",
+    "quantityHint": "Bulk discount on printing: {t1}+ pcs {r1}%, {t2}+ pcs {r2}%, {t3}+ pcs {r3}%.",
+    "unitTotal": "Per piece",
+    "volumeDiscount": "{percent}% volume discount applied to printing",
     "designer": "Designer",
     "backToModels": "← Back to models",
     "notFound": "Model not found",
@@ -720,8 +740,8 @@
     "shipping": "Shipping",
     "total": "Total",
     "securePayment": "Secure Payment",
-    "securePaymentDesc": "You will be redirected to Iyzico secure payment page",
-    "payWith": "Pay with Iyzico →",
+    "securePaymentDesc": "You will be redirected to the PayTR secure payment page",
+    "payWith": "Pay Securely →",
     "redirecting": "Redirecting…",
     "back": "← Back",
     "safeShipping": "Safe Shipping",
@@ -764,18 +784,43 @@
       "title": "Order Summary",
       "shipping": "Shipping",
       "total": "Total",
-      "security": "You will be redirected to İyzico secure payment page"
+      "security": "You will be redirected to the PayTR secure payment page"
     },
     "buttons": {
       "order": "Place Order →",
       "toPayment": "Proceed to Payment →",
-      "pay": "Pay with İyzico →",
+      "pay": "Pay Securely →",
       "back": "← Back",
       "paying": "Redirecting…"
     },
     "errors": {
       "required": "Upload at least {min} photos for every item before entering shipping details.",
-      "connection": "Connection error. Please try again."
+      "connection": "Connection error. Please try again.",
+      "noPaymentUrl": "Could not get the payment page. Please try again."
+    },
+    "quantity": {
+      "label": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "unitPrice": "{price} each",
+      "discount": "{percent}% volume discount applied"
+    },
+    "delivery": {
+      "title": "Delivery time",
+      "standard": "Standard",
+      "standardHint": "First available printer, single parcel",
+      "days": "{days} days",
+      "rush": "+{percent}% rush",
+      "scheduledHint": "Your order is split across printers so it arrives on time.",
+      "quoting": "Checking capacity…",
+      "parcels": "{count} parcels (from different printers)",
+      "rushLine": "Rush surcharge ({percent}%) included in prices",
+      "due": "Estimated delivery: {date}",
+      "notFeasible": "This cart can't be delivered in {days} days. Earliest delivery: {earliest} days.",
+      "noPrinter": "No printer capacity is available for this cart right now. You can continue with a standard order.",
+      "geometryMissing": "Dimensions of a model in your cart aren't computed yet; a dated order isn't possible.",
+      "failed": "Could not calculate delivery. Please try again.",
+      "useEarliest": "Choose {days} days"
     },
     "footer": {
       "safe": "Secure Payment",
@@ -860,6 +905,22 @@
     ]
   },
   "partner": {
+    "machinesTab": "My Machines",
+    "myEarningNet": "Your earnings (after 10% commission and 30% VAT, incl. shipping refund)",
+    "batchQty": "{qty} pcs",
+    "batchLabel": "Batch {no}",
+    "shipBy": "Ship by: {date}",
+    "offers": {
+      "title": "Offers for you",
+      "subtitle": "Batches of dated orders assigned to you based on your capacity. If the time runs out, the batch goes to another printer.",
+      "plates": "{count} plates",
+      "expiresIn": "{minutes} min to accept",
+      "accept": "Accept",
+      "decline": "Decline",
+      "gone": "This offer is no longer valid.",
+      "expired": "This offer has expired.",
+      "failed": "Could not complete the action. Please try again."
+    },
     "loading": "Loading…",
     "downloadError": "Download error",
     "downloadLinksError": "Could not fetch download links. Please try again.",
@@ -994,7 +1055,7 @@
     "tags": "Tags",
     "tagsPlaceholder": "shelf, organizer, kitchen (comma separated)",
     "estimatedWeight": "Estimated Weight (grams)",
-    "weightHint": "Estimated print weight at 100% scale",
+    "weightHint": "You can leave this empty: size and weight are calculated from the file. If you enter your slicer value (within a reasonable range) it is used.",
     "dimensions": "Dimensions (mm) —",
     "optional": "optional",
     "licensePricingTitle": "License & Pricing",
@@ -1139,5 +1200,36 @@
       "paid_after_cancel": "Payment arrived after cancellation",
       "other": "Other"
     }
+  },
+  "partnerMachines": {
+    "intro": "Bulk orders are split and assigned to you based on your machine capacity and the delivery deadline. Enter your machines accurately: bed size, how many you have, the materials you can print and how many hours a day they run.",
+    "capacitySample": "Sample capacity with {machines} machines: about {units} pcs of a 40×40×30 mm, 20 g PLA part for a 3-day delivery.",
+    "empty": "You haven't added any machines yet. You can't receive bulk order assignments without machines.",
+    "loadError": "Could not load machines.",
+    "saveError": "Could not save. Please check the values.",
+    "invalid": "Bed size must be 50–2000 mm, count 1–200, daily hours 1–24, and at least one material selected.",
+    "confirmDelete": "Delete this machine?",
+    "unnamed": "Printer",
+    "verified": "Verified by admin",
+    "hoursPerDay": "{h} h/day",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "delete": "Delete",
+    "addTitle": "Add machine",
+    "model": "Printer model",
+    "custom": "Custom (enter manually)",
+    "name": "Name (optional)",
+    "bed_x": "Bed X (mm)",
+    "bed_y": "Bed Y (mm)",
+    "bed_z": "Height Z (mm)",
+    "count": "How many of this model",
+    "dailyHours": "Daily working hours",
+    "add": "Add"
+  },
+  "adminGeometry": {
+    "button": "Calculate missing model geometry",
+    "running": "Calculating…",
+    "progress": "{done} done, {failed} failed, {remaining} remaining",
+    "error": "Could not start the calculation."
   }
 }

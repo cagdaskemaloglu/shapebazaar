@@ -5,7 +5,8 @@ import {
   getPaytrConfig, createPaytrToken, orderIdToOid, clientIp, PAYTR_PAYMENT_URL,
 } from "@/lib/paytr";
 import { SITE_URL } from "@/lib/siteUrl";
-import { collectModelIds, priceCart, PRICE_TOLERANCE_TL, normalizeTrPhone, type ModelPricingRow } from "@shapebazaar/shared";
+import { PRICE_TOLERANCE_TL, normalizeTrPhone } from "@shapebazaar/shared";
+import { quoteCart } from "@/lib/planning";
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,24 +31,21 @@ export async function POST(req: NextRequest) {
     }
     const locale: "tr" | "en" = body?.locale === "en" ? "en" : "tr";
 
-    // ── FİYAT: istemcinin gönderdiği tutarlara GÜVENME ─────────────────────────────────────
-    // Tasarım ücreti ve ağırlık veritabanından okunur, tutar sunucuda yeniden hesaplanır. Aksi halde
-    // giriş yapmış herkes sepet tutarını ve `designPrice`'ı (tasarımcı kazancının dayanağı) kendisi yazabilirdi.
-    const modelIds = collectModelIds(body?.items);
-    if (!modelIds) return NextResponse.json({ error: "Sepet geçersiz", code: "INVALID_ITEM" }, { status: 400 });
-
+    // ── FİYAT + PLAN: istemcinin gönderdiği tutarlara GÜVENME ─────────────────────────────
+    // Tasarım ücreti ve ağırlık veritabanından okunur, tutar sunucuda yeniden hesaplanır (`quoteCart`; sepet ekranı
+    // da aynısını `/api/cart/quote` ile gösterir). Teslim tarihli siparişte sepet yazıcı kapasitesine göre planlanır,
+    // acil teslim farkı ve koli başına kargo eklenir; plan tutmuyorsa ödeme başlamaz.
+    const rawDays = body?.deliveryDays;
+    const deliveryDays = rawDays == null ? null : Number(rawDays);
     const adminForPricing = createAdminClient();
-    const { data: modelRows, error: modelErr } = await adminForPricing
-      .from("models")
-      .select("id, title, base_price, is_free, weight_grams, is_published")
-      .in("id", modelIds);
-    if (modelErr) {
-      console.error("Price lookup error:", modelErr);
-      return NextResponse.json({ error: "Fiyat hesaplanamadı" }, { status: 500 });
+    const quote = await quoteCart(adminForPricing, body?.items, deliveryDays, address.city);
+    if (!quote.ok) {
+      return NextResponse.json(
+        { error: quote.message, code: quote.code, earliestDeliveryDays: quote.earliestDeliveryDays ?? null },
+        { status: quote.status },
+      );
     }
-
-    const priced = priceCart(body.items, new Map((modelRows ?? []).map((m) => [m.id, m as ModelPricingRow])));
-    if (!priced.ok) return NextResponse.json({ error: priced.message, code: priced.code }, { status: 400 });
+    const priced = quote.priced;
 
     // İstemcinin gördüğü toplam sunucununkinden farklıysa (tasarımcı fiyatı değiştirdi, eski sepet) kullanıcı
     // bilmeden farklı tutar ödemesin: işlemi durdur, güncel tutarı döndür.
@@ -94,6 +92,11 @@ export async function POST(req: NextRequest) {
       district:       address.district ?? "",
       phone:          address.phone    ?? "",
       payment_id:     oid,
+      order_type:     quote.deliveryDays ? "scheduled" : "standard",
+      delivery_days:  quote.deliveryDays,
+      due_at:         quote.deliveryDays ? new Date(Date.now() + quote.deliveryDays * 86400000).toISOString() : null,
+      rush_rate:      quote.rushRate,
+      parcels:        quote.parcels,
     });
 
     if (orderErr) {
@@ -102,8 +105,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Order items
+    // Kalem kimlikleri önceden üretilir: plan (parti → kalem) eşlemesi ekleme sırasına bağlı kalmasın
+    const itemIds = items.map(() => crypto.randomUUID());
     const { error: itemsErr } = await admin.from("order_items").insert(
-      items.map((item) => ({
+      items.map((item, idx) => ({
+        id:            itemIds[idx],
         order_id:      orderId,
         model_id:      item.modelId,
         model_title:   item.modelTitle,
@@ -112,9 +118,11 @@ export async function POST(req: NextRequest) {
         color_hex:     item.colorHex,
         scale_percent: parseFloat(item.scale) || 100, // "Özel" → NaN → 100
         infill:        item.infill,
-        model_price:   item.designPrice,
-        print_cost:    item.printCost,
-        item_total:    item.itemTotal,
+        quantity:      item.quantity,
+        discount_rate: item.discountRate,
+        model_price:   item.designPrice, // adet başına (tasarımcı kazancının dayanağı)
+        print_cost:    item.printCost,   // adet başına, adet indirimi uygulanmış
+        item_total:    item.itemTotal,   // satır toplamı (birim × adet)
       }))
     );
 
@@ -123,6 +131,23 @@ export async function POST(req: NextRequest) {
       console.error("Order items insert error:", itemsErr);
       await admin.from("orders").delete().eq("id", orderId);
       return NextResponse.json({ error: "Sipariş oluşturulamadı" }, { status: 500 });
+    }
+
+    // Teslim tarihli sipariş: ödeme anındaki plan (bildirim gelince partiler bu plana göre teklif edilir)
+    if (quote.deliveryDays) {
+      const plan = {
+        deliveryDays: quote.deliveryDays,
+        buyerCity: address.city,
+        batches: quote.batches.map((b) => ({
+          orderItemId: itemIds[b.lineIndex], printerId: b.printerId, quantity: b.quantity, plates: b.plates, shipByDay: b.shipByDay,
+        })),
+      };
+      const { error: planErr } = await admin.from("orders").update({ plan }).eq("id", orderId);
+      if (planErr) {
+        console.error("Order plan update error:", planErr);
+        await admin.from("orders").delete().eq("id", orderId);
+        return NextResponse.json({ error: "Sipariş oluşturulamadı" }, { status: 500 });
+      }
     }
 
     // PayTR ödeme oturumu. Sepet satırları + kargo = payment_amount (kuruş, tamsayı).
@@ -134,7 +159,7 @@ export async function POST(req: NextRequest) {
         email:       user.email ?? `${oid}@shapebazaar.com`,
         amountKurus: Math.round(grandTotal * 100),
         basket: [
-          ...items.map((i): [string, string, number] => [i.modelTitle.slice(0, 60), i.itemTotal.toFixed(2), 1]),
+          ...items.map((i): [string, string, number] => [i.modelTitle.slice(0, 60), i.unitTotal.toFixed(2), i.quantity]),
           ["Kargo", shipping.toFixed(2), 1],
         ],
         userName:    address.name,
