@@ -5,7 +5,7 @@ ilk okuması gereken dosyadır. Amacı: web uygulamasıyla tutarlı, tekrar
 üretmeyen, mağaza onayına hazır bir mobil uygulama inşa etmek.
 
 ## 📍 Güncel durum (Ekim 2026)
-Faz 0–3 cihazda test edildi. Faz 4–6 (sepet, ödeme, siparişler/takip), profil, baskı fotoğrafları (vitrin kartı, galeri), hesap silme ve **PayTR'a geçiş** kodlandı; hangilerinin cihazda doğrulandığı ve neyin beklediği için `docs/ROADMAP.md` (üstteki özet tablo) ve `docs/TESTING.md`. Sırada: PayTR kurulum/test, 011–012 migration'ları, mağaza hazırlığı (`docs/FAZ8-STORE-HAZIRLIK.md`). Yeni oturum önce `docs/ROADMAP.md`'yi okumalı.
+Faz 0–3 cihazda test edildi. Faz 4–6 (sepet, ödeme, siparişler/takip), profil, baskı fotoğrafları (vitrin kartı, galeri), hesap silme ve **PayTR'a geçiş** kodlandı; hangilerinin cihazda doğrulandığı ve neyin beklediği için `docs/ROADMAP.md` (üstteki özet tablo) ve `docs/TESTING.md`. Aralık 2026: toplu sipariş (adet + kademeler, sepette adet ve teslim süresi) ve web'in yeni görsel dili eklendi (`components/ui.tsx`: `Eyebrow`, `OptionPill`, `QuantityStepper`, `formatTL`), cihaz testi bekliyor. Sırada: PayTR kurulum/test, mağaza hazırlığı (`docs/FAZ8-STORE-HAZIRLIK.md`). Yeni oturum önce `docs/ROADMAP.md`'yi okumalı.
 
 ## Proje bağlamı
 ShapeBazaar, Türkiye merkezli bir 3D baskı pazaryeri. Tasarımcılar model

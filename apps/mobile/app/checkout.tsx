@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, ActivityIndicator, Alert, BackHandler } from "react-native";
 import { WebView, type WebViewNavigation } from "react-native-webview";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, AlertCircle } from "lucide-react-native";
 import { supabase } from "../lib/supabase";
-import { useCartStore } from "../lib/cart";
+import { useCartStore, cartPayload } from "../lib/cart";
 
 const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://www.shapebazaar.com").replace(/\/+$/, "");
 const INIT_TIMEOUT_MS = 20000;
@@ -42,6 +42,10 @@ type Phase = "loading" | "ready" | "error";
 export default function CheckoutScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  // Sepette seçilen teslim süresi ve kullanıcının gördüğü toplam (sunucu yeniden hesaplar ve karşılaştırır)
+  const params = useLocalSearchParams<{ deliveryDays?: string; total?: string }>();
+  const deliveryDaysParam = params.deliveryDays ? Number(params.deliveryDays) : null;
+  const totalParam = params.total ? Number(params.total) : null;
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [errorMsg, setErrorMsg] = useState("");
@@ -66,7 +70,7 @@ export default function CheckoutScreen() {
     if (startedAttempt.current === attempt) return;
     startedAttempt.current = attempt;
 
-    const { items, address, subtotal, shipping, grandTotal } = useCartStore.getState();
+    const { items, address, grandTotal } = useCartStore.getState();
     if (items.length === 0) {
       router.replace("/(tabs)/cart");
       return;
@@ -82,24 +86,13 @@ export default function CheckoutScreen() {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return fail(t("payment.sessionExpired"), "NO_SESSION", true);
 
-        // Gövde, web'deki CartDrawer.handlePayment ile birebir aynı şekilde.
+        // Gövde, web'deki CartDrawer.handlePayment ile aynı: satırlar (adet dahil), teslim süresi, görülen toplam.
+        const deliveryDays = deliveryDaysParam !== null && Number.isInteger(deliveryDaysParam) ? deliveryDaysParam : null;
+        const shownTotal = totalParam !== null && Number.isFinite(totalParam) ? totalParam : grandTotal();
         const payload = JSON.stringify({
-          items: items.map((i) => ({
-            modelId: i.modelId,
-            modelTitle: i.modelTitle,
-            material: i.material,
-            colorName: i.colorName,
-            colorHex: i.colorHex,
-            scale: i.scale,
-            infill: i.infill,
-            designPrice: i.designPrice,
-            printCost: i.printCost,
-            itemTotal: i.itemTotal,
-          })),
-          subtotal: subtotal(),
-          shipping: shipping(),
-          grandTotal: grandTotal(),
-          platformFee: grandTotal() * 0.1,
+          items: cartPayload(items),
+          grandTotal: shownTotal,
+          deliveryDays,
           address,
           locale: i18n.language === "en" ? "en" : "tr",
         });
@@ -134,6 +127,10 @@ export default function CheckoutScreen() {
         const data = await res.json().catch(() => ({}));
         // Sunucu fiyatları yeniden hesaplar; sepetteki tutar güncelse (tasarımcı fiyatı değişti vb.) durdurur
         if (res.status === 409 && data.code === "PRICE_CHANGED") return fail(t("payment.priceChanged"), "PRICE_CHANGED");
+        // Teslim tarihli siparişte kapasite, sepette teklif alındıktan sonra değişmiş olabilir
+        if (["DELIVERY_NOT_FEASIBLE", "NO_ELIGIBLE_PRINTER", "GEOMETRY_MISSING", "INVALID_DAYS"].includes(data.code)) {
+          return fail(t("payment.deliveryChanged"), data.code);
+        }
         if (!res.ok || data.error || !data.paymentUrl) {
           console.warn("[checkout] init failed:", res.status, data?.error);
           return fail(t("payment.initError"), `HTTP_${res.status}`);
@@ -153,7 +150,7 @@ export default function CheckoutScreen() {
     })();
 
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [attempt, fail, t]);
+  }, [attempt, fail, t, deliveryDaysParam, totalParam]);
 
   // 2) Sonuç yakalama (success / failed)
   const handleNavigation = useCallback((url: string): boolean => {
@@ -166,10 +163,11 @@ export default function CheckoutScreen() {
       useCartStore.getState().clearCart();
       router.replace({ pathname: "/payment/success", params: { orderId: result.orderId ?? "" } });
     } else {
-      router.replace("/payment/failed");
+      // Tekrar denemede aynı teslim süresi ve tutarla dönülsün (parametresiz açılırsa sessizce standart siparişe düşerdi)
+      router.replace({ pathname: "/payment/failed", params: { deliveryDays: params.deliveryDays ?? "", total: params.total ?? "" } });
     }
     return true;
-  }, []);
+  }, [params.deliveryDays, params.total]);
 
   // 3) Kullanıcı ödemeyi yarıda bırakmak isterse
   const confirmExit = useCallback(() => {

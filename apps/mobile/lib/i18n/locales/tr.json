@@ -122,7 +122,21 @@
     "platformFee": "Platform komisyonu (%10)",
     "total": "Toplam",
     "addToCart": "Sepete Ekle",
-    "addedToCart": "Sepete eklendi!"
+    "addedToCart": "Sepete eklendi!",
+    "quantity": "Adet",
+    "nextTier": "{{more}} adet daha eklersen baskı ücretinde %{{percent}} indirim.",
+    "maxTier": "En yüksek adet indirimi uygulanıyor.",
+    "perUnitNote": "adet başı · kargo hariç",
+    "discountBadge": "%{{percent}} adet indirimi",
+    "priceDetails": "Fiyat dökümü",
+    "shippingNote": "Kargo sepette eklenir",
+    "unitTotal": "Adet başı",
+    "volumeDiscount": "Baskı ücretine %{{percent}} adet indirimi uygulandı",
+    "safePayment": "Güvenli Ödeme",
+    "photoQc": "Fotoğraflı kalite kontrolü",
+    "datedDelivery": "Tarihli teslim seçeneği",
+    "decrease": "Adedi azalt",
+    "increase": "Adedi artır"
   },
   "cart": {
     "emptyTitle": "Sepetin boş",
@@ -140,7 +154,26 @@
     "cancel": "Vazgeç",
     "loginRequiredTitle": "Giriş gerekli",
     "loginRequiredDesc": "Siparişi tamamlamak için giriş yapmalısın.",
-    "requiredFields": "Ad soyad, şehir ve adres alanları zorunlu."
+    "requiredFields": "Ad soyad, şehir ve adres alanları zorunlu.",
+    "delivery": {
+      "title": "Teslim süresi",
+      "standard": "Standart",
+      "standardHint": "Uygun ilk yazıcı basar, tek kargo",
+      "days": "{{days}} gün",
+      "rush": "+%{{percent}} acil",
+      "scheduledHint": "Sipariş, süreye yetişecek şekilde yazıcılara bölünür ve tarihinde teslim edilir.",
+      "quoting": "Kapasite hesaplanıyor…",
+      "parcels": "{{count}} koli (farklı yazıcılardan)",
+      "rushLine": "Acil teslim farkı (%{{percent}}) fiyatlara dahil",
+      "due": "Tahmini teslim: {{date}}",
+      "notFeasible": "Bu sepet {{days}} günde yetişmiyor. En erken teslim: {{earliest}} gün.",
+      "noPrinter": "Şu an bu sepet için uygun yazıcı kapasitesi yok. Standart siparişle devam edebilirsiniz.",
+      "geometryMissing": "Sepetteki bir modelin ölçüleri henüz hesaplanmadı; teslim tarihli sipariş verilemiyor.",
+      "failed": "Teslim süresi hesaplanamadı. Lütfen tekrar deneyin.",
+      "useEarliest": "{{days}} gün seç"
+    },
+    "itemsCount": "{{count}} ürün",
+    "parcelsShipping": "Kargo · {{count}} koli"
   },
   "rating": {
     "title": "Değerlendirmeler",
@@ -176,7 +209,8 @@
     "sessionExpired": "Oturumun sona ermiş. Lütfen tekrar giriş yap.",
     "serverAuthError": "Sunucu oturumunu doğrulayamadı. Çıkış yapıp tekrar giriş yapmayı dene.",
     "errorCode": "Hata kodu: {{code}}",
-    "priceChanged": "Sepetteki fiyatlar güncellendi. Lütfen sepete dönüp ürünleri silip yeniden ekleyin."
+    "priceChanged": "Sepetteki fiyatlar güncellendi. Lütfen sepete dönüp ürünleri silip yeniden ekleyin.",
+    "deliveryChanged": "Seçilen teslim süresi artık karşılanamıyor. Sepete dönüp teslim süresini yeniden seç."
   },
   "search": {
     "results": "{{n}} model bulundu",
