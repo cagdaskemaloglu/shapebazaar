@@ -6,7 +6,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const locales = ["tr", "en"];
 
   const staticRoutes = [
-    "", "/models", "/how-it-works", "/become-partner",
+    "", "/catalog", "/how-it-works", "/become-partner",
     "/designers", "/about", "/contact",
   ];
 

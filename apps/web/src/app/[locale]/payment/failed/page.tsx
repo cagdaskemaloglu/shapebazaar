@@ -23,7 +23,7 @@ export default async function PaymentFailed({
           <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-2">{t("failedTitle")}</h1>
           <p className="text-sm text-[var(--text-secondary)] mb-8">{t("failedDesc")}</p>
           <div className="flex gap-3 justify-center">
-            <Link href={`/${locale}/models`} className="px-5 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors">
+            <Link href={`/${locale}/catalog`} className="px-5 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors">
               {t("tryAgain")}
             </Link>
             <Link href={`/${locale}/dashboard`} className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors">

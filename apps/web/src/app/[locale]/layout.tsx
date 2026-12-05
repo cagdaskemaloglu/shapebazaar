@@ -6,6 +6,8 @@ import { routing } from "@/i18n/routing";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { CartDrawerProvider } from "@/components/cart/CartDrawerContext";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "../globals.css";
 
 export const metadata: Metadata = {
@@ -50,7 +52,7 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="antialiased">
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider>

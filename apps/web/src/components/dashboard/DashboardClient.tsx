@@ -331,7 +331,7 @@ function OrdersTab({ orders, loading, statusLabels, t, locale }: {
           <div className="text-center py-10">
             <Package size={32} className="mx-auto mb-3 text-[var(--text-tertiary)] opacity-30" />
             <p className="text-sm text-[var(--text-tertiary)]">{t("noOrdersYet")}</p>
-            <a href={`/${locale}/models`} className="text-sm text-[#FF6B35] hover:underline mt-2 inline-block">{t("browseModels")}</a>
+            <a href={`/${locale}/catalog`} className="text-sm text-[#FF6B35] hover:underline mt-2 inline-block">{t("browseModels")}</a>
           </div>
         ) : (
           orders.map((o, i) => {

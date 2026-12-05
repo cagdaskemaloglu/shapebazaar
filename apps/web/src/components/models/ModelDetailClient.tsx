@@ -172,7 +172,7 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
         <AlertCircle size={40} className="mx-auto mb-4 text-[var(--text-tertiary)] opacity-40" />
         <h2 className="text-lg font-medium text-[var(--text-primary)] mb-2">{t("notFound")}</h2>
         <p className="text-sm text-[var(--text-tertiary)] mb-4">{t("notFoundDesc")}</p>
-        <a href="/models" className="text-sm text-[#FF6B35] hover:underline">{t("backToModels")}</a>
+        <a href={`/${locale}/catalog`} className="text-sm text-[#FF6B35] hover:underline">{t("backToModels")}</a>
       </div>
     );
   }
@@ -235,7 +235,7 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
       <div className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-6">
         <a href="/" className="hover:text-[#FF6B35]">{t("home")}</a>
         <ChevronRight size={12} />
-        <a href="/models" className="hover:text-[#FF6B35]">{t("models")}</a>
+        <a href={`/${locale}/catalog`} className="hover:text-[#FF6B35]">{t("models")}</a>
         <ChevronRight size={12} />
         <span className="text-[var(--text-primary)] truncate max-w-[200px]">{displayTitle}</span>
       </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { ModelsPageClient } from "@/components/models/ModelsPageClient";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 export async function generateMetadata({
   params,
@@ -11,15 +11,15 @@ export async function generateMetadata({
   const { locale } = await params;
   const isTR = locale === "tr";
   return {
-    title: isTR ? "ShapeBazaar — 3D Modeller" : "ShapeBazaar — 3D Models",
+    title: isTR ? "ShapeBazaar — Toplu 3D Baskı, Söz Verilen Günde Teslim" : "ShapeBazaar — Bulk 3D Printing, Delivered on Time",
     description: isTR
-      ? "ShapeBazaar'da yüzlerce 3D baskı modeli keşfedin. Kategoriye, fiyata ve puana göre filtreleyin."
-      : "Browse hundreds of 3D print models on ShapeBazaar. Filter by category, price and rating.",
+      ? "Modelini yükle, adedi ve teslim süresini gir. Türkiye genelindeki yazıcı ağı siparişini kapasiteye göre bölüp basar ve tarihinde teslim eder."
+      : "Upload your model, set quantity and delivery time. Our nationwide print network splits, prints and delivers your order on time.",
     openGraph: {
-      title: isTR ? "ShapeBazaar — 3D Modeller" : "ShapeBazaar — 3D Models",
+      title: isTR ? "ShapeBazaar — Toplu 3D Baskı" : "ShapeBazaar — Bulk 3D Printing",
       description: isTR
-        ? "ShapeBazaar'da yüzlerce 3D baskı modeli keşfedin."
-        : "Browse hundreds of 3D print models on ShapeBazaar.",
+        ? "Toplu 3D baskı siparişin, söz verilen günde kapında."
+        : "Your bulk 3D print order, at your door on the promised day.",
       url: `https://www.shapebazaar.com/${locale}`,
       siteName: "ShapeBazaar",
       images: [{ url: "https://www.shapebazaar.com/logo.png", width: 800, height: 600 }],
@@ -34,12 +34,13 @@ export async function generateMetadata({
   };
 }
 
-export default function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1">
-        <ModelsPageClient />
+        <LandingPage locale={locale} />
       </main>
       <Footer />
     </div>

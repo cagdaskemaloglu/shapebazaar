@@ -1,13 +1,10 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { HeroSection } from "@/components/home/HeroSection";
 import { FeaturedViewer } from "@/components/home/FeaturedViewer";
-import { ModelGrid } from "@/components/home/ModelGrid";
-import { HowItWorks } from "@/components/home/HowItWorks";
 import { RolesSection } from "@/components/home/RolesSection";
 import { ValuesSection } from "@/components/home/ValuesSection";
 import { ManifestoSection } from "@/components/home/ManifestoSection";
-import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 import { getTranslations, getLocale } from "next-intl/server";
 import { Upload, Settings, CreditCard, Package } from "lucide-react";
 
@@ -16,102 +13,68 @@ export const metadata = {
 };
 
 export default async function HowItWorksPage() {
-  // Server-side'da kullanıcının region'ını çek (HeroSection için)
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  let userRegion = "TR";
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("region")
-      .eq("id", user.id)
-      .single();
-    userRegion = profile?.region ?? "TR";
-  }
-
   const t = await getTranslations("howItWorks");
   const locale = await getLocale();
 
   const steps = [
-    { icon: Upload,   title: t("step1Title"), desc: t("step1Desc"), number: "01" },
-    { icon: Settings, title: t("step2Title"), desc: t("step2Desc"), number: "02" },
-    { icon: CreditCard, title: t("step3Title"), desc: t("step3Desc"), number: "03" },
-    { icon: Package,  title: t("step4Title"), desc: t("step4Desc"), number: "04" },
+    { icon: Upload,     title: t("step1Title"), desc: t("step1Desc") },
+    { icon: Settings,   title: t("step2Title"), desc: t("step2Desc") },
+    { icon: CreditCard, title: t("step3Title"), desc: t("step3Desc") },
+    { icon: Package,    title: t("step4Title"), desc: t("step4Desc") },
   ];
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1">
-        {/* Eskiden anasayfada olan bölümler */}
-        <HeroSection userRegion={userRegion} />
+        {/* Başlık */}
+        <section className="border-b border-[var(--border)]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-20 pb-14 text-center">
+            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#FF6B35] mb-4">ShapeBazaar</div>
+            <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">{t("pageTitle")}</h1>
+            <p className="mt-5 text-lg text-[var(--text-secondary)] leading-relaxed">{t("pageSubtitle")}</p>
+          </div>
+        </section>
+
+        {/* Adımlar */}
+        <section className="py-16 sm:py-20 border-b border-[var(--border)]">
+          <ol className="max-w-6xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border)] rounded-2xl overflow-hidden border border-[var(--border)]">
+            {steps.map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <li key={step.title} className="bg-[var(--bg-primary)] p-7 flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <span className="w-10 h-10 rounded-xl bg-[rgba(255,107,53,0.1)] text-[#FF6B35] flex items-center justify-center"><Icon size={18} /></span>
+                    <span className="font-mono text-xs text-[var(--text-tertiary)]">0{i + 1}</span>
+                  </div>
+                  <h3 className="mt-6 font-medium text-[var(--text-primary)]">{step.title}</h3>
+                  <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">{step.desc}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        {/* Etkileşimli örnek: model seç — yapılandır — sipariş ver */}
         <FeaturedViewer />
-        <ModelGrid />
-        <HowItWorks />
         <RolesSection />
         <ValuesSection />
         <ManifestoSection />
 
-        {/* How It Works sayfasının kendi içeriği */}
-        <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-4xl sm:text-5xl font-bold mb-6 text-slate-900 dark:text-white">
-              {t("pageTitle")}
-            </h1>
-            <p className="text-xl text-slate-600 dark:text-slate-300">
-              {t("pageSubtitle")}
-            </p>
-          </div>
-        </section>
-
-        <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12">
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              return (
-                <div key={index} className="relative">
-                  <div className="absolute -left-4 -top-4 text-6xl font-bold text-slate-200 dark:text-slate-700 opacity-50">
-                    {step.number}
-                  </div>
-                  <div className="relative bg-white dark:bg-slate-800 rounded-lg p-8 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="mb-4 inline-block p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                      <Icon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <h3 className="text-2xl font-bold mb-3 text-slate-900 dark:text-white">
-                      {step.title}
-                    </h3>
-                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {step.desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="py-16 px-4 sm:px-6 lg:px-8 bg-blue-600 dark:bg-blue-900">
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-3xl font-bold text-white mb-4">
-              {t("ctaTitle")}
-            </h2>
-            <p className="text-blue-100 mb-8">
-              {t("ctaSubtitle")}
-            </p>
-            <div className="flex gap-4 justify-center flex-wrap">
-              <a
-                href={`/${locale}/upload`}
-                className="px-8 py-3 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition"
-              >
+        {/* Çağrı */}
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0 bg-[#0B1120]" />
+          <div className="absolute -bottom-40 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-[#FF6B35] opacity-25 blur-[120px]" />
+          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 py-20 text-center">
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-white">{t("ctaTitle")}</h2>
+            <p className="mt-4 text-slate-300">{t("ctaSubtitle")}</p>
+            <div className="mt-8 flex gap-3 justify-center flex-wrap">
+              <Link href={`/${locale}/upload`} className="inline-flex items-center h-12 px-7 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors">
                 {t("uploadCta")}
-              </a>
-              <a
-                href={`/${locale}/models`}
-                className="px-8 py-3 bg-blue-700 text-white font-semibold rounded-lg hover:bg-blue-800 transition"
-              >
+              </Link>
+              <Link href={`/${locale}/catalog`} className="inline-flex items-center h-12 px-7 rounded-xl border border-white/20 text-white text-sm hover:bg-white/5 transition-colors">
                 {t("exploreCta")}
-              </a>
+              </Link>
             </div>
           </div>
         </section>

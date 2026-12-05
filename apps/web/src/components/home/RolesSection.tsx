@@ -12,7 +12,7 @@ export function RolesSection() {
   const roles = [
     { icon: Pencil,      key: "designer", href: `/upload`,         color: "orange", featured: false },
     { icon: Printer,     key: "printer",  href: `/become-partner`, color: "green",  featured: true  },
-    { icon: ShoppingBag, key: "buyer",    href: `/models`,         color: "orange", featured: false },
+    { icon: ShoppingBag, key: "buyer",    href: `/catalog`,         color: "orange", featured: false },
   ] as const;
 
   return (

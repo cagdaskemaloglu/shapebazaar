@@ -37,7 +37,7 @@ export default async function PaymentSuccess({
             <Link href={`/${locale}/dashboard`} className="px-5 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors">
               {t("viewOrders")}
             </Link>
-            <Link href={`/${locale}/models`} className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors">
+            <Link href={`/${locale}/catalog`} className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors">
               {t("backToModels")}
             </Link>
           </div>
