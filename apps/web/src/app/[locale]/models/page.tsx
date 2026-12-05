@@ -1,14 +1,14 @@
-import { permanentRedirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
-// /models artık anasayfayla birebir aynı içeriği gösteriyordu (model
-// listeleme/filtreleme). Duplicate content ve kafa karışıklığını önlemek
-// için kalıcı olarak anasayfaya yönlendiriyoruz. /models/[id] (model detay
-// sayfası) bundan etkilenmez, sadece bu liste sayfası yönlendiriliyor.
+// Katalog (model listeleme/filtreleme) /catalog'a taşındı; ana sayfa artık toplu sipariş tanıtım sayfası.
+// Eskiden burası kalıcı (308) yönlendirmeyle ana sayfaya gidiyordu; tarayıcılar 308'i önbelleğe aldığı için
+// katalog bu adrese geri alınmadı. GEÇİCİ yönlendirme: ileride adres yeniden değişebilir.
+// /models/[id] (model detay sayfası) bundan etkilenmez.
 export default async function ModelsPage({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  permanentRedirect(`/${locale}`);
+  redirect(`/${locale}/catalog`);
 }

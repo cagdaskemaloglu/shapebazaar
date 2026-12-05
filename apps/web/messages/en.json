@@ -98,6 +98,7 @@
     "cta": "Join the community →"
   },
   "footer": {
+    "tagline": "Bulk and single 3D print orders, produced across our nationwide printer network and delivered on the promised day.",
     "platform": "Platform",
     "company": "Company",
     "legal": "Legal",
@@ -186,6 +187,13 @@
     "printPriceHint": "Print cost with default settings (PLA · 100% · 25% infill), shipping excluded"
   },
   "modelDetail": {
+    "perUnitNote": "per unit · shipping excluded",
+    "discountBadge": "{percent}% volume discount",
+    "nextTier": "Add {more} more to get {percent}% off the print cost.",
+    "maxTier": "The highest volume discount is applied.",
+    "priceDetails": "Price breakdown",
+    "photoQc": "Photo quality check",
+    "datedDelivery": "Dated delivery option",
     "deliveryCheck": {
       "title": "Delivery time check",
       "days": "Delivery time",
@@ -824,7 +832,8 @@
     },
     "footer": {
       "safe": "Secure Payment",
-      "single": "Single Shipping"
+      "single": "Single Shipping",
+      "photoQc": "Photo quality check"
     }
   },
   "designerDashboard": {
@@ -1231,5 +1240,112 @@
     "running": "Calculating…",
     "progress": "{done} done, {failed} failed, {remaining} remaining",
     "error": "Could not start the calculation."
+  },
+  "landing": {
+    "hero": {
+      "badge": "Nationwide 3D print production network",
+      "title1": "Your bulk 3D print order,",
+      "title2": "at your door on the promised day.",
+      "subtitle": "Upload your model or pick one from the catalog, enter the quantity and delivery time. We split the order across our print partners by capacity, print it in parallel and deliver on time.",
+      "ctaPrimary": "Upload your model",
+      "ctaSecondary": "Browse the catalog",
+      "stat1Value": "{days} days",
+      "stat1Label": "shortest delivery time",
+      "stat2Value": "{max}",
+      "stat2Label": "units in a single order",
+      "stat3Value": "{pct}%",
+      "stat3Label": "maximum volume discount"
+    },
+    "demo": {
+      "label": "Sample plan",
+      "status": "Planned",
+      "model": "Model",
+      "modelName": "Phone stand · PLA",
+      "days": "delivered in {days} days",
+      "printer": "Printer {n}",
+      "city1": "Istanbul",
+      "city2": "Ankara",
+      "city3": "Izmir",
+      "plates": "{count} plates",
+      "parcels": "Parcels",
+      "production": "Production",
+      "productionValue": "2 days",
+      "delivery": "Delivery",
+      "deliveryValue": "Day 5",
+      "note": "Illustrative example. The real plan is calculated at checkout from printers' current capacity."
+    },
+    "steps": {
+      "eyebrow": "How it works",
+      "title": "Hundreds of parts in four steps",
+      "subtitle": "No waiting for quotes, no calling workshops one by one. Price and delivery date are known when you order.",
+      "s1Title": "Upload the model",
+      "s1Desc": "Upload an STL, OBJ or 3MF file or pick a model from the catalog. Dimensions are calculated from the file automatically.",
+      "s2Title": "Enter quantity and time",
+      "s2Desc": "Choose material, color and quantity; set the delivery time in the cart. Price, discount and rush surcharge show instantly.",
+      "s3Title": "We split it",
+      "s3Desc": "The order is split across as few printers as possible, based on units per plate and free capacity, and offered to them.",
+      "s4Title": "Receive it",
+      "s4Desc": "Every batch passes a photo quality check and ships in its own parcel. Tracking numbers appear in your order."
+    },
+    "plan": {
+      "eyebrow": "Planning engine",
+      "title": "The system does the scheduling, not you",
+      "subtitle": "We know each print partner's machine count, bed size and current load, and plan your order with that data.",
+      "p1": "How many parts fit on a plate and how long a plate takes are calculated from the dimensions.",
+      "p2": "At least one production day plus shipping time is reserved; if your time isn't feasible, you see the earliest delivery day.",
+      "p3": "If a printer declines an offer, the batch automatically moves to another printer.",
+      "exampleLabel": "Example",
+      "example": "30 units · 3 days",
+      "day": "Day {d}",
+      "production": "Production",
+      "shipping": "Shipping",
+      "platesLabel": "Plates",
+      "platesValue": "Based on units per plate",
+      "printersLabel": "Printers",
+      "printersValue": "One or more, by capacity"
+    },
+    "pricing": {
+      "eyebrow": "Transparent pricing",
+      "title": "The more you order, the lower the unit price",
+      "subtitle": "No hidden fees. Discounts and rush surcharges apply to the print cost only; the designer's fee doesn't change.",
+      "volumeTitle": "Volume discount",
+      "qtyRange": "{from}–{to} units",
+      "qtyFrom": "{from}+ units",
+      "volumeNote": "Applied automatically based on the quantity of each order line.",
+      "rushTitle": "Rush surcharge",
+      "days": "{days} days",
+      "dayRange": "{from}–{to} days",
+      "daysFrom": "{days}+ days",
+      "rushNote": "If you don't choose a delivery time, the order is a standard order with no surcharge."
+    },
+    "trust": {
+      "eyebrow": "Assurance",
+      "title": "Remote printers, close control",
+      "photoTitle": "Photo quality check",
+      "photoDesc": "Printers upload photos of every item before shipping; shipping can't be entered until our team approves them.",
+      "payTitle": "Secure payment",
+      "payDesc": "Payments are processed by PayTR; we never store your card details.",
+      "planTitle": "Dated plan",
+      "planDesc": "Every batch has a ship-by date; if a printer doesn't accept, the batch moves to another printer.",
+      "priceTitle": "Fixed price",
+      "priceDesc": "The amount in your cart is what you pay; prices are calculated and verified on our server."
+    },
+    "single": {
+      "eyebrow": "Single parts welcome",
+      "title": "A catalog for individual orders",
+      "subtitle": "Bulk isn't required. Pick one of our designers' models, inspect it in 3D and order a single unit."
+    },
+    "sides": {
+      "printerTitle": "Own a 3D printer?",
+      "printerDesc": "Register your machines and get offered batches that fit your capacity. After commission and VAT are deducted from the sale price, the rest is credited to your wallet together with the shipping refund.",
+      "printerCta": "Become a print partner",
+      "designerTitle": "Are you a designer?",
+      "designerDesc": "Upload your model and earn 90% of the design fee on every sale. In bulk orders, your earnings multiply with the quantity.",
+      "designerCta": "Upload your design"
+    },
+    "cta": {
+      "title": "Let's plan your next production run",
+      "subtitle": "Upload your model, choose quantity and delivery time. Know the price and delivery date in seconds."
+    }
   }
 }

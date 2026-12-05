@@ -37,7 +37,7 @@ export function DeliveryCheck(props: { modelId: string; material: string; scale:
     }
   }
 
-  const input = "h-9 px-3 text-sm rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35]";
+  const input = "h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35]";
 
   let message: { ok: boolean; text: string } | null = null;
   if (result) {
@@ -50,8 +50,8 @@ export function DeliveryCheck(props: { modelId: string; material: string; scale:
   }
 
   return (
-    <div className="border border-[var(--border)] rounded-xl p-3 flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+    <div className="border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3">
+      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
         <CalendarClock size={13} className="text-[#FF6B35]" /> {t("title")}
       </div>
       <div className="flex flex-wrap gap-2 items-end">
@@ -66,7 +66,7 @@ export function DeliveryCheck(props: { modelId: string; material: string; scale:
           <input value={city} maxLength={80} placeholder={t("cityPlaceholder")} onChange={(e) => { setCity(e.target.value); setResult(null); }} className={input} />
         </label>
         <button type="button" onClick={check} disabled={busy}
-          className="h-9 px-4 rounded-lg border border-[#FF6B35] text-[#FF6B35] text-sm font-medium hover:bg-[rgba(255,107,53,0.08)] disabled:opacity-50">
+          className="h-10 px-4 rounded-xl border border-[#FF6B35] text-[#FF6B35] text-sm font-medium hover:bg-[rgba(255,107,53,0.08)] disabled:opacity-50">
           {busy ? "…" : t("check")}
         </button>
       </div>
@@ -76,7 +76,7 @@ export function DeliveryCheck(props: { modelId: string; material: string; scale:
           <span>{message.text}</span>
         </div>
       )}
-      <p className="text-[11px] text-[var(--text-tertiary)]">{t("note")}</p>
+      <p className="text-[11px] leading-relaxed text-[var(--text-tertiary)]">{t("note")}</p>
     </div>
   );
 }

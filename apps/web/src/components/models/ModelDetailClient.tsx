@@ -4,7 +4,7 @@ import {
   Star, Heart, Share2,
   ChevronRight, Shield, Truck, Award,
   AlertCircle, User, Box, Image as ImageIcon,
-  ShoppingCart, CheckCircle2
+  ShoppingCart, CheckCircle2, Camera, ChevronDown
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import { ModelViewer } from "@/components/viewer/ModelViewer";
@@ -172,7 +172,7 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
         <AlertCircle size={40} className="mx-auto mb-4 text-[var(--text-tertiary)] opacity-40" />
         <h2 className="text-lg font-medium text-[var(--text-primary)] mb-2">{t("notFound")}</h2>
         <p className="text-sm text-[var(--text-tertiary)] mb-4">{t("notFoundDesc")}</p>
-        <a href="/models" className="text-sm text-[#FF6B35] hover:underline">{t("backToModels")}</a>
+        <a href={`/${locale}/catalog`} className="text-sm text-[#FF6B35] hover:underline">{t("backToModels")}</a>
       </div>
     );
   }
@@ -193,6 +193,9 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
   const platformFee = line.unitFeeK / 100;
   const unitTotal   = line.unitTotalK / 100;
   const totalPrice  = line.lineTotalK / 100;
+  // Bir sonraki adet indirimi kademesi (toplu siparişe yönlendiren ipucu)
+  const tiersAsc   = [...VOLUME_DISCOUNT_TIERS].sort((a, b) => a.minQty - b.minQty);
+  const nextTier   = tiersAsc.find((tier) => tier.minQty > quantity);
   const changeQuantity = (q: number) => setQuantity(normalizeQuantity(Math.min(MAX_QUANTITY, Math.max(1, Math.floor(q) || 1))) ?? 1);
 
   const designer     = model.designer;
@@ -229,211 +232,207 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
     openCart();
   }
 
+  const specs = [
+    { label: t("format"),  value: model.file_format.toUpperCase() },
+    { label: t("prints"),  value: `${model.print_count}+` },
+    { label: t("license"), value: model.license === "standard" ? t("standard") : model.license === "open" ? t("open") : t("multi") },
+    ...(model.weight_grams ? [{ label: t("weight"), value: `~${model.weight_grams} g` }] : []),
+    ...(model.dimension_x && model.dimension_y && model.dimension_z
+      ? [{ label: t("dimensions"), value: `${model.dimension_x}×${model.dimension_y}×${model.dimension_z} mm` }]
+      : []),
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-16">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-6">
-        <a href="/" className="hover:text-[#FF6B35]">{t("home")}</a>
+      <nav className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-6">
+        <a href={`/${locale}`} className="hover:text-[#FF6B35]">{t("home")}</a>
         <ChevronRight size={12} />
-        <a href="/models" className="hover:text-[#FF6B35]">{t("models")}</a>
+        <a href={`/${locale}/catalog`} className="hover:text-[#FF6B35]">{t("models")}</a>
         <ChevronRight size={12} />
-        <span className="text-[var(--text-primary)] truncate max-w-[200px]">{displayTitle}</span>
-      </div>
+        <span className="text-[var(--text-secondary)] truncate max-w-[220px]">{displayTitle}</span>
+      </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* LEFT */}
-        <div>
-          {/* Tab bar */}
-          <div className="flex gap-1 mb-3">
-            <button
-              onClick={() => setViewerTab("3d")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                viewerTab === "3d"
-                  ? "bg-[#FF6B35] text-white"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
-              }`}
-            >
-              <Box size={12} /> 3D Model
-            </button>
-            <button
-              onClick={() => setViewerTab("photos")}
-              disabled={images.length === 0}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                viewerTab === "photos"
-                  ? "bg-[#FF6B35] text-white"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
-              }`}
-            >
-              <ImageIcon size={12} /> {t("photos")}
-              {images.length > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                  viewerTab === "photos" ? "bg-white/20" : "bg-[var(--bg-tertiary)]"
-                }`}>
-                  {images.length}
-                </span>
-              )}
-            </button>
-          </div>
-
-          {/* 3D Viewer */}
-          {viewerTab === "3d" && (
-            <div className="h-[380px] bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl overflow-hidden">
-              <ModelViewer
-                url={modelUrl}
-                color={COLORS[colorIdx].hex}
-                format={model.file_format as "stl" | "obj" | "3mf"}
-                toolbar
-                rotation={modelRotation}
-              />
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-8 lg:gap-12 items-start">
+        {/* SOL — görsel + bilgiler */}
+        <div className="min-w-0">
+          <div className="relative rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] overflow-hidden">
+            {/* Sekmeler */}
+            <div className="absolute top-3 left-3 z-10 flex gap-1 rounded-xl bg-[var(--bg-primary)]/80 backdrop-blur p-1 border border-[var(--border)]">
+              {([
+                { id: "3d" as const,     icon: Box,       label: "3D", disabled: false },
+                { id: "photos" as const, icon: ImageIcon, label: t("photos"), disabled: images.length === 0 },
+              ]).map((tab) => (
+                <button key={tab.id} onClick={() => setViewerTab(tab.id)} disabled={tab.disabled}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                    viewerTab === tab.id ? "bg-[#FF6B35] text-white" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>
+                  <tab.icon size={12} /> {tab.label}
+                  {tab.id === "photos" && images.length > 0 && <span className="font-mono text-[10px] opacity-80">{images.length}</span>}
+                </button>
+              ))}
             </div>
-          )}
 
-          {/* Photo gallery */}
-          {viewerTab === "photos" && (
-            <div className="h-[380px] bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl overflow-hidden">
-              {images.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-[var(--text-tertiary)]">
-                  <ImageIcon size={32} className="opacity-30 mb-2" />
-                  <p className="text-sm">{t("noPhotos")}</p>
-                </div>
-              ) : (
-                <div className="h-full flex flex-col">
-                  <div
-                    className="flex-1 relative cursor-zoom-in overflow-hidden"
-                    onClick={() => setLightboxIdx(0)}
-                  >
-                    <img
-                      src={images[0].url}
-                      alt={displayTitle}
-                      className="w-full h-full object-contain p-2"
-                    />
-                  </div>
-                  {images.length > 1 && (
-                    <div className="flex gap-2 p-2 border-t border-[var(--border)] overflow-x-auto">
-                      {images.map((img, i) => (
-                        <button
-                          key={img.id}
-                          onClick={() => setLightboxIdx(i)}
-                          className="w-14 h-14 shrink-0 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#FF6B35] transition-all"
-                        >
-                          <img src={img.url} alt="" className="w-full h-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Designer strip */}
-          <div className="mt-4 flex items-center gap-3">
-            {designer?.avatar_url ? (
-              <img src={designer.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-[rgba(255,107,53,0.1)] flex items-center justify-center text-[#FF6B35]">
-                <User size={18} />
+            {viewerTab === "3d" && (
+              <div className="h-[360px] sm:h-[480px]">
+                <ModelViewer
+                  url={modelUrl}
+                  color={COLORS[colorIdx].hex}
+                  format={model.file_format as "stl" | "obj" | "3mf"}
+                  toolbar
+                  rotation={modelRotation}
+                />
               </div>
             )}
-            <div>
-              <div className="text-sm font-medium text-[var(--text-primary)]">{designerName}</div>
-              {designer?.bio && (
-                <div className="text-xs text-[var(--text-tertiary)] truncate max-w-[200px]">{designer.bio}</div>
-              )}
-            </div>
-            <div className="ml-auto flex gap-2">
-              <button
-                onClick={() => setLiked(!liked)}
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all ${
-                  liked
-                    ? "border-red-300 text-red-400 bg-red-50 dark:bg-red-950/20"
-                    : "border-[var(--border)] text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)]"
-                }`}
-              >
-                <Heart size={15} fill={liked ? "currentColor" : "none"} />
-              </button>
-              <button
-                onClick={() => navigator.share?.({ title: displayTitle, url: window.location.href })}
-                className="w-9 h-9 rounded-xl border border-[var(--border)] flex items-center justify-center text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] transition-all"
-              >
-                <Share2 size={15} />
-              </button>
-            </div>
+
+            {viewerTab === "photos" && (
+              <div className="h-[360px] sm:h-[480px]">
+                {images.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-[var(--text-tertiary)]">
+                    <ImageIcon size={32} className="opacity-30 mb-2" />
+                    <p className="text-sm">{t("noPhotos")}</p>
+                  </div>
+                ) : (
+                  <div className="h-full flex flex-col">
+                    <div className="flex-1 relative cursor-zoom-in overflow-hidden" onClick={() => setLightboxIdx(0)}>
+                      <img src={images[0].url} alt={displayTitle} className="w-full h-full object-contain p-2" />
+                    </div>
+                    {images.length > 1 && (
+                      <div className="flex gap-2 p-2 border-t border-[var(--border)] overflow-x-auto">
+                        {images.map((img, i) => (
+                          <button key={img.id} onClick={() => setLightboxIdx(i)}
+                            className="w-14 h-14 shrink-0 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#FF6B35] transition-all">
+                            <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Specs */}
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              { label: t("format"),  value: model.file_format.toUpperCase() },
-              { label: t("prints"),  value: `${model.print_count}+` },
-              { label: t("license"), value: model.license === "standard" ? t("standard") : model.license === "open" ? t("open") : t("multi") },
-              ...(model.weight_grams ? [{ label: t("weight"), value: `~${model.weight_grams}g` }] : []),
-              ...(model.dimension_x && model.dimension_y && model.dimension_z
-                ? [{ label: t("dimensions"), value: `${model.dimension_x}×${model.dimension_y}×${model.dimension_z}mm` }]
-                : []),
-            ].map((s) => (
-              <div key={s.label} className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-3 text-center">
-                <div className="text-sm font-semibold text-[var(--text-primary)]">{s.value}</div>
-                <div className="text-xs text-[var(--text-tertiary)] mt-0.5">{s.label}</div>
+          {/* Teknik bilgiler */}
+          <dl className="mt-4 rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
+            {specs.map((sp) => (
+              <div key={sp.label} className="flex items-center justify-between px-4 py-3">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">{sp.label}</dt>
+                <dd className="text-sm font-medium text-[var(--text-primary)]">{sp.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
 
-          {/* Description */}
           {displayDescription && (
-            <div className="mt-4 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">{t("description")}</div>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{displayDescription}</p>
+            <div className="mt-8">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] mb-3">{t("description")}</h2>
+              <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-prose">{displayDescription}</p>
             </div>
           )}
           <PrintPhotoGallery modelId={modelId} />
         </div>
 
-        {/* RIGHT — Config */}
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--text-primary)] mb-2">{displayTitle}</h1>
-          <div className="flex items-center gap-3 mb-5">
+        {/* SAĞ — sipariş paneli */}
+        <div className="lg:sticky lg:top-20">
+          {model.category && (
+            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#FF6B35] mb-3">
+              {locale === "en" && model.category.name_en ? model.category.name_en : model.category.name_tr}
+            </div>
+          )}
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">{displayTitle}</h1>
+
+          <div className="mt-3 flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              {designer?.avatar_url ? (
+                <img src={designer.avatar_url} className="w-6 h-6 rounded-full object-cover" alt="" />
+              ) : (
+                <span className="w-6 h-6 rounded-full bg-[rgba(255,107,53,0.12)] flex items-center justify-center text-[#FF6B35]"><User size={12} /></span>
+              )}
+              {designer?.id ? (
+                <a href={`/${locale}/designers/${designer.id}`} className="text-sm text-[var(--text-secondary)] hover:text-[#FF6B35]">{designerName}</a>
+              ) : (
+                <span className="text-sm text-[var(--text-secondary)]">{designerName}</span>
+              )}
+            </div>
+            <span className="w-px h-4 bg-[var(--border-strong)]" />
             {model.rating_count > 0 ? (
-              <>
-                <div className="flex items-center gap-0.5">
-                  {[1,2,3,4,5].map((s) => (
-                    <Star key={s} size={13}
-                      fill={s <= Math.round(model.avg_rating) ? "#FBBF24" : "none"}
-                      className="text-amber-400"
-                    />
-                  ))}
-                </div>
-                <span className="text-sm text-[var(--text-secondary)]">
-                  {Number(model.avg_rating).toFixed(1)} · {model.rating_count} {t("reviews")}
-                </span>
-              </>
+              <span className="flex items-center gap-1.5 text-sm text-[var(--text-secondary)]">
+                <Star size={13} fill="#FBBF24" className="text-amber-400" />
+                {Number(model.avg_rating).toFixed(1)} <span className="text-[var(--text-tertiary)]">({model.rating_count})</span>
+              </span>
             ) : (
               <span className="text-sm text-[var(--text-tertiary)]">{t("noRating")}</span>
             )}
-            {model.category && (
-              <span className="text-xs text-[var(--text-tertiary)] border border-[var(--border)] px-2 py-0.5 rounded-full ml-auto">
-                {locale === "en" && model.category.name_en ? model.category.name_en : model.category.name_tr}
+            <div className="ml-auto flex gap-1.5">
+              <button onClick={() => setLiked(!liked)} aria-label="like"
+                className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
+                  liked ? "border-red-300 text-red-400 bg-red-50 dark:bg-red-950/20" : "border-[var(--border)] text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)]"}`}>
+                <Heart size={14} fill={liked ? "currentColor" : "none"} />
+              </button>
+              <button onClick={() => navigator.share?.({ title: displayTitle, url: window.location.href })} aria-label="share"
+                className="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] transition-colors">
+                <Share2 size={14} />
+              </button>
+            </div>
+          </div>
+
+          {/* Fiyat başlığı */}
+          <div className="mt-6 flex items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
+            <div>
+              <div className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">{formatPrice(unitTotal, locale)}</div>
+              <div className="mt-1 text-xs text-[var(--text-tertiary)]">{t("perUnitNote")}</div>
+            </div>
+            {line.discountRate > 0 && (
+              <span className="rounded-full bg-[rgba(16,185,129,0.12)] text-[#10B981] text-xs font-medium px-2.5 py-1">
+                {t("discountBadge", { percent: Math.round(line.discountRate * 100) })}
               </span>
             )}
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="mt-6 flex flex-col gap-5">
+            {/* Adet — toplu sipariş odağı */}
+            <ConfigRow label={t("quantity")}>
+              <div className="flex items-center rounded-xl border border-[var(--border-strong)] overflow-hidden">
+                <button type="button" aria-label="-" disabled={quantity <= 1} onClick={() => changeQuantity(quantity - 1)}
+                  className="w-10 h-10 text-lg text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30">−</button>
+                <input
+                  type="number" inputMode="numeric" min={1} max={MAX_QUANTITY} value={quantity}
+                  aria-label={t("quantity")}
+                  onChange={(e) => changeQuantity(Number(e.target.value))}
+                  className="w-20 h-10 text-center text-base font-semibold font-mono bg-transparent text-[var(--text-primary)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button type="button" aria-label="+" disabled={quantity >= MAX_QUANTITY} onClick={() => changeQuantity(quantity + 1)}
+                  className="w-10 h-10 text-lg text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30">+</button>
+              </div>
+              {tiersAsc.map((tier) => (
+                <OptionBtn key={tier.minQty} active={quantity === tier.minQty} onClick={() => changeQuantity(tier.minQty)}>
+                  <span className="font-mono">{tier.minQty}</span>
+                  <span className="ml-1 text-[#10B981]">−%{Math.round(tier.rate * 100)}</span>
+                </OptionBtn>
+              ))}
+            </ConfigRow>
+            <p className="-mt-2 text-xs text-[var(--text-tertiary)]">
+              {nextTier
+                ? t("nextTier", { more: nextTier.minQty - quantity, percent: Math.round(nextTier.rate * 100) })
+                : t("maxTier")}
+            </p>
+
             <ConfigRow label={t("material")}>
               {MATERIALS.map((m) => (
                 <OptionBtn key={m} active={material === m} onClick={() => setMaterial(m)}>{m}</OptionBtn>
               ))}
             </ConfigRow>
 
-            <ConfigRow label={`${t("color")} — ${t(`colors.${COLORS[colorIdx].name}`)}`}>
+            <ConfigRow label={`${t("color")} · ${t(`colors.${COLORS[colorIdx].name}`)}`}>
               <div className="flex gap-2.5">
                 {COLORS.map((c, i) => (
                   <button
                     key={c.hex}
                     onClick={() => setColorIdx(i)}
                     title={t(`colors.${c.name}`)}
-                    className={`w-7 h-7 rounded-full transition-all ${
-                      colorIdx === i ? "ring-2 ring-[#FF6B35] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
-                    } ${c.border ? "border border-[var(--border)]" : ""}`}
+                    aria-label={t(`colors.${c.name}`)}
+                    className={`w-8 h-8 rounded-full transition-all ${
+                      colorIdx === i ? "ring-2 ring-[#FF6B35] ring-offset-2 ring-offset-[var(--bg-primary)]" : "hover:scale-110"
+                    } ${c.border ? "border border-[var(--border-strong)]" : ""}`}
                     style={{ background: c.hex }}
                   />
                 ))}
@@ -441,115 +440,91 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
             </ConfigRow>
 
             <ConfigRow label={t("size")}>
-              {SCALES.map((s) => (
-                <OptionBtn key={s} active={scale === s} onClick={() => setScale(s)}>{s === "Özel" ? t("custom") : s}</OptionBtn>
+              {SCALES.map((sc) => (
+                <OptionBtn key={sc} active={scale === sc} onClick={() => setScale(sc)}>{sc === "Özel" ? t("custom") : sc}</OptionBtn>
               ))}
             </ConfigRow>
 
-            <ConfigRow label={t("infill")}>
+            <ConfigRow label={`${t("infill")} · ${t(`infills.${INFILL_LABEL_KEY[infill]}`)}`}>
               {INFILLS.map((inf) => (
                 <OptionBtn key={inf} active={infill === inf} onClick={() => setInfill(inf)}>
-                  {inf.split(" ")[0]} ({t(`infills.${INFILL_LABEL_KEY[inf]}`)})
+                  {inf.split(" ")[0]}
                 </OptionBtn>
               ))}
             </ConfigRow>
 
-            <ConfigRow label={t("quantity")}>
-              <div className="flex items-center rounded-lg border border-[var(--border)] overflow-hidden">
-                <button type="button" aria-label="-" disabled={quantity <= 1} onClick={() => changeQuantity(quantity - 1)}
-                  className="w-8 h-8 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30">−</button>
-                <input
-                  type="number" inputMode="numeric" min={1} max={MAX_QUANTITY} value={quantity}
-                  aria-label={t("quantity")}
-                  onChange={(e) => changeQuantity(Number(e.target.value))}
-                  className="w-16 h-8 text-center text-sm bg-transparent text-[var(--text-primary)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                />
-                <button type="button" aria-label="+" disabled={quantity >= MAX_QUANTITY} onClick={() => changeQuantity(quantity + 1)}
-                  className="w-8 h-8 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30">+</button>
-              </div>
-              {[10, 50, 100].map((q) => (
-                <OptionBtn key={q} active={quantity === q} onClick={() => changeQuantity(q)}>{q}</OptionBtn>
-              ))}
-            </ConfigRow>
-            <p className="-mt-2 text-[11px] text-[var(--text-tertiary)]">
-              {t("quantityHint", {
-                t1: VOLUME_DISCOUNT_TIERS[2].minQty, r1: VOLUME_DISCOUNT_TIERS[2].rate * 100,
-                t2: VOLUME_DISCOUNT_TIERS[1].minQty, r2: VOLUME_DISCOUNT_TIERS[1].rate * 100,
-                t3: VOLUME_DISCOUNT_TIERS[0].minQty, r3: VOLUME_DISCOUNT_TIERS[0].rate * 100,
-              })}
-            </p>
-
             <DeliveryCheck modelId={model.id} material={material} scale={scale} infill={infill} quantity={quantity} />
 
-            {/* Price breakdown */}
-            <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-4 text-sm flex flex-col gap-1.5">
-              <div className="flex justify-between text-[var(--text-secondary)]">
-                <span>{t("designPrice")}</span>
-                {model.is_free
-                  ? <span className="text-[#10B981]">{tFree("free")}</span>
-                  : <span>{formatPrice(designPrice, locale)}</span>
-                }
-              </div>
-              <div className="flex justify-between text-[var(--text-secondary)]">
-                <span>{t("printCost")} ({material} · {scale} · {infill.split(" ")[0]})</span>
-                <span>
-                  {line.discountRate > 0 && <s className="mr-1.5 text-[var(--text-tertiary)]">{formatPrice(printCost, locale)}</s>}
-                  {formatPrice(unitPrint, locale)}
+            {/* Toplam + döküm */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm text-[var(--text-secondary)]">
+                  {t("total")} {quantity > 1 && <span className="font-mono text-[var(--text-tertiary)]">· ×{quantity}</span>}
                 </span>
+                <span className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">{formatPrice(totalPrice, locale)}</span>
               </div>
-              <div className="flex justify-between text-[var(--text-secondary)]">
-                <span>{t("platformFee")}</span>
-                <span>{formatPrice(platformFee, locale)}</span>
-              </div>
-              <div className="flex justify-between text-xs text-[var(--text-tertiary)]">
-                <span>{t("shippingNote")}</span>
-                <span>+{formatPrice(SHIPPING_COST_TL, locale)}</span>
-              </div>
-              {quantity > 1 && (
-                <>
+              <details className="group mt-3">
+                <summary className="flex items-center gap-1 text-xs text-[var(--text-tertiary)] cursor-pointer select-none list-none hover:text-[var(--text-secondary)]">
+                  {t("priceDetails")} <ChevronDown size={12} className="transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="mt-3 flex flex-col gap-1.5 text-sm tabular-nums">
                   <div className="flex justify-between text-[var(--text-secondary)]">
+                    <span>{t("designPrice")}</span>
+                    {model.is_free
+                      ? <span className="text-[#10B981]">{tFree("free")}</span>
+                      : <span>{formatPrice(designPrice, locale)}</span>}
+                  </div>
+                  <div className="flex justify-between text-[var(--text-secondary)]">
+                    <span>{t("printCost")} ({material} · {scale} · {infill.split(" ")[0]})</span>
+                    <span>
+                      {line.discountRate > 0 && <s className="mr-1.5 text-[var(--text-tertiary)]">{formatPrice(printCost, locale)}</s>}
+                      {formatPrice(unitPrint, locale)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[var(--text-secondary)]">
+                    <span>{t("platformFee")}</span>
+                    <span>{formatPrice(platformFee, locale)}</span>
+                  </div>
+                  <div className="flex justify-between text-[var(--text-primary)] border-t border-[var(--border)] pt-1.5">
                     <span>{t("unitTotal")}</span>
                     <span>{formatPrice(unitTotal, locale)}</span>
                   </div>
-                  <div className="flex justify-between text-[var(--text-secondary)]">
-                    <span>{t("quantity")}</span>
-                    <span>×{quantity}</span>
-                  </div>
                   {line.discountRate > 0 && (
-                    <div className="flex justify-between text-[#10B981] text-xs">
-                      <span>{t("volumeDiscount", { percent: Math.round(line.discountRate * 100) })}</span>
-                    </div>
+                    <div className="text-xs text-[#10B981]">{t("volumeDiscount", { percent: Math.round(line.discountRate * 100) })}</div>
                   )}
-                </>
-              )}
-              <div className="border-t border-[var(--border)] pt-1.5 flex justify-between font-semibold text-[var(--text-primary)]">
-                <span>{t("total")}</span>
-                <span className="text-[#FF6B35]">{formatPrice(totalPrice, locale)}</span>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              {[
-                { icon: Shield, text: t("safePayment")   },
-                { icon: Truck,  text: t("singleShipping") },
-                { icon: Award,  text: t("quality") },
-              ].map((b) => (
-                <div key={b.text} className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)]">
-                  <b.icon size={13} className="text-[#10B981]" /> {b.text}
                 </div>
-              ))}
+              </details>
+              <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs text-[var(--text-tertiary)] flex justify-between">
+                <span>{t("shippingNote")}</span>
+                <span className="tabular-nums">+{formatPrice(SHIPPING_COST_TL, locale)}</span>
+              </div>
             </div>
 
             <button
               onClick={handleAddToCart}
-              className="w-full h-11 flex items-center justify-center gap-2 bg-[#FF6B35] text-white rounded-xl font-medium text-sm hover:bg-[#e85e2a] transition-colors active:scale-95"
+              className="w-full h-12 flex items-center justify-center gap-2 bg-[#FF6B35] text-white rounded-xl font-medium text-sm hover:bg-[#e85e2a] transition-colors active:scale-[0.99] shadow-[0_8px_30px_-10px_rgba(255,107,53,0.6)]"
             >
               {addedToCart ? (
                 <><CheckCircle2 size={16} /> {t("addedToCart")}</>
               ) : (
-                <><ShoppingCart size={16} /> {t("addToCart")} — {formatPrice(totalPrice, locale)}</>
+                <><ShoppingCart size={16} /> {t("addToCart")} <span className="opacity-60">·</span> <span className="tabular-nums">{formatPrice(totalPrice, locale)}</span></>
               )}
             </button>
+
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { icon: Shield, text: t("safePayment") },
+                { icon: Camera, text: t("photoQc") },
+                { icon: Truck,  text: t("datedDelivery") },
+              ].map((b) => (
+                <div key={b.text} className="flex flex-col items-center gap-1.5 text-center rounded-xl border border-[var(--border)] px-2 py-3 text-[11px] leading-tight text-[var(--text-tertiary)]">
+                  <b.icon size={15} className="text-[#10B981]" /> {b.text}
+                </div>
+              ))}
+            </div>
+            {designer?.bio && (
+              <p className="text-xs text-[var(--text-tertiary)]"><span className="text-[var(--text-secondary)]">{designerName}</span> — {designer.bio}</p>
+            )}
           </div>
         </div>
       </div>
@@ -597,7 +572,7 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
 function ConfigRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">{label}</div>
+      <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] mb-2.5">{label}</div>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
@@ -607,10 +582,10 @@ function OptionBtn({ active, onClick, children }: { active: boolean; onClick: ()
   return (
     <button
       onClick={onClick}
-      className={`text-xs px-3 py-1.5 rounded-lg border transition-all ${
+      className={`text-xs h-9 px-3.5 rounded-xl border transition-colors ${
         active
-          ? "border-[#FF6B35] bg-[rgba(255,107,53,0.08)] text-[#FF6B35]"
-          : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+          ? "border-[#FF6B35] bg-[rgba(255,107,53,0.08)] text-[var(--text-primary)] font-medium"
+          : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
       }`}
     >
       {children}

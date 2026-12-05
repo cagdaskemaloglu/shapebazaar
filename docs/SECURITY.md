@@ -61,7 +61,7 @@
 - `print-photos` bucket'ı herkese açık: onay bekleyen fotoğrafın adresini bilen önceden görebilir (UUID adlar tahmin edilemez).
 - Çekim ödemesi elle (banka); admin onayı kritik. Para tutan **cüzdan sistemi mevzuat/pazaryeri uyumu** için PayTR ve muhasebeciyle netleştirilmeli.
 - Kendi API route'larımızda (ödeme başlatma, hesap silme vb.) uygulama düzeyinde oran sınırlama yok; yalnız Supabase Auth'un yerleşik limitleri geçerli (panelde Authentication › Rate Limits).
-- Canlıda hâlâ doğrulanacak: `security_audit.sql` tüm satırları `true`; 011 ve 012'nin uygulanması.
+- Aralık 2026: canlıda `security_audit.sql` sorgu 1 tümü `true` (011, 012 uygulanmış; 013–015 kontrolleri de `true`). Her migration'dan sonra yeniden çalıştır.
 - Yazıcı üstlendiği işte `deadline`'ı tarayıcıdan uzatabilir (008 kolon yetkisi) → `reset-print-jobs` işi geç geri alır. Toplu siparişte asıl tarih `ship_by` (yazıcı yazamaz); gerekirse üstlenme/baskıya alma da sunucu API'sine taşınmalı.
 - `partner/jobs/list` teklif edilen partide alıcının adresini kabulden önce de döndürür (havuzdaki işlerde de böyle; arayüz teklif kartında göstermiyor). Sıkılaştırılabilir.
 - CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor.

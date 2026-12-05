@@ -18,13 +18,13 @@ export function Footer() {
               <span className="text-[var(--text-primary)]">Bazaar</span>
             </div>
             <p className="text-xs text-[var(--text-tertiary)] leading-relaxed max-w-[200px]">
-              ShapeBazaar is where digital designs become real products.
+              {t("tagline")}
             </p>
           </div>
           <div>
             <div className="text-xs font-semibold text-[var(--text-primary)] uppercase tracking-wider mb-3">{t("platform")}</div>
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
-              <li><Link href={`/${locale}/models`}         className="hover:text-[#FF6B35] transition-colors">{useTranslations("nav")("models")}</Link></li>
+              <li><Link href={`/${locale}/catalog`}         className="hover:text-[#FF6B35] transition-colors">{useTranslations("nav")("models")}</Link></li>
               <li><Link href={`/${locale}/how-it-works`}   className="hover:text-[#FF6B35] transition-colors">{useTranslations("nav")("howItWorks")}</Link></li>
               <li><Link href={`/${locale}/become-partner`} className="hover:text-[#FF6B35] transition-colors">{useTranslations("nav")("becomePartner")}</Link></li>
               <li><Link href={`/${locale}/designers`}      className="hover:text-[#FF6B35] transition-colors">{useTranslations("nav")("designers")}</Link></li>

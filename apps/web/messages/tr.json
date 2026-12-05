@@ -145,6 +145,7 @@
     "cta": "Topluluğa katıl →"
   },
   "footer": {
+    "tagline": "Toplu ve tekli 3D baskı siparişleri, Türkiye genelindeki yazıcı ağında üretilip söz verilen günde teslim edilir.",
     "platform": "Platform",
     "company": "Şirket",
     "legal": "Yasal",
@@ -233,6 +234,13 @@
     "printPriceHint": "Varsayılan ayarlarla (PLA · %100 · %25 dolgu) baskı ücreti, kargo hariç"
   },
   "modelDetail": {
+    "perUnitNote": "adet başı · kargo hariç",
+    "discountBadge": "%{percent} adet indirimi",
+    "nextTier": "{more} adet daha eklersen baskı ücretinde %{percent} indirim.",
+    "maxTier": "En yüksek adet indirimi uygulanıyor.",
+    "priceDetails": "Fiyat dökümü",
+    "photoQc": "Fotoğraflı kalite kontrolü",
+    "datedDelivery": "Tarihli teslim seçeneği",
     "deliveryCheck": {
       "title": "Teslim süresi kontrolü",
       "days": "Teslim süresi",
@@ -885,7 +893,8 @@
     },
     "footer": {
       "safe": "Güvenli Ödeme",
-      "single": "Tek Kargo"
+      "single": "Tek Kargo",
+      "photoQc": "Fotoğraflı kalite kontrolü"
     }
   },
   "contact": {
@@ -1160,5 +1169,112 @@
     "running": "Hesaplanıyor…",
     "progress": "{done} hesaplandı, {failed} başarısız, {remaining} kaldı",
     "error": "Hesaplama başlatılamadı."
+  },
+  "landing": {
+    "hero": {
+      "badge": "Türkiye geneli 3D baskı üretim ağı",
+      "title1": "Toplu 3D baskı siparişin,",
+      "title2": "söz verilen günde kapında.",
+      "subtitle": "Modelini yükle ya da katalogdan seç, adedi ve teslim süresini gir. Sistem siparişini yazıcı ortaklarımızın kapasitesine göre böler, aynı anda bastırır ve tarihinde teslim eder.",
+      "ctaPrimary": "Modelini yükle",
+      "ctaSecondary": "Katalogdan seç",
+      "stat1Value": "{days} gün",
+      "stat1Label": "en kısa teslim süresi",
+      "stat2Value": "{max}",
+      "stat2Label": "adede kadar tek sipariş",
+      "stat3Value": "%{pct}",
+      "stat3Label": "adet indirimine kadar"
+    },
+    "demo": {
+      "label": "Örnek plan",
+      "status": "Planlandı",
+      "model": "Model",
+      "modelName": "Telefon standı · PLA",
+      "days": "{days} günde teslim",
+      "printer": "Yazıcı {n}",
+      "city1": "İstanbul",
+      "city2": "Ankara",
+      "city3": "İzmir",
+      "plates": "{count} tabla",
+      "parcels": "Koli",
+      "production": "Üretim",
+      "productionValue": "2 gün",
+      "delivery": "Teslim",
+      "deliveryValue": "5. gün",
+      "note": "Temsili örnektir. Gerçek plan, sepette sipariş anında yazıcıların güncel kapasitesine göre hesaplanır."
+    },
+    "steps": {
+      "eyebrow": "Nasıl çalışır",
+      "title": "Dört adımda yüzlerce parça",
+      "subtitle": "Teklif beklemek, tek tek atölye aramak yok. Fiyat ve teslim tarihi sipariş verirken belli.",
+      "s1Title": "Modeli yükle",
+      "s1Desc": "STL, OBJ veya 3MF dosyanı yükle ya da katalogdan bir model seç. Ölçüler dosyadan otomatik hesaplanır.",
+      "s2Title": "Adet ve süreyi gir",
+      "s2Desc": "Malzeme, renk ve adedi seç; sepette teslim süresini belirle. Fiyat, indirim ve acil farkı anında görünür.",
+      "s3Title": "Sistem böler",
+      "s3Desc": "Sipariş, tablaya sığan adede ve yazıcıların boş kapasitesine göre en az yazıcıya bölünür ve onlara teklif edilir.",
+      "s4Title": "Teslim al",
+      "s4Desc": "Her parti fotoğrafla kalite kontrolünden geçer, ayrı kolilerle kargolanır. Takip numaraları siparişinde görünür."
+    },
+    "plan": {
+      "eyebrow": "Planlama motoru",
+      "title": "Süreyi hesaplayan sistem, siz değil",
+      "subtitle": "Her yazıcı ortağının makine sayısını, tabla ölçüsünü ve mevcut yükünü biliyoruz. Siparişini bu bilgilerle planlıyoruz.",
+      "p1": "Parçanın tablaya kaç adet sığdığı ve bir tablanın kaç saatte basıldığı ölçülerden hesaplanır.",
+      "p2": "En az bir üretim günü ve kargo süresi ayrılır; seçtiğin süre yetişmiyorsa en erken teslim günü söylenir.",
+      "p3": "Bir yazıcı teklifi reddederse parti otomatik olarak başka bir yazıcıya geçer.",
+      "exampleLabel": "Örnek",
+      "example": "30 adet · 3 gün",
+      "day": "Gün {d}",
+      "production": "Üretim",
+      "shipping": "Kargo",
+      "platesLabel": "Tabla",
+      "platesValue": "Tablaya sığan adede göre",
+      "printersLabel": "Yazıcı",
+      "printersValue": "Kapasiteye göre 1 veya daha fazla"
+    },
+    "pricing": {
+      "eyebrow": "Şeffaf fiyat",
+      "title": "Adet arttıkça birim fiyat düşer",
+      "subtitle": "Gizli ücret yok. İndirim ve acil teslim farkı yalnızca baskı ücretine uygulanır; tasarımcı payı değişmez.",
+      "volumeTitle": "Adet indirimi",
+      "qtyRange": "{from}–{to} adet",
+      "qtyFrom": "{from}+ adet",
+      "volumeNote": "Sipariş satırındaki adede göre otomatik uygulanır.",
+      "rushTitle": "Acil teslim farkı",
+      "days": "{days} gün",
+      "dayRange": "{from}–{to} gün",
+      "daysFrom": "{days}+ gün",
+      "rushNote": "Teslim süresi seçmezsen standart sipariş olarak, fark olmadan hazırlanır."
+    },
+    "trust": {
+      "eyebrow": "Güvence",
+      "title": "Uzaktaki yazıcı, yakından kontrol",
+      "photoTitle": "Fotoğraflı kalite kontrolü",
+      "photoDesc": "Yazıcı kargolamadan önce her ürünün fotoğraflarını yükler; ekibimiz onaylamadan kargo bilgisi girilemez.",
+      "payTitle": "Güvenli ödeme",
+      "payDesc": "Ödemeler PayTR altyapısıyla alınır; kart bilgilerin bizde saklanmaz.",
+      "planTitle": "Tarihli plan",
+      "planDesc": "Her partinin en geç kargo tarihi bellidir; yazıcı kabul etmezse parti başka yazıcıya geçer.",
+      "priceTitle": "Sabit fiyat",
+      "priceDesc": "Sepette gördüğün tutar ödediğin tutardır; fiyat sunucuda hesaplanır ve doğrulanır."
+    },
+    "single": {
+      "eyebrow": "Tek parça da olur",
+      "title": "Bireysel siparişler için katalog",
+      "subtitle": "Toplu sipariş zorunlu değil. Tasarımcılarımızın modellerinden birini seç, 3D önizlemede incele ve tek adet sipariş ver."
+    },
+    "sides": {
+      "printerTitle": "3D yazıcın mı var?",
+      "printerDesc": "Makinelerini tanımla, kapasitene uygun partiler sana teklif edilsin. Satış bedelinden komisyon ve KDV düşüldükten sonra kalan tutar, kargo iadesiyle birlikte cüzdanına yazılır.",
+      "printerCta": "Yazıcı ortağı ol",
+      "designerTitle": "Tasarımcı mısın?",
+      "designerDesc": "Modelini yükle, her satışta tasarım ücretinin %90'ını kazan. Toplu siparişlerde kazancın adet kadar katlanır.",
+      "designerCta": "Tasarımını yükle"
+    },
+    "cta": {
+      "title": "Bir sonraki üretimini planlayalım",
+      "subtitle": "Modelini yükle, adedi ve teslim süresini seç. Fiyat ve teslim tarihi saniyeler içinde belli olsun."
+    }
   }
 }

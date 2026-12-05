@@ -30,7 +30,7 @@ Bu testler tek seferlik betikler. Kalıcı olması için `vitest` ile `apps/web/
 ## 2. Hiç çalıştırılmadı / senin doğrulaman gerekenler (cihaz ve canlı)
 - [ ] **015 + deploy sonrası uçtan uca (test kartı):** (1) iki yazıcı hesabı makine girsin; (2) bir modelden 30+ adet sepete ekle, ödeme adımında 3/5 gün seç → koli/acil fark/toplam görünsün, yetişmeyen sürede "en erken" önerisi çıksın; (3) öde → `print_jobs`'ta partiler `offered`; (4) bir yazıcı kabul, diğeri ret → ret edilen parti başka yazıcıya ya da havuza düşsün; (5) partiler ayrı ayrı foto + kargo → sipariş ilk kargoda `in_print`, sonuncuda `shipped`; (6) teslim onayı → her yazıcının cüzdanında kendi partisi + kargo payı. Standart (süre seçmeden) sipariş eskisi gibi çalışmalı.
 Claude bunları çalıştıramaz (cihaz, canlı Supabase/Vercel, PayTR hesabı gerekir).
-- [ ] **011** ve **012** canlıya uygulandı mı; `security_audit.sql` sorgu 1 hepsi `true`, sorgu 3'te telefon/bakiye/IBAN yok
+- [x] **011** ve **012** canlıda; `security_audit.sql` sorgu 1 hepsi `true`, sorgu 3'te telefon/bakiye/IBAN yok (Aralık 2026). Aynı denetimde 013/014/015 kontrolleri `true` — 014 ilk denemede eksik kalmıştı (`printer_machines` yoktu), yeniden çalıştırılınca tamamlandı.
 - [ ] **Faz 9 derlemesi:** `npm run build` (ya da Vercel preview) temiz mi; `CartDrawer.tsx` yaması yapıldı mı
 - [ ] **PayTR test ödemesi** (web + mobil; başarılı/başarısız), sipariş birkaç saniyede `paid`, yazıcı işi, e-posta; iade (admin → İadeler)
 - [ ] Mobil: ödeme WebView'i kapanıp native ekrana geçiyor mu; Siparişler'de sipariş görünüyor mu; "Teslim aldım"

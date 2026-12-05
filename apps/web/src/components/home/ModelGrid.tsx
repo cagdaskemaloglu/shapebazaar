@@ -61,7 +61,7 @@ export function ModelGrid() {
             <h2 className="text-2xl font-semibold text-[var(--text-primary)]">{t("title")}</h2>
             <p className="text-sm text-[var(--text-tertiary)] mt-1">{t("subtitle")}</p>
           </div>
-          <Link href={`/${locale}/models`} className="text-sm text-[#FF6B35] hover:underline">
+          <Link href={`/${locale}/catalog`} className="text-sm text-[#FF6B35] hover:underline">
             {t("viewAll")} →
           </Link>
         </div>
