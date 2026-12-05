@@ -200,7 +200,7 @@
       "earliest": "Not possible in this time. Earliest delivery: {days} days.",
       "noCapacity": "There isn't enough printer capacity for this quantity right now.",
       "error": "Could not check. Please try again.",
-      "note": "This is an estimate based on our print partners' machines and current load. Ordering with a delivery date is coming soon; orders are currently prepared in the standard time."
+      "note": "This is an estimate based on our print partners' machines and current load. To order with a delivery date, choose the delivery time at the payment step of your cart; a rush surcharge may apply."
     },
     "home": "Home",
     "models": "Models",
@@ -805,6 +805,23 @@
       "unitPrice": "{price} each",
       "discount": "{percent}% volume discount applied"
     },
+    "delivery": {
+      "title": "Delivery time",
+      "standard": "Standard",
+      "standardHint": "First available printer, single parcel",
+      "days": "{days} days",
+      "rush": "+{percent}% rush",
+      "scheduledHint": "Your order is split across printers so it arrives on time.",
+      "quoting": "Checking capacity…",
+      "parcels": "{count} parcels (from different printers)",
+      "rushLine": "Rush surcharge ({percent}%) included in prices",
+      "due": "Estimated delivery: {date}",
+      "notFeasible": "This cart can't be delivered in {days} days. Earliest delivery: {earliest} days.",
+      "noPrinter": "No printer capacity is available for this cart right now. You can continue with a standard order.",
+      "geometryMissing": "Dimensions of a model in your cart aren't computed yet; a dated order isn't possible.",
+      "failed": "Could not calculate delivery. Please try again.",
+      "useEarliest": "Choose {days} days"
+    },
     "footer": {
       "safe": "Secure Payment",
       "single": "Single Shipping"
@@ -889,6 +906,21 @@
   },
   "partner": {
     "machinesTab": "My Machines",
+    "myEarningNet": "Your earnings (after 10% commission and 30% VAT, incl. shipping refund)",
+    "batchQty": "{qty} pcs",
+    "batchLabel": "Batch {no}",
+    "shipBy": "Ship by: {date}",
+    "offers": {
+      "title": "Offers for you",
+      "subtitle": "Batches of dated orders assigned to you based on your capacity. If the time runs out, the batch goes to another printer.",
+      "plates": "{count} plates",
+      "expiresIn": "{minutes} min to accept",
+      "accept": "Accept",
+      "decline": "Decline",
+      "gone": "This offer is no longer valid.",
+      "expired": "This offer has expired.",
+      "failed": "Could not complete the action. Please try again."
+    },
     "loading": "Loading…",
     "downloadError": "Download error",
     "downloadLinksError": "Could not fetch download links. Please try again.",

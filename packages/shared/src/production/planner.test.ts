@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  planCart,
   unitsPerPlate, plateHours, planOrder, rushSurchargeRate, shippingDaysBetween, printerCapacityFor,
   type PrinterCapacity, type PartSpec,
 } from "./planner";
@@ -64,7 +65,8 @@ describe("planOrder — 30 adet / 3 gün (1 üretim + 2 kargo günü)", () => {
   it("tek yazıcı yetiyorsa tek koli", () => {
     const r = planOrder({ part, quantity: 30, deliveryDays: 3, buyerCity: "Ankara", printers: [istanbul, ankara, farm] });
     if (!r.ok) throw new Error(r.reason);
-    expect(r.batches).toEqual([{ printerId: "farm", quantity: 30, plates: 2, shipByDay: 1, shippingDays: 2 }]);
+    expect(r.batches).toHaveLength(1);
+    expect(r.batches[0]).toMatchObject({ printerId: "farm", quantity: 30, plates: 2, shipByDay: 1, shippingDays: 2 });
   });
 
   it("3 günden kısa süre reddedilir ve en erken mümkün süre önerilir", () => {
@@ -89,5 +91,34 @@ describe("planOrder — 30 adet / 3 gün (1 üretim + 2 kargo günü)", () => {
     const r = planOrder({ part, quantity: 30, deliveryDays: 3, buyerCity: "Ankara", printers: [busy, istanbul, ankara] });
     if (!r.ok) throw new Error(r.reason);
     expect(r.batches.map((b) => b.printerId)).not.toContain("farm");
+  });
+});
+
+describe("planCart — çok kalemli sepet", () => {
+  it("aynı yazıcıya düşen satırlar tek koli sayılır", () => {
+    const r = planCart({ lines: [{ part, quantity: 10 }, { part: { ...part, x: 20, y: 20 }, quantity: 5 }], deliveryDays: 7, buyerCity: "İzmir", printers: [farm] });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.parcels).toBe(1);
+    expect(r.batches.map((b) => b.lineIndex)).toEqual([0, 1]);
+  });
+
+  it("ilk satırın kullandığı kapasite ikinci satırın planında yük sayılır", () => {
+    // tek başına her satır 18'er adetle sığar; birlikte Ankara'daki yazıcı ilk satırı alınca ikinci satır İstanbul'a kayar
+    const r = planCart({ lines: [{ part, quantity: 18 }, { part, quantity: 12 }], deliveryDays: 3, buyerCity: "Ankara", printers: [istanbul, ankara] });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.batches[0]).toMatchObject({ lineIndex: 0, printerId: "ank", quantity: 18 });
+    expect(r.batches[1]).toMatchObject({ lineIndex: 1, printerId: "ist", quantity: 12 });
+    expect(r.parcels).toBe(2);
+  });
+
+  it("sepet sığmazsa hangi satırda takıldığı ve en erken gün döner", () => {
+    const r = planCart({ lines: [{ part, quantity: 30 }, { part, quantity: 30 }], deliveryDays: 3, buyerCity: "Ankara", printers: [istanbul, ankara] });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.lineIndex).toBe(1);
+      expect(r.earliestDeliveryDays).toBeGreaterThan(3);
+      const later = planCart({ lines: [{ part, quantity: 30 }, { part, quantity: 30 }], deliveryDays: r.earliestDeliveryDays!, buyerCity: "Ankara", printers: [istanbul, ankara] });
+      expect(later.ok).toBe(true);
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRequestClient } from "@/lib/supabase/requestClient";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { calcOrderEarnings } from "@shapebazaar/shared";
+import { calcOrderEarnings, splitPrinterEarnings } from "@shapebazaar/shared";
 
 /**
  * Müşteri "Teslim Aldım" dediğinde çağrılır.
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
 
   const { data: items, error: itemsErr } = await admin
     .from("order_items")
-    .select("model_id, model_title, model_price, print_cost, item_total, quantity")
+    .select("id, model_id, model_title, model_price, print_cost, item_total, quantity")
     .eq("order_id", orderId);
   if (itemsErr) console.error("[confirm-delivery] order_items okunamadı:", itemsErr);
 
@@ -68,17 +68,29 @@ export async function POST(req: NextRequest) {
   const shortId = order.id.slice(0, 8);
 
   // ── Yazıcı ortağı kazancı (baskı + kargo iadesi, ayrı kayıtlar: ekstrede ne için ödendiği görünsün) ──
-  const { data: printJob } = await admin
+  // Toplu siparişte birden çok iş (parti) olabilir (015): her yazıcı kendi partisinin payını ve kargo payını alır.
+  const { data: printJobs } = await admin
     .from("print_jobs")
-    .select("printer_id")
+    .select("printer_id, order_item_id, quantity, batch_no")
     .eq("order_id", orderId)
-    .single();
+    .eq("status", "done")
+    .order("batch_no");
 
-  if (printJob?.printer_id) {
-    await credit(printJob.printer_id, earnings.printerPrintK, `Baskı kazancı — #${shortId}`, "printer");
-    await credit(printJob.printer_id, earnings.printerShippingK, `Kargo ücreti iadesi — #${shortId}`, "printer shipping");
+  const paidJobs = (printJobs ?? []).filter((j) => j.printer_id);
+  if (paidJobs.length === 0) {
+    console.error("[confirm-delivery] tamamlanmış print_job / printer_id bulunamadı, order:", orderId);
   } else {
-    console.error("[confirm-delivery] print_job / printer_id bulunamadı, order:", orderId);
+    const shares = splitPrinterEarnings(
+      items ?? [],
+      paidJobs.map((j) => ({ printerId: j.printer_id as string, orderItemId: j.order_item_id, quantity: j.quantity })),
+      order.shipping_cost,
+    );
+    const multi = paidJobs.length > 1;
+    for (const [i, sh] of shares.entries()) {
+      const part = multi ? ` (parti ${paidJobs[i].batch_no})` : "";
+      await credit(sh.printerId, sh.printK, `Baskı kazancı — #${shortId}${part}`, "printer");
+      await credit(sh.printerId, sh.shippingK, `Kargo ücreti iadesi — #${shortId}${part}`, "printer shipping");
+    }
   }
 
   // ── Tasarımcı kazançları (sipariş birden fazla model içerebilir) ──

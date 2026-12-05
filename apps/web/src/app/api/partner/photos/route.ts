@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const { data: profile } = await admin.from("profiles").select("is_partner_approved").eq("id", user.id).single();
   if (!profile?.is_partner_approved) return NextResponse.json({ error: "Yazıcı ortağı yetkisi gerekiyor" }, { status: 403 });
 
-  const { data: job } = await admin.from("print_jobs").select("id, order_id, printer_id, status").eq("id", jobId).single();
+  const { data: job } = await admin.from("print_jobs").select("id, order_id, order_item_id, printer_id, status").eq("id", jobId).single();
   if (!job || job.printer_id !== user.id) return NextResponse.json({ error: "Bu iş size ait değil" }, { status: 403 });
   if (!["claimed", "printing"].includes(job.status)) {
     return NextResponse.json({ error: "Bu iş için artık fotoğraf yüklenemez" }, { status: 409 });
@@ -54,7 +54,8 @@ export async function POST(req: NextRequest) {
     .select("id, order_id, model_id, material, color_name, scale_percent")
     .eq("id", orderItemId)
     .single();
-  if (!item || item.order_id !== job.order_id) {
+  // Parti işi (015) yalnız kendi satırına fotoğraf yükler
+  if (!item || item.order_id !== job.order_id || (job.order_item_id && item.id !== job.order_item_id)) {
     return NextResponse.json({ error: "Bu ürün bu işe ait değil" }, { status: 403 });
   }
 

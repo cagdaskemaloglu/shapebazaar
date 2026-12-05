@@ -65,8 +65,11 @@ export async function GET() {
       .from("print_jobs")
       .select("order_id,status")
       .in("order_id", orderIds);
-    for (const job of jobs ?? []) {
-      jobMap[job.order_id] = job.status;
+    // Toplu siparişte birden çok parti işi olabilir (015) → durumlar birleşik gösterilir
+    const statuses: Record<string, string[]> = {};
+    for (const job of jobs ?? []) (statuses[job.order_id] ??= []).push(job.status);
+    for (const [id, list] of Object.entries(statuses)) {
+      jobMap[id] = list.length === 1 ? list[0] : [...new Set(list)].map((st) => `${st}×${list.filter((x) => x === st).length}`).join(", ");
     }
   }
 

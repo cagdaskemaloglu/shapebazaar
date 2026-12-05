@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcItemEarnings, calcOrderEarnings } from "./earnings";
+import { calcItemEarnings, calcOrderEarnings, splitPrinterEarnings } from "./earnings";
 import { priceCart, type ModelPricingRow } from "./cartPricing";
 
 describe("yazıcı kazancı: satış bedeli − %10 komisyon − %30 KDV", () => {
@@ -50,5 +50,40 @@ describe("yazıcı kazancı: satış bedeli − %10 komisyon − %30 KDV", () =>
         expect(paidOut).toBeLessThanOrEqual(Math.round(r.grandTotal * 100));
       }
     }
+  });
+});
+
+describe("parti bazlı yazıcı kazancı", () => {
+  const items = [
+    { id: "a", model_price: 0, print_cost: 100, item_total: 3300, quantity: 30 },  // yazıcı payı 1980,00
+    { id: "b", model_price: 0, print_cost: 10, item_total: 110.01, quantity: 7 },
+  ];
+
+  it("standart sipariş (tek iş, satırsız) = tek yazıcılı hesap", () => {
+    const [j] = splitPrinterEarnings(items, [{ printerId: "p", orderItemId: null, quantity: null }], 150);
+    const o = calcOrderEarnings(items, 150);
+    expect(j.printK).toBe(o.printerPrintK);
+    expect(j.shippingK).toBe(15000);
+  });
+
+  it("satır partilere adet oranında bölünür, artık son partiye; kargo koli başına", () => {
+    const jobs = [
+      { printerId: "ank", orderItemId: "a", quantity: 18 },
+      { printerId: "ist", orderItemId: "a", quantity: 12 },
+      { printerId: "ist", orderItemId: "b", quantity: 7 },
+    ];
+    const r = splitPrinterEarnings(items, jobs, 300);
+    expect(r[0].printK).toBe(Math.floor(198000 * 18 / 30));
+    expect(r[0].printK + r[1].printK).toBe(198000);
+    const total = r.reduce((s, x) => s + x.printK, 0);
+    expect(total).toBe(calcOrderEarnings(items, 0).printerPrintK);
+    expect(r.reduce((s, x) => s + x.shippingK, 0)).toBe(30000);
+  });
+
+  it("tek kuruşluk artık kaybolmaz", () => {
+    const odd = [{ id: "x", model_price: 0, print_cost: 0, item_total: 0.07, quantity: 3 }];
+    const r = splitPrinterEarnings(odd, [1, 1, 1].map((q, i) => ({ printerId: `p${i}`, orderItemId: "x", quantity: q })), 0.05);
+    expect(r.reduce((s, x) => s + x.printK, 0)).toBe(calcItemEarnings(odd[0]).printerK);
+    expect(r.reduce((s, x) => s + x.shippingK, 0)).toBe(5);
   });
 });

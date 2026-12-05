@@ -137,6 +137,8 @@ export interface Batch {
   /** yazıcının en geç kargoya vermesi gereken gün (sipariş gününden itibaren) */
   shipByDay: number;
   shippingDays: number;
+  /** partinin makine-saat tahmini (plaka × plaka süresi) — sepetteki sonraki satırların planında yük olarak sayılır */
+  machineHours: number;
 }
 
 export type PlanFailure = "DEADLINE_TOO_SHORT" | "NO_ELIGIBLE_PRINTER" | "INSUFFICIENT_CAPACITY";
@@ -203,6 +205,7 @@ export function planOrder(input: {
       plates: Math.ceil(qty / c.unitsPerPlate),
       shipByDay: c.productionDays,
       shippingDays: c.shippingDays,
+      machineHours: Math.ceil(qty / c.unitsPerPlate) * c.plateHours,
     });
   }
   return {
@@ -212,4 +215,54 @@ export function planOrder(input: {
     parcels: batches.length,
     totalPlates: batches.reduce((s, b) => s + b.plates, 0),
   };
+}
+
+/* ── Çok kalemli sepet ─────────────────────────────────────── */
+
+export interface CartLinePart { part: PartSpec; quantity: number }
+
+export type CartPlanResult =
+  | { ok: true; deliveryDays: number; batches: (Batch & { lineIndex: number })[]; parcels: number }
+  | { ok: false; reason: PlanFailure; deliveryDays: number; lineIndex: number; earliestDeliveryDays: number | null };
+
+function planCartAt(lines: CartLinePart[], deliveryDays: number, buyerCity: string | null | undefined, printers: PrinterCapacity[]) {
+  // Satırlar sırayla planlanır; bir satıra ayrılan makine-saat, sonraki satırlar için o yazıcının yükü sayılır
+  const busy = new Map(printers.map((p) => [p.printerId, p.busyHoursPerMachine ?? 0]));
+  const machinesOf = new Map(printers.map((p) => [p.printerId, Math.max(1, p.machines.reduce((s, m) => s + (m.count > 0 ? m.count : 0), 0))]));
+  const batches: (Batch & { lineIndex: number })[] = [];
+  for (const [lineIndex, line] of lines.entries()) {
+    const r = planOrder({
+      part: line.part, quantity: line.quantity, deliveryDays, buyerCity,
+      printers: printers.map((p) => ({ ...p, busyHoursPerMachine: busy.get(p.printerId) })),
+    });
+    if (!r.ok) return { ok: false as const, reason: r.reason, lineIndex };
+    for (const b of r.batches) {
+      batches.push({ ...b, lineIndex });
+      busy.set(b.printerId, (busy.get(b.printerId) ?? 0) + b.machineHours / (machinesOf.get(b.printerId) ?? 1));
+    }
+  }
+  return { ok: true as const, batches };
+}
+
+/**
+ * Sepetin tamamını aynı teslim süresiyle planlar. Koli sayısı = farklı yazıcı sayısı (aynı yazıcı birden çok
+ * satırı tek kolide gönderir). Olmuyorsa, tüm sepet için en erken mümkün teslim günü aranır.
+ */
+export function planCart(input: {
+  lines: CartLinePart[];
+  deliveryDays: number;
+  buyerCity?: string | null;
+  printers: PrinterCapacity[];
+}): CartPlanResult {
+  const r = planCartAt(input.lines, input.deliveryDays, input.buyerCity, input.printers);
+  if (r.ok) {
+    return { ok: true, deliveryDays: input.deliveryDays, batches: r.batches, parcels: new Set(r.batches.map((b) => b.printerId)).size };
+  }
+  let earliest: number | null = null;
+  if (r.reason !== "NO_ELIGIBLE_PRINTER") {
+    for (let d = Math.max(input.deliveryDays + 1, MIN_DELIVERY_DAYS); d <= MAX_PLANNING_DAYS; d++) {
+      if (planCartAt(input.lines, d, input.buyerCity, input.printers).ok) { earliest = d; break; }
+    }
+  }
+  return { ok: false, reason: r.reason, deliveryDays: input.deliveryDays, lineIndex: r.lineIndex, earliestDeliveryDays: earliest };
 }

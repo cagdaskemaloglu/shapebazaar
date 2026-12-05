@@ -119,3 +119,18 @@ describe("sepet store'u — setQuantity", () => {
     expect(store.getState().items[0].quantity).toBe(30);
   });
 });
+
+describe("acil teslim farkı ve koli", () => {
+  it("acil fark yalnız baskıya, indirimden sonra uygulanır; kargo koli sayısıyla", () => {
+    const l = priceLine(200, 100, 10, 0.25); // baskı 100 → 95 → 118,75
+    expect(l.unitPrintK).toBe(11875);
+    expect(l.unitFeeK).toBe(Math.round((20000 + 11875) * PLATFORM_FEE_RATE));
+    const r = priceCart([line({ quantity: 10 })], model(), { rushRate: 0.25, parcels: 2 });
+    if (!r.ok) throw new Error(r.message);
+    expect(r.items[0].printCost).toBe(118.75);
+    expect(r.shipping).toBe(300);
+  });
+  it("acil fark 0 iken önceki fiyat aynen korunur", () => {
+    expect(priceLine(200, 100, 10, 0)).toEqual(priceLine(200, 100, 10));
+  });
+});

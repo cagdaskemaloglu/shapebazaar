@@ -79,7 +79,14 @@ export function collectModelIds(items: unknown): string[] | null {
 const toKurus = (tl: number) => Math.round(tl * 100);
 const fromKurus = (k: number) => k / 100;
 
-export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow>): CartPricingResult {
+export interface PriceCartOptions {
+  /** teslim tarihli siparişte acil teslim farkı (yalnız baskıya) */
+  rushRate?: number;
+  /** koli sayısı (teslim tarihli siparişte yazıcı/parti sayısı); kargo = sabit ücret × koli. Varsayılan 1 */
+  parcels?: number;
+}
+
+export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow>, opts: PriceCartOptions = {}): CartPricingResult {
   if (!Array.isArray(rawItems) || rawItems.length === 0) return fail("EMPTY_CART", "Sepet boş");
   if (rawItems.length > MAX_CART_ITEMS) return fail("TOO_MANY_ITEMS", `Sepette en fazla ${MAX_CART_ITEMS} ürün olabilir`);
 
@@ -116,7 +123,7 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
 
     const printCost = calcPrintCost(material, resolveWeightGrams(model.weight_grams), SCALE_FACTOR[scale], INFILL_FACTOR[infill]);
 
-    const line = priceLine(designPrice, printCost, quantity);
+    const line = priceLine(designPrice, printCost, quantity, opts.rushRate ?? 0);
     subtotalK += line.lineTotalK;
     feeK += line.lineFeeK;
     priced.push({
@@ -134,7 +141,8 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
     });
   }
 
-  const shippingK = toKurus(SHIPPING_COST_TL);
+  const parcels = Math.max(1, Math.floor(opts.parcels ?? 1));
+  const shippingK = toKurus(SHIPPING_COST_TL) * parcels;
   return {
     ok: true,
     items: priced,

@@ -247,7 +247,7 @@
       "earliest": "Bu sürede yetişmiyor. En erken teslim: {days} gün.",
       "noCapacity": "Bu adet için şu an yeterli yazıcı kapasitesi yok.",
       "error": "Kontrol edilemedi. Lütfen tekrar deneyin.",
-      "note": "Hesap, yazıcı ortaklarımızın makinelerine ve mevcut yüküne göre tahmindir. Teslim tarihiyle sipariş verme yakında; şu an siparişler standart sürede hazırlanır."
+      "note": "Hesap, yazıcı ortaklarımızın makinelerine ve mevcut yüküne göre tahmindir. Teslim tarihli sipariş için sepette ödeme adımında teslim süresini seçin; süreye göre acil teslim farkı uygulanabilir."
     },
     "home": "Ana Sayfa",
     "models": "Modeller",
@@ -494,6 +494,21 @@
   },
   "partner": {
     "machinesTab": "Makinelerim",
+    "myEarningNet": "Kazancın (komisyon %10 + KDV %30 düşülmüş, kargo iadesi dahil)",
+    "batchQty": "{qty} adet",
+    "batchLabel": "Parti {no}",
+    "shipBy": "En geç kargo: {date}",
+    "offers": {
+      "title": "Sana özel teklifler",
+      "subtitle": "Teslim tarihli siparişlerden kapasitene göre ayrılan partiler. Süre dolarsa başka yazıcıya geçer.",
+      "plates": "{count} tabla",
+      "expiresIn": "Kabul için {minutes} dk",
+      "accept": "Kabul et",
+      "decline": "Reddet",
+      "gone": "Bu teklif artık geçerli değil.",
+      "expired": "Teklifin süresi doldu.",
+      "failed": "İşlem yapılamadı. Lütfen tekrar deneyin."
+    },
     "pageTitle": "Yazıcı Ortağı Ol",
     "pageSubtitle": "3D yazıcınızı ShapeBazaar ekosistemine katın. Sipariş havuzundan iş alın, her baskıdan kazanın.",
     "earn": "Her baskıdan kazan",
@@ -850,6 +865,23 @@
       "increase": "Adedi artır",
       "unitPrice": "Adet başı {price}",
       "discount": "%{percent} adet indirimi uygulandı"
+    },
+    "delivery": {
+      "title": "Teslim süresi",
+      "standard": "Standart",
+      "standardHint": "Uygun ilk yazıcı basar, tek kargo",
+      "days": "{days} gün",
+      "rush": "+%{percent} acil",
+      "scheduledHint": "Sipariş, süreye yetişecek şekilde yazıcılara bölünür ve tarihinde teslim edilir.",
+      "quoting": "Kapasite hesaplanıyor…",
+      "parcels": "{count} koli (farklı yazıcılardan)",
+      "rushLine": "Acil teslim farkı (%{percent}) fiyatlara dahil",
+      "due": "Tahmini teslim: {date}",
+      "notFeasible": "Bu sepet {days} günde yetişmiyor. En erken teslim: {earliest} gün.",
+      "noPrinter": "Şu an bu sepet için uygun yazıcı kapasitesi yok. Standart siparişle devam edebilirsiniz.",
+      "geometryMissing": "Sepetteki bir modelin ölçüleri henüz hesaplanmadı; teslim tarihli sipariş verilemiyor.",
+      "failed": "Teslim süresi hesaplanamadı. Lütfen tekrar deneyin.",
+      "useEarliest": "{days} gün seç"
     },
     "footer": {
       "safe": "Güvenli Ödeme",

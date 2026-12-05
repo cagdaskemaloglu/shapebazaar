@@ -7,9 +7,9 @@ import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/utils";
 import {
   Package, CheckCircle, Printer, ChevronDown, ChevronUp,
-  Clock, Truck, AlertTriangle, User, MapPin, Box, Download
+  Clock, Truck, AlertTriangle, User, MapPin, Box, Download, Layers
 } from "lucide-react";
-import { PRINT_PHOTO_MIN, evaluatePrintPhotoGate, type PrintPhotoGate } from "@shapebazaar/shared";
+import { PRINT_PHOTO_MIN, evaluatePrintPhotoGate, calcItemEarnings, type PrintPhotoGate } from "@shapebazaar/shared";
 import { PrintPhotoUploader, type PartnerPhoto } from "@/components/partner/PrintPhotoUploader";
 
 interface OrderItem {
@@ -22,7 +22,13 @@ interface OrderItem {
   color_hex: string | null;
   scale_percent: number | null;
   infill: string | null;
+  model_price?: number | null;
+  print_cost?: number | null;
   item_total: number;
+  /** bu işte basılacak adet (parti işinde partinin adedi) */
+  quantity?: number | null;
+  /** sipariş satırının toplam adedi */
+  line_quantity?: number | null;
   photos?: PartnerPhoto[];
 }
 
@@ -36,12 +42,20 @@ interface PrintJob {
   printer_id: string | null;
   printer_notes: string | null;
   photos_required?: boolean;
+  batch_no?: number | null;
+  order_item_id?: string | null;
+  quantity?: number | null;
+  plates?: number | null;
+  offer_expires_at?: string | null;
+  ship_by?: string | null;
+  tracking_number?: string | null;
   printer_full_name: string | null;
   printer_username: string | null;
   order: {
     id: string;
     total_amount: number;
     shipping_cost: number;
+    parcels?: number | null;
     city: string | null;
     district: string | null;
     recipient_name: string | null;
@@ -51,7 +65,26 @@ interface PrintJob {
   items: OrderItem[];
 }
 
-const PRINTER_EARNING_RATE = 0.15;
+/**
+ * Yazıcının bu işten tahmini kazancı (TL): satırın baskı kısmı − %10 komisyon − %30 KDV (earnings.ts, teslim onayında
+ * yazılan tutarla aynı formül), parti işinde parti adedi oranında; + kargo iadesinin bu koliye düşen payı.
+ */
+function jobEarning(job: PrintJob): number {
+  const printK = job.items.reduce((sum, it) => {
+    const lineQty = Number(it.line_quantity ?? it.quantity) || 1;
+    const e = calcItemEarnings({ model_price: it.model_price ?? null, print_cost: it.print_cost ?? null, item_total: it.item_total, quantity: lineQty });
+    const q = job.order_item_id ? Math.min(Number(it.quantity) || lineQty, lineQty) : lineQty;
+    return sum + Math.floor((e.printerK * q) / lineQty);
+  }, 0);
+  const shipK = Math.round((Number(job.order?.shipping_cost) || 0) * 100 / Math.max(1, Number(job.order?.parcels) || 1));
+  return (printK + shipK) / 100;
+}
+
+/** Teklifin kabul süresine kalan dakika */
+function minutesUntil(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  return Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 60000));
+}
 
 function getTimeLeft(deadline: string | null, t: ReturnType<typeof useTranslations>): { text: string; urgent: boolean } | null {
   if (!deadline) return null;
@@ -125,6 +158,9 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
   const [tab,             setTab]             = useState<"pool" | "mine" | "history" | "machines">("pool");
   const [poolJobs,        setPoolJobs]        = useState<PrintJob[]>([]);
   const [myJobs,          setMyJobs]          = useState<PrintJob[]>([]);
+  const [offers,          setOffers]          = useState<PrintJob[]>([]);
+  const [offerBusy,       setOfferBusy]       = useState<string | null>(null);
+  const [offerMsg,        setOfferMsg]        = useState<string>("");
   const [earnings,        setEarnings]        = useState(0);
   const [loading,         setLoading]         = useState(true);
   const [claiming,        setClaiming]        = useState<string | null>(null);
@@ -178,6 +214,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
     setPartnerRegion(data.partnerRegion ?? "TR");
     setPoolJobs(data.poolJobs ?? []);
     setMyJobs(data.myJobs ?? []);
+    setOffers(data.offers ?? []);
     setEarnings(data.earnings ?? 0);
     if (!silent) setLoading(false);
   }, [userId]);
@@ -195,6 +232,24 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
     await fetchAll();
     setClaiming(null);
     setTab("mine");
+  }
+
+  /** Parti teklifini kabul et / reddet (sunucu API'si; teklif başka yazıcıya geçebilir) */
+  async function respondOffer(jobId: string, action: "accept" | "decline") {
+    setOfferBusy(jobId);
+    setOfferMsg("");
+    const res = await fetch("/api/partner/jobs/offer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId, action }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) {
+      setOfferMsg(body.code === "OFFER_EXPIRED" ? t("offers.expired") : body.code === "OFFER_GONE" ? t("offers.gone") : t("offers.failed"));
+    }
+    await fetchAll(true);
+    setOfferBusy(null);
+    if (res?.ok && action === "accept") setTab("mine");
   }
 
   async function startPrinting(jobId: string) {
@@ -332,6 +387,64 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
         })}
       </div>
 
+      {/* Teklifler (teslim tarihli siparişlerin partileri) */}
+      {(offers.length > 0 || offerMsg) && (
+        <div className="bg-[rgba(255,107,53,0.05)] border border-[#FF6B35]/30 rounded-2xl p-4 flex flex-col gap-3">
+          <div>
+            <div className="flex items-center gap-2 font-semibold text-sm text-[var(--text-primary)]">
+              <Layers size={15} className="text-[#FF6B35]" /> {t("offers.title")} {offers.length > 0 && `(${offers.length})`}
+            </div>
+            <p className="text-xs text-[var(--text-tertiary)] mt-0.5">{t("offers.subtitle")}</p>
+          </div>
+          {offerMsg && <div className="text-xs text-amber-600">{offerMsg}</div>}
+          {offers.map((job) => {
+            const item = job.items[0];
+            const minutesLeft = minutesUntil(job.offer_expires_at);
+            return (
+              <div key={job.id} className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-xl p-3 flex items-center gap-3 flex-wrap">
+                <div className="flex-1 min-w-[180px]">
+                  <div className="text-sm font-medium text-[var(--text-primary)] truncate">
+                    {item?.model_title ?? `#${job.order?.id?.slice(0, 8) ?? "—"}`}
+                  </div>
+                  <div className="flex items-center gap-3 mt-0.5 flex-wrap text-xs text-[var(--text-tertiary)]">
+                    <span className="font-medium text-[var(--text-secondary)]">{t("batchQty", { qty: job.quantity ?? item?.quantity ?? 1 })}</span>
+                    {job.plates ? <span>{t("offers.plates", { count: job.plates })}</span> : null}
+                    {item && <span>{item.material}{item.color_name ? ` · ${item.color_name}` : ""}{item.scale_percent ? ` · %${item.scale_percent}` : ""}</span>}
+                    {job.order?.city && <span className="flex items-center gap-1"><MapPin size={10} /> {job.order.city}</span>}
+                  </div>
+                  <div className="flex items-center gap-3 mt-1 flex-wrap text-xs">
+                    {job.ship_by && (
+                      <span className="flex items-center gap-1 text-amber-600 font-medium">
+                        <Truck size={10} /> {t("shipBy", { date: new Date(job.ship_by).toLocaleString(locale === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })}
+                      </span>
+                    )}
+                    {minutesLeft !== null && (
+                      <span className={`flex items-center gap-1 ${minutesLeft < 30 ? "text-red-500" : "text-[var(--text-tertiary)]"}`}>
+                        <Clock size={10} /> {t("offers.expiresIn", { minutes: minutesLeft })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold text-[#10B981]">+{formatPrice(jobEarning(job))}</div>
+                  <div className="text-[10px] text-[var(--text-tertiary)]">{t("earning")}</div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => respondOffer(job.id, "decline")} disabled={offerBusy === job.id}
+                    className="text-xs px-3 py-1.5 border border-[var(--border)] text-[var(--text-secondary)] rounded-lg hover:bg-[var(--bg-secondary)] disabled:opacity-50 transition-colors">
+                    {t("offers.decline")}
+                  </button>
+                  <button onClick={() => respondOffer(job.id, "accept")} disabled={offerBusy === job.id}
+                    className="text-xs px-3 py-1.5 bg-[#10B981] text-white rounded-lg hover:bg-[#0da572] disabled:opacity-50 transition-colors">
+                    {offerBusy === job.id ? "…" : t("offers.accept")}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-1 border border-[var(--border)] rounded-xl p-1 w-fit">
         {[
@@ -370,7 +483,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
             const order          = job.order;
             const items          = job.items;
             const isExpanded     = expanded.has(job.id);
-            const earning        = (order?.total_amount ?? 0) * PRINTER_EARNING_RATE;
+            const earning        = jobEarning(job);
             const isMine         = job.printer_id === userId;
             const isClaimed      = job.status === "claimed";
             const claimedByOther = isClaimed && !isMine;
@@ -395,9 +508,20 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
                           <MapPin size={10} /> {order.city}{order.district ? `, ${order.district}` : ""}
                         </span>
                       )}
-                      <span className="flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
-                        <Box size={10} /> {items.length} {t("products2")}
-                      </span>
+                      {job.order_item_id ? (
+                        <span className="flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
+                          <Layers size={10} /> {t("batchLabel", { no: job.batch_no ?? 1 })} · {t("batchQty", { qty: job.quantity ?? 1 })}
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
+                          <Box size={10} /> {items.length} {t("products2")}
+                        </span>
+                      )}
+                      {job.ship_by && job.status !== "done" && (
+                        <span className="flex items-center gap-1 text-xs text-amber-600">
+                          <Truck size={10} /> {t("shipBy", { date: new Date(job.ship_by).toLocaleDateString(locale === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "short" }) })}
+                        </span>
+                      )}
                       <span className="text-xs text-[var(--text-tertiary)]">
                         {new Date(job.created_at).toLocaleDateString(locale === "tr" ? "tr-TR" : "en-US")}
                       </span>
@@ -587,7 +711,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
                         <span className="font-medium text-[var(--text-primary)]">{formatPrice(order?.total_amount ?? 0)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-[var(--text-tertiary)]">{t("myEarning", { rate: PRINTER_EARNING_RATE * 100 })}</span>
+                        <span className="text-[var(--text-tertiary)]">{t("myEarningNet")}</span>
                         <span className="font-semibold text-[#10B981]">+{formatPrice(earning)}</span>
                       </div>
                     </div>

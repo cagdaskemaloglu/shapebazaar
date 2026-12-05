@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 
   const { data: job, error: jobError } = await admin
     .from("print_jobs")
-    .select("id, status, printer_id, order_id")
+    .select("id, status, printer_id, order_id, order_item_id")
     .eq("id", jobId)
     .single();
 
@@ -65,10 +65,10 @@ export async function GET(request: Request) {
   // Siparişteki TÜM item'ları çek (aynı model birden fazla kez sipariş edilmiş
   // olabilir — model_id'ye göre benzersizleştiriyoruz, aynı dosya iki kez
   // listelenmesin diye)
-  const { data: orderItems, error: itemsError } = await admin
-    .from("order_items")
-    .select("model_id, model_title")
-    .eq("order_id", job.order_id);
+  // Parti işi (015) yalnız kendi satırının dosyasını indirir
+  let itemsQuery = admin.from("order_items").select("model_id, model_title").eq("order_id", job.order_id);
+  if (job.order_item_id) itemsQuery = itemsQuery.eq("id", job.order_item_id);
+  const { data: orderItems, error: itemsError } = await itemsQuery;
 
   if (itemsError || !orderItems || orderItems.length === 0) {
     return NextResponse.json({ error: "Sipariş modelleri bulunamadı" }, { status: 404 });

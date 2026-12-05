@@ -146,6 +146,7 @@ const kurus = (tl: number) => Math.round(tl * 100);
 export interface LinePrice {
   quantity: number;
   discountRate: number;
+  rushRate: number;
   /** adet başına, kuruş */
   unitDesignK: number;
   unitPrintK: number;   // indirim uygulanmış
@@ -160,16 +161,17 @@ export interface LinePrice {
 
 /**
  * Bir sepet satırını fiyatlar. `printCost` = adet başına İNDİRİMSİZ baskı maliyeti (`calcPrintCost`).
- * Komisyon adet başına (tasarım + indirimli baskı) üzerinden alınır.
+ * `rushRate` = teslim tarihli siparişte acil teslim farkı (`rushSurchargeRate`, yalnız baskıya; varsayılan 0).
+ * Baskı = maliyet × (1 − adet indirimi) × (1 + acil fark). Komisyon adet başına (tasarım + baskı) üzerinden.
  */
-export function priceLine(designPrice: number, printCost: number, quantity: number): LinePrice {
+export function priceLine(designPrice: number, printCost: number, quantity: number, rushRate = 0): LinePrice {
   const discountRate = volumeDiscountRate(quantity);
   const unitDesignK = kurus(designPrice);
-  const unitPrintK  = Math.round(kurus(printCost) * (1 - discountRate));
+  const unitPrintK  = Math.round(kurus(printCost) * (1 - discountRate) * (1 + rushRate));
   const unitFeeK    = Math.round((unitDesignK + unitPrintK) * PLATFORM_FEE_RATE);
   const unitTotalK  = unitDesignK + unitPrintK + unitFeeK;
   return {
-    quantity, discountRate,
+    quantity, discountRate, rushRate,
     unitDesignK, unitPrintK, unitFeeK, unitTotalK,
     lineDesignK: unitDesignK * quantity,
     linePrintK:  unitPrintK * quantity,

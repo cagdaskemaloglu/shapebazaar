@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   // Bu işin gerçekten bu yazıcı ortağına ait olduğunu doğrula
   const { data: job, error: jobFindErr } = await admin
     .from("print_jobs")
-    .select("id, order_id, printer_id, status, photos_required")
+    .select("id, order_id, order_item_id, printer_id, status, photos_required")
     .eq("id", jobId)
     .single();
 
@@ -40,7 +40,10 @@ export async function POST(req: NextRequest) {
   // tarafından onaylanmış olmalı (uzaktaki yazıcının modeli düzgün basıp basmadığını admin görür).
   // Özellikten önce oluşmuş işlerde `photos_required` = false → şart yok.
   if (job.photos_required) {
-    const { data: items } = await admin.from("order_items").select("id").eq("order_id", job.order_id);
+    // Parti işi (015) yalnız kendi satırı için fotoğraf şartına tabidir
+    let itemsQuery = admin.from("order_items").select("id").eq("order_id", job.order_id);
+    if (job.order_item_id) itemsQuery = itemsQuery.eq("id", job.order_item_id);
+    const { data: items } = await itemsQuery;
     const itemIds = (items ?? []).map((i) => i.id);
     const { data: photos } = await admin
       .from("print_photos")
@@ -59,24 +62,44 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const { error: jobUpdateErr } = await admin
+  const tracking = trackingNumber.trim().slice(0, 64);
+  const company  = typeof cargoCompany === "string" ? cargoCompany.trim().slice(0, 64) || null : null;
+  const { data: shipped, error: jobUpdateErr } = await admin
     .from("print_jobs")
-    .update({ status: "done", printed_at: new Date().toISOString() })
-    .eq("id", jobId);
+    .update({ status: "done", printed_at: new Date().toISOString(), shipped_at: new Date().toISOString(),
+              tracking_number: tracking, cargo_company: company })
+    .eq("id", jobId)
+    .neq("status", "done")
+    .select("id");
 
   if (jobUpdateErr) {
     console.error("[partner/ship] print_jobs update error:", jobUpdateErr);
     return NextResponse.json({ error: "İş güncellenemedi" }, { status: 500 });
   }
+  if (!shipped?.length) return NextResponse.json({ error: "Bu iş zaten tamamlanmış" }, { status: 409 });
+
+  // Sipariş: tüm (iptal edilmemiş) işler kargolandıysa 'shipped', değilse 'in_print' (toplu siparişte kısmi kargo).
+  // Siparişin takip alanında tüm kolilerin numaraları görünür (alıcı ekranları tek alan okur).
+  const { data: jobs } = await admin
+    .from("print_jobs")
+    .select("status, tracking_number, cargo_company, batch_no")
+    .eq("order_id", job.order_id)
+    .neq("status", "failed")
+    .order("batch_no");
+  const all = jobs ?? [];
+  const allShipped = all.length > 0 && all.every((j) => j.status === "done");
+  const trackingAll = all.filter((j) => j.tracking_number).map((j) => j.tracking_number).join(", ") || tracking;
+  const companies = [...new Set(all.map((j) => j.cargo_company).filter(Boolean))].join(", ") || company;
 
   const { error: orderUpdateErr } = await admin
     .from("orders")
     .update({
-      status:          "shipped",
-      tracking_number: trackingNumber.trim(),
-      cargo_company:   (cargoCompany ?? "").trim() || null,
+      status:          allShipped ? "shipped" : "in_print",
+      tracking_number: trackingAll.slice(0, 500),
+      cargo_company:   companies,
     })
-    .eq("id", job.order_id);
+    .eq("id", job.order_id)
+    .in("status", ["paid", "in_print", "printed"]);
 
   if (orderUpdateErr) {
     console.error("[partner/ship] orders update error:", orderUpdateErr);

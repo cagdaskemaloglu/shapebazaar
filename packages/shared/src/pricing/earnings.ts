@@ -81,3 +81,53 @@ export function calcOrderEarnings(items: EarningItemInput[], shippingCost: numbe
   const printerShippingK = kurus(num(shippingCost));
   return { items: perItem, printerPrintK, printerShippingK, printerTotalK: printerPrintK + printerShippingK };
 }
+
+/* ── Parti (çok yazıcılı) sipariş ────────────────────────────── */
+
+export interface EarningJobInput {
+  printerId: string;
+  /** partinin satırı; null = siparişin tamamı (standart sipariş, tek iş) */
+  orderItemId: string | null;
+  /** partideki adet; null = satırın tamamı */
+  quantity: number | null;
+}
+
+export interface JobEarnings { printerId: string; printK: number; shippingK: number }
+
+/**
+ * Yazıcı kazancını partilere böler: satırın yazıcı payı (calcItemEarnings) parti adedi oranında paylaştırılır
+ * (yuvarlama artığı satırın son partisine); kargo ücreti koliler (partiler) arasında eşit bölünür.
+ * Toplam her zaman tek yazıcılı hesapla (calcOrderEarnings) aynıdır.
+ */
+export function splitPrinterEarnings(
+  items: (EarningItemInput & { id: string })[],
+  jobs: EarningJobInput[],
+  shippingCost: number | string | null,
+): JobEarnings[] {
+  const perItem = new Map(items.map((i) => [i.id, calcItemEarnings(i)]));
+  const allK = [...perItem.values()].reduce((s, e) => s + e.printerK, 0);
+  const given = new Map<string, number>(); // satır → dağıtılan
+  const lastJobOf = new Map<string, number>();
+  jobs.forEach((j, idx) => { if (j.orderItemId) lastJobOf.set(j.orderItemId, idx); });
+
+  const shippingK = kurus(num(shippingCost));
+  const n = Math.max(1, jobs.length);
+  const shipEach = Math.floor(shippingK / n);
+
+  return jobs.map((j, idx) => {
+    let printK: number;
+    if (!j.orderItemId) printK = allK;
+    else {
+      const e = perItem.get(j.orderItemId);
+      if (!e) printK = 0;
+      else if (lastJobOf.get(j.orderItemId) === idx) printK = e.printerK - (given.get(j.orderItemId) ?? 0);
+      else {
+        const q = j.quantity && j.quantity > 0 ? Math.min(j.quantity, e.quantity) : e.quantity;
+        printK = Math.floor((e.printerK * q) / e.quantity);
+      }
+      if (e) given.set(j.orderItemId, (given.get(j.orderItemId) ?? 0) + printK);
+    }
+    const ship = shipEach + (idx === 0 ? shippingK - shipEach * n : 0);
+    return { printerId: j.printerId, printK, shippingK: ship };
+  });
+}

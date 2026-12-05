@@ -96,7 +96,7 @@ Kargo ücreti ayrı: kargoyu yazıcı ödüyorsa (anlaşmalı kargo değilse) ya
 | **B — Veri temeli** | Adet (`quantity`), model geometrisinin dosyadan otomatik hesabı, yazıcı makine/kapasite profili (yazıcı panelinde form) | A |
 | **C — Teklif motoru** | `packages/shared/src/production` (tabla yerleşimi, plaka süresi, fizibilite, adet+aciliyet fiyatı) + testler | B |
 | **D — Toplu sipariş akışı (web)** | Özel model yükleme, adet/tarih, anlık teklif, ödeme, kurumsal fatura | C |
-| **E — Dağıtım motoru** | Sipariş → partiler, teklif/kabul/yeniden atama cron'u, parti bazlı foto/kargo/teslim/kazanç | D, migration |
+| **E — Dağıtım motoru** ✅ (Aralık 2026, 015) | Sipariş → partiler, teklif/kabul/yeniden atama cron'u, parti bazlı foto/kargo/teslim/kazanç; sepette teslim süresi seçimi | D, migration |
 | **F — Konumlandırma** | Ana sayfa, metinler, i18n, SEO, sonra mobil | D |
 
 ## 4. Karar bekleyen sorular
