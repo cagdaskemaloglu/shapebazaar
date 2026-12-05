@@ -2,10 +2,11 @@ import { useState, useEffect, useCallback } from "react";
 import { View, Text, ScrollView, ActivityIndicator, Pressable, TextInput } from "react-native";
 import { useLocalSearchParams, useFocusEffect, router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Star, ChevronLeft, Check } from "lucide-react-native";
+import { Star, ChevronLeft, Check, ChevronDown, ChevronUp, ShoppingCart, ShieldCheck, Camera, Truck } from "lucide-react-native";
 import {
   fetchModel, canRateModel, fetchRatings, submitRating,
-  calcPrintCost, calcTotalPrice, SCALE_FACTOR, INFILL_FACTOR,
+  calcPrintCost, priceLine, normalizeQuantity, SCALE_FACTOR, INFILL_FACTOR,
+  VOLUME_DISCOUNT_TIERS, MAX_QUANTITY, SHIPPING_COST_TL,
   MATERIALS, COLORS, SCALES, INFILLS, INFILL_LABEL_KEY,
   getModelPublicUrl, fetchModelPrintPhotos,
   type Model, type ModelRating, type PrintPhoto,
@@ -16,6 +17,7 @@ import { useAuth } from "../../../lib/auth/AuthProvider";
 import { useCartStore, buildCartItem } from "../../../lib/cart";
 import { ModelViewer3D } from "../../../components/ModelViewer3D";
 import { PrintPhotoStrip } from "../../../components/PrintPhotoStrip";
+import { Eyebrow, OptionPill, QuantityStepper, MONO, formatTL } from "../../../components/ui";
 
 
 // Detay ekranı artık (tabs) içinde gizli bir sekme: alt sekme çubuğu görünür kalır.
@@ -45,6 +47,8 @@ function ModelDetailScreen({ id }: { id: string }) {
   const [colorIdx, setColorIdx] = useState(0);
   const [scale, setScale]       = useState<string>("100%");
   const [infill, setInfill]     = useState<string>(INFILLS[1]);
+  const [quantity, setQuantity] = useState(1);
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
   const [model, setModel]     = useState<Model | null>(null);
   const [loading, setLoading] = useState(true);
@@ -122,6 +126,39 @@ function ModelDetailScreen({ id }: { id: string }) {
     ? `@${model.designer.username}`
     : model.designer?.full_name ?? t("modelDetail.designer");
 
+  // Fiyat: web, sepet ve sunucuyla aynı fonksiyon (kuruş hassasiyeti, adet indirimi dahil)
+  const designPrice = model.is_free ? 0 : model.base_price;
+  const printCost = calcPrintCost(
+    material, resolveWeightGrams(model.weight_grams),
+    SCALE_FACTOR[scale] ?? 1, INFILL_FACTOR[infill] ?? 1
+  );
+  const line      = priceLine(designPrice, printCost, quantity);
+  const unitTotal = line.unitTotalK / 100;
+  const lineTotal = line.lineTotalK / 100;
+  const tiersAsc  = [...VOLUME_DISCOUNT_TIERS].sort((a, b) => a.minQty - b.minQty);
+  const nextTier  = tiersAsc.find((tier) => tier.minQty > quantity);
+  const changeQuantity = (q: number) =>
+    setQuantity(normalizeQuantity(Math.min(MAX_QUANTITY, Math.max(1, Math.floor(q) || 1))) ?? 1);
+
+  function handleAddToCart() {
+    if (!model) return;
+    addItem(buildCartItem({
+      modelId: model.id,
+      modelTitle: model.title,
+      thumbnailUrl: model.thumbnail_url ?? undefined,
+      material,
+      colorName: COLORS[colorIdx].name,
+      colorHex: COLORS[colorIdx].hex,
+      scale,
+      infill,
+      weightGrams: resolveWeightGrams(model.weight_grams),
+      isFree: model.is_free,
+      basePrice: model.base_price,
+      quantity,
+    }));
+    router.navigate("/(tabs)/cart");
+  }
+
   return (
     <View className="flex-1 bg-brand-light">
       <ScrollView contentContainerClassName="pb-10" scrollEnabled={!viewerActive}>
@@ -145,19 +182,181 @@ function ModelDetailScreen({ id }: { id: string }) {
           />
         </View>
 
-        <View className="px-4 mt-4">
-          <Text className="text-xl font-semibold text-brand-dark mb-1">{title}</Text>
-          <Text className="text-sm text-slate-400 mb-3">{designerName}</Text>
+        <View className="px-4 mt-5">
+          {model.category ? (
+            <Eyebrow accent className="mb-2">
+              {locale === "en" && model.category.name_en ? model.category.name_en : model.category.name_tr}
+            </Eyebrow>
+          ) : null}
+          <Text className="text-2xl font-semibold tracking-tight text-brand-dark mb-1">{title}</Text>
+          <Text className="text-sm text-slate-500 mb-5">{designerName}</Text>
 
-          <Text className="text-lg font-semibold text-brand-orange mb-4">
-            {model.is_free ? t("modelDetail.free") : `₺${model.base_price}`}
-          </Text>
+          {/* Adet başı fiyat */}
+          <View className="flex-row items-end justify-between pb-5 mb-5 border-b border-slate-200">
+            <View>
+              <Text className="text-3xl font-semibold tracking-tight text-brand-dark">{formatTL(unitTotal, locale)}</Text>
+              <Text className="text-xs text-slate-500 mt-0.5">{t("modelDetail.perUnitNote")}</Text>
+            </View>
+            {line.discountRate > 0 && (
+              <View className="px-2.5 py-1 rounded-full bg-emerald-50">
+                <Text className="text-xs font-medium text-brand-green">
+                  {t("modelDetail.discountBadge", { percent: Math.round(line.discountRate * 100) })}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Adet: toplu sipariş önce */}
+          <View className="mb-5">
+            <Eyebrow className="mb-2">{t("modelDetail.quantity")}</Eyebrow>
+            <View className="flex-row flex-wrap items-center gap-2">
+              <QuantityStepper
+                value={quantity}
+                onChange={changeQuantity}
+                max={MAX_QUANTITY}
+                labels={{ decrease: t("modelDetail.decrease"), increase: t("modelDetail.increase") }}
+              />
+              {tiersAsc.map((tier) => (
+                <OptionPill key={tier.minQty} active={quantity === tier.minQty} onPress={() => changeQuantity(tier.minQty)}>
+                  <Text style={{ fontFamily: MONO }} className={`text-xs ${quantity === tier.minQty ? "text-brand-dark font-semibold" : "text-slate-600"}`}>
+                    {tier.minQty} <Text className="text-brand-green">−%{Math.round(tier.rate * 100)}</Text>
+                  </Text>
+                </OptionPill>
+              ))}
+            </View>
+            <Text className="text-xs text-slate-500 mt-2">
+              {nextTier
+                ? t("modelDetail.nextTier", { more: nextTier.minQty - quantity, percent: Math.round(nextTier.rate * 100) })
+                : t("modelDetail.maxTier")}
+            </Text>
+          </View>
+
+          <View className="mb-5">
+            <Eyebrow className="mb-2">{t("modelDetail.material")}</Eyebrow>
+            <View className="flex-row flex-wrap gap-2">
+              {MATERIALS.map((m) => (
+                <OptionPill key={m} active={material === m} onPress={() => setMaterial(m)}>{m}</OptionPill>
+              ))}
+            </View>
+          </View>
+
+          <View className="mb-5">
+            <Eyebrow className="mb-2">{t("modelDetail.color")} · {t(`modelDetail.colors.${COLORS[colorIdx].name}`)}</Eyebrow>
+            <View className="flex-row gap-2.5">
+              {COLORS.map((c, i) => (
+                <Pressable
+                  key={c.hex}
+                  onPress={() => setColorIdx(i)}
+                  className={`w-9 h-9 rounded-full items-center justify-center ${colorIdx === i ? "border-2 border-brand-orange" : ""}`}
+                >
+                  <View
+                    style={{ backgroundColor: c.hex }}
+                    className={`w-7 h-7 rounded-full items-center justify-center ${c.border ? "border border-slate-300" : ""}`}
+                  >
+                    {colorIdx === i && <Check size={13} color={c.name === "Beyaz" ? "#1E293B" : "white"} />}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View className="mb-5">
+            <Eyebrow className="mb-2">{t("modelDetail.size")}</Eyebrow>
+            <View className="flex-row flex-wrap gap-2">
+              {SCALES.map((s) => (
+                <OptionPill key={s} active={scale === s} onPress={() => setScale(s)}>
+                  {s === "Özel" ? t("modelDetail.custom") : s}
+                </OptionPill>
+              ))}
+            </View>
+          </View>
+
+          <View className="mb-6">
+            <Eyebrow className="mb-2">
+              {t("modelDetail.infill")} · {t(`modelDetail.infills.${INFILL_LABEL_KEY[infill]}`)}
+            </Eyebrow>
+            <View className="flex-row flex-wrap gap-2">
+              {INFILLS.map((inf) => (
+                <OptionPill key={inf} active={infill === inf} onPress={() => setInfill(inf)}>{inf.split(" ")[0]}</OptionPill>
+              ))}
+            </View>
+          </View>
+
+          {/* Toplam + açılır fiyat dökümü */}
+          <View className="bg-white border border-slate-200 rounded-2xl p-4 mb-3">
+            <View className="flex-row items-baseline justify-between">
+              <Text className="text-sm text-slate-500">
+                {t("modelDetail.total")}
+                {quantity > 1 ? <Text style={{ fontFamily: MONO }} className="text-slate-400">{`  ×${quantity}`}</Text> : null}
+              </Text>
+              <Text className="text-2xl font-semibold tracking-tight text-brand-dark">{formatTL(lineTotal, locale)}</Text>
+            </View>
+            <Pressable onPress={() => setShowBreakdown((v) => !v)} className="flex-row items-center gap-1 mt-2 self-start" hitSlop={8}>
+              <Text className="text-xs text-slate-400">{t("modelDetail.priceDetails")}</Text>
+              {showBreakdown ? <ChevronUp size={12} color="#94A3B8" /> : <ChevronDown size={12} color="#94A3B8" />}
+            </Pressable>
+            {showBreakdown && (
+              <View className="mt-3 gap-1.5">
+                <View className="flex-row justify-between">
+                  <Text className="text-sm text-slate-500">{t("modelDetail.designPrice")}</Text>
+                  <Text className="text-sm text-brand-dark">{model.is_free ? t("modelDetail.free") : formatTL(designPrice, locale)}</Text>
+                </View>
+                <View className="flex-row justify-between">
+                  <Text className="text-sm text-slate-500 flex-1 mr-2" numberOfLines={1}>
+                    {t("modelDetail.printCost")} ({material} · {scale} · {infill.split(" ")[0]})
+                  </Text>
+                  <Text className="text-sm text-brand-dark">
+                    {line.discountRate > 0 ? <Text className="text-slate-400 line-through">{formatTL(printCost, locale)}  </Text> : null}
+                    {formatTL(line.unitPrintK / 100, locale)}
+                  </Text>
+                </View>
+                <View className="flex-row justify-between">
+                  <Text className="text-sm text-slate-500">{t("modelDetail.platformFee")}</Text>
+                  <Text className="text-sm text-brand-dark">{formatTL(line.unitFeeK / 100, locale)}</Text>
+                </View>
+                <View className="flex-row justify-between border-t border-slate-100 pt-1.5">
+                  <Text className="text-sm text-brand-dark">{t("modelDetail.unitTotal")}</Text>
+                  <Text className="text-sm text-brand-dark">{formatTL(unitTotal, locale)}</Text>
+                </View>
+                {line.discountRate > 0 && (
+                  <Text className="text-xs text-brand-green">
+                    {t("modelDetail.volumeDiscount", { percent: Math.round(line.discountRate * 100) })}
+                  </Text>
+                )}
+              </View>
+            )}
+            <View className="flex-row justify-between mt-3 pt-3 border-t border-slate-100">
+              <Text className="text-xs text-slate-400">{t("modelDetail.shippingNote")}</Text>
+              <Text className="text-xs text-slate-400">+{formatTL(SHIPPING_COST_TL, locale)}</Text>
+            </View>
+          </View>
+
+          <Pressable
+            onPress={handleAddToCart}
+            className="h-12 rounded-xl bg-brand-orange flex-row items-center justify-center gap-2 mb-3"
+          >
+            <ShoppingCart size={17} color="white" />
+            <Text className="text-sm font-semibold text-white">
+              {`${t("modelDetail.addToCart")} · ${formatTL(lineTotal, locale)}`}
+            </Text>
+          </Pressable>
+
+          <View className="flex-row gap-2 mb-8">
+            {[
+              { Icon: ShieldCheck, label: t("modelDetail.safePayment") },
+              { Icon: Camera, label: t("modelDetail.photoQc") },
+              { Icon: Truck, label: t("modelDetail.datedDelivery") },
+            ].map(({ Icon, label }) => (
+              <View key={label} className="flex-1 items-center rounded-xl border border-slate-200 bg-white px-1.5 py-2.5">
+                <Icon size={15} color="#10B981" />
+                <Text className="text-[10px] text-slate-500 text-center mt-1" numberOfLines={2}>{label}</Text>
+              </View>
+            ))}
+          </View>
 
           {description ? (
             <View className="mb-6">
-              <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                {t("modelDetail.description")}
-              </Text>
+              <Eyebrow className="mb-2">{t("modelDetail.description")}</Eyebrow>
               <Text className="text-sm text-slate-600 leading-relaxed">{description}</Text>
             </View>
           ) : null}
@@ -167,150 +366,6 @@ function ModelDetailScreen({ id }: { id: string }) {
             title={t("printPhotos.galleryTitle")}
             description={t("printPhotos.galleryDesc")}
           />
-
-          {/* Yapılandırma */}
-          <View className="mb-3">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              {t("modelDetail.material")}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {MATERIALS.map((m) => (
-                <Pressable
-                  key={m}
-                  onPress={() => setMaterial(m)}
-                  className={`h-9 px-3.5 rounded-full items-center justify-center border ${
-                    material === m ? "bg-brand-orange border-brand-orange" : "bg-white border-slate-200"
-                  }`}
-                >
-                  <Text className={`text-xs font-medium ${material === m ? "text-white" : "text-slate-600"}`}>{m}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <View className="mb-3">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              {t("modelDetail.color")} — {t(`modelDetail.colors.${COLORS[colorIdx].name}`)}
-            </Text>
-            <View className="flex-row gap-2.5">
-              {COLORS.map((c, i) => (
-                <Pressable
-                  key={c.hex}
-                  onPress={() => setColorIdx(i)}
-                  style={{ backgroundColor: c.hex }}
-                  className={`w-8 h-8 rounded-full items-center justify-center ${
-                    colorIdx === i ? "border-2 border-brand-orange" : c.border ? "border border-slate-300" : ""
-                  }`}
-                >
-                  {colorIdx === i && <Check size={14} color={c.name === "Beyaz" ? "#1E293B" : "white"} />}
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <View className="mb-3">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              {t("modelDetail.size")}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {SCALES.map((s) => (
-                <Pressable
-                  key={s}
-                  onPress={() => setScale(s)}
-                  className={`h-9 px-3.5 rounded-full items-center justify-center border ${
-                    scale === s ? "bg-brand-orange border-brand-orange" : "bg-white border-slate-200"
-                  }`}
-                >
-                  <Text className={`text-xs font-medium ${scale === s ? "text-white" : "text-slate-600"}`}>
-                    {s === "Özel" ? t("modelDetail.custom") : s}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <View className="mb-5">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              {t("modelDetail.infill")}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {INFILLS.map((inf) => (
-                <Pressable
-                  key={inf}
-                  onPress={() => setInfill(inf)}
-                  className={`h-9 px-3.5 rounded-full items-center justify-center border ${
-                    infill === inf ? "bg-brand-orange border-brand-orange" : "bg-white border-slate-200"
-                  }`}
-                >
-                  <Text className={`text-xs font-medium ${infill === inf ? "text-white" : "text-slate-600"}`}>
-                    {inf.split(" ")[0]} ({t(`modelDetail.infills.${INFILL_LABEL_KEY[inf]}`)})
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          {/* Fiyat dökümü */}
-          {(() => {
-            const designPrice = model.is_free ? 0 : model.base_price;
-            const printCost = calcPrintCost(
-              material, resolveWeightGrams(model.weight_grams),
-              SCALE_FACTOR[scale] ?? 1, INFILL_FACTOR[infill] ?? 1
-            );
-            const { platformFee, total } = calcTotalPrice(designPrice, printCost);
-
-            function handleAddToCart() {
-              if (!model) return;
-              addItem(buildCartItem({
-                modelId: model.id,
-                modelTitle: model.title,
-                thumbnailUrl: model.thumbnail_url ?? undefined,
-                material,
-                colorName: COLORS[colorIdx].name,
-                colorHex: COLORS[colorIdx].hex,
-                scale,
-                infill,
-                weightGrams: resolveWeightGrams(model.weight_grams),
-                isFree: model.is_free,
-                basePrice: model.base_price,
-              }));
-              router.navigate("/(tabs)/cart");
-            }
-
-            return (
-              <View className="mb-8">
-                <View className="bg-white border border-slate-200 rounded-2xl p-4 mb-3">
-                  <View className="flex-row justify-between mb-1.5">
-                    <Text className="text-sm text-slate-500">{t("modelDetail.designPrice")}</Text>
-                    <Text className="text-sm text-brand-dark">
-                      {model.is_free ? t("modelDetail.free") : `₺${designPrice}`}
-                    </Text>
-                  </View>
-                  <View className="flex-row justify-between mb-1.5">
-                    <Text className="text-sm text-slate-500">{t("modelDetail.printCost")}</Text>
-                    <Text className="text-sm text-brand-dark">₺{printCost.toFixed(0)}</Text>
-                  </View>
-                  <View className="flex-row justify-between mb-2">
-                    <Text className="text-sm text-slate-500">{t("modelDetail.platformFee")}</Text>
-                    <Text className="text-sm text-brand-dark">₺{platformFee.toFixed(0)}</Text>
-                  </View>
-                  <View className="flex-row justify-between border-t border-slate-100 pt-2">
-                    <Text className="text-sm font-semibold text-brand-dark">{t("modelDetail.total")}</Text>
-                    <Text className="text-sm font-semibold text-brand-orange">₺{total.toFixed(0)}</Text>
-                  </View>
-                </View>
-
-                <Pressable
-                  onPress={handleAddToCart}
-                  className="h-12 rounded-xl bg-brand-orange items-center justify-center"
-                >
-                  <Text className="text-sm font-medium text-white">
-                    {`${t("modelDetail.addToCart")} — ₺${total.toFixed(0)}`}
-                  </Text>
-                </Pressable>
-              </View>
-            );
-          })()}
 
           {/* Değerlendirmeler */}
           <View className="border-t border-slate-200 pt-6">

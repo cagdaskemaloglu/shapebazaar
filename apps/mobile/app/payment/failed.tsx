@@ -1,10 +1,11 @@
 import { View, Text, Pressable } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { XCircle } from "lucide-react-native";
 
 export default function PaymentFailedScreen() {
   const { t } = useTranslation();
+  const params = useLocalSearchParams<{ deliveryDays?: string; total?: string }>();
 
   return (
     <View className="flex-1 bg-brand-light items-center justify-center px-8">
@@ -16,7 +17,7 @@ export default function PaymentFailedScreen() {
 
       {/* Sepet başarısız ödemede silinmez — tekrar denemek yeni bir ödeme oturumu açar */}
       <Pressable
-        onPress={() => router.replace("/checkout")}
+        onPress={() => router.replace({ pathname: "/checkout", params: { deliveryDays: params.deliveryDays ?? "", total: params.total ?? "" } })}
         className="h-12 w-full rounded-xl bg-brand-orange items-center justify-center mb-2"
       >
         <Text className="text-sm font-medium text-white">{t("payment.tryAgain")}</Text>

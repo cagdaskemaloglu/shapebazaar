@@ -122,7 +122,21 @@
     "platformFee": "Platform fee (10%)",
     "total": "Total",
     "addToCart": "Add to Cart",
-    "addedToCart": "Added to cart!"
+    "addedToCart": "Added to cart!",
+    "quantity": "Quantity",
+    "nextTier": "Add {{more}} more to get {{percent}}% off the print cost.",
+    "maxTier": "The highest volume discount is applied.",
+    "perUnitNote": "per unit · shipping excluded",
+    "discountBadge": "{{percent}}% volume discount",
+    "priceDetails": "Price breakdown",
+    "shippingNote": "Shipping added at cart",
+    "unitTotal": "Per piece",
+    "volumeDiscount": "{{percent}}% volume discount applied to printing",
+    "safePayment": "Secure Payment",
+    "photoQc": "Photo quality check",
+    "datedDelivery": "Dated delivery option",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
   },
   "cart": {
     "emptyTitle": "Your cart is empty",
@@ -140,7 +154,26 @@
     "cancel": "Cancel",
     "loginRequiredTitle": "Sign in required",
     "loginRequiredDesc": "Please sign in to complete your order.",
-    "requiredFields": "Full name, city and address are required."
+    "requiredFields": "Full name, city and address are required.",
+    "delivery": {
+      "title": "Delivery time",
+      "standard": "Standard",
+      "standardHint": "First available printer, single parcel",
+      "days": "{{days}} days",
+      "rush": "+{{percent}}% rush",
+      "scheduledHint": "Your order is split across printers so it arrives on time.",
+      "quoting": "Checking capacity…",
+      "parcels": "{{count}} parcels (from different printers)",
+      "rushLine": "Rush surcharge ({{percent}}%) included in prices",
+      "due": "Estimated delivery: {{date}}",
+      "notFeasible": "This cart can't be delivered in {{days}} days. Earliest delivery: {{earliest}} days.",
+      "noPrinter": "No printer capacity is available for this cart right now. You can continue with a standard order.",
+      "geometryMissing": "Dimensions of a model in your cart aren't computed yet; a dated order isn't possible.",
+      "failed": "Could not calculate delivery. Please try again.",
+      "useEarliest": "Choose {{days}} days"
+    },
+    "itemsCount": "{{count}} items",
+    "parcelsShipping": "Shipping · {{count}} parcels"
   },
   "rating": {
     "title": "Reviews",
@@ -176,7 +209,8 @@
     "sessionExpired": "Your session has expired. Please sign in again.",
     "serverAuthError": "The server could not verify your session. Try signing out and signing in again.",
     "errorCode": "Error code: {{code}}",
-    "priceChanged": "Prices in your cart have changed. Please go back to the cart and re-add the items."
+    "priceChanged": "Prices in your cart have changed. Please go back to the cart and re-add the items.",
+    "deliveryChanged": "The selected delivery time can no longer be met. Go back to the cart and choose the delivery time again."
   },
   "search": {
     "results": "{{n}} models found",
