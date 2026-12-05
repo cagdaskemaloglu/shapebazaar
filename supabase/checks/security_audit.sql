@@ -46,7 +46,24 @@ UNION ALL SELECT 'profiles.wallet_balance: anon/authenticated OKUYAMAZ (012)',
 UNION ALL SELECT 'my_profile_private(): authenticated çağırabilir, anon çağıramaz (012)',
        CASE WHEN to_regprocedure('my_profile_private()') IS NULL THEN NULL
             ELSE has_function_privilege('authenticated', 'my_profile_private()', 'EXECUTE')
-             AND NOT has_function_privilege('anon', 'my_profile_private()', 'EXECUTE') END;
+             AND NOT has_function_privilege('anon', 'my_profile_private()', 'EXECUTE') END
+UNION ALL SELECT 'order_items.quantity var (013)',
+       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'order_items' AND column_name = 'quantity')
+UNION ALL SELECT 'models geometri kolonları + koruma (014)',
+       (SELECT count(*) FROM information_schema.columns WHERE table_name = 'models'
+         AND column_name IN ('bbox_x_mm','bbox_y_mm','bbox_z_mm','volume_cm3','est_weight_grams','geometry_status','geometry_error','geometry_computed_at')) = 8
+UNION ALL SELECT 'printer_machines: tablo + koruma tetikleyicisi (014)',
+       to_regclass('public.printer_machines') IS NOT NULL
+       AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_printer_machine_columns' AND NOT tgisinternal)
+UNION ALL SELECT 'print_jobs: UNIQUE(order_id,batch_no), order_id tek başına UNIQUE değil (015)',
+       EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'print_jobs_order_batch_key')
+       AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = 'print_jobs'::regclass AND i.indisunique AND NOT i.indisprimary
+                       AND i.indkey::int2[] = ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = 'print_jobs'::regclass AND attname = 'order_id')]::int2[])
+UNION ALL SELECT 'print_jobs: yazıcı durum geçişi koruması (015)',
+       EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_print_job_transitions' AND NOT tgisinternal)
+UNION ALL SELECT 'orders: teslim tarihli sipariş kolonları (015)',
+       (SELECT count(*) FROM information_schema.columns WHERE table_name = 'orders'
+         AND column_name IN ('order_type','delivery_days','due_at','rush_rate','parcels','plan')) = 6;
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check
