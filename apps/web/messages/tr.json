@@ -234,6 +234,13 @@
     "printPriceHint": "Varsayılan ayarlarla (PLA · %100 · %25 dolgu) baskı ücreti, kargo hariç"
   },
   "modelDetail": {
+    "perUnitNote": "adet başı · kargo hariç",
+    "discountBadge": "%{percent} adet indirimi",
+    "nextTier": "{more} adet daha eklersen baskı ücretinde %{percent} indirim.",
+    "maxTier": "En yüksek adet indirimi uygulanıyor.",
+    "priceDetails": "Fiyat dökümü",
+    "photoQc": "Fotoğraflı kalite kontrolü",
+    "datedDelivery": "Tarihli teslim seçeneği",
     "deliveryCheck": {
       "title": "Teslim süresi kontrolü",
       "days": "Teslim süresi",
@@ -886,7 +893,8 @@
     },
     "footer": {
       "safe": "Güvenli Ödeme",
-      "single": "Tek Kargo"
+      "single": "Tek Kargo",
+      "photoQc": "Fotoğraflı kalite kontrolü"
     }
   },
   "contact": {

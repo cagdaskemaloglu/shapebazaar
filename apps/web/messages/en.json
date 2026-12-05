@@ -187,6 +187,13 @@
     "printPriceHint": "Print cost with default settings (PLA · 100% · 25% infill), shipping excluded"
   },
   "modelDetail": {
+    "perUnitNote": "per unit · shipping excluded",
+    "discountBadge": "{percent}% volume discount",
+    "nextTier": "Add {more} more to get {percent}% off the print cost.",
+    "maxTier": "The highest volume discount is applied.",
+    "priceDetails": "Price breakdown",
+    "photoQc": "Photo quality check",
+    "datedDelivery": "Dated delivery option",
     "deliveryCheck": {
       "title": "Delivery time check",
       "days": "Delivery time",
@@ -825,7 +832,8 @@
     },
     "footer": {
       "safe": "Secure Payment",
-      "single": "Single Shipping"
+      "single": "Single Shipping",
+      "photoQc": "Photo quality check"
     }
   },
   "designerDashboard": {

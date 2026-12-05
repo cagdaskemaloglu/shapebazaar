@@ -32,6 +32,17 @@ function detectFormat(name: string): "stl" | "obj" | "3mf" | null {
   return null;
 }
 
+/** Kamerayı nesneyi gösterecek şekilde konumlar (nesne orijinde ortalanmış varsayılır) */
+function fitCameraTo(object: THREE.Object3D, camera: THREE.PerspectiveCamera, controls: OrbitControls) {
+  const box  = new THREE.Box3().setFromObject(object);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const dist = Math.max(size.x, size.y, size.z) * 1.6;
+  camera.position.set(dist, dist * 0.6, dist);
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+
 export function ModelViewer({
   url,
   file,
@@ -137,6 +148,12 @@ export function ModelViewer({
     };
     animate();
 
+    // Sahne yeniden kurulduysa (tema değişimi) önceden yüklenmiş modeli yeni sahneye taşı
+    if (meshRef.current) {
+      scene.add(meshRef.current);
+      fitCameraTo(meshRef.current, camera, controls);
+    }
+
     return () => {
       cancelAnimationFrame(animRef.current);
       ro.disconnect();
@@ -239,17 +256,11 @@ export function ModelViewer({
       rotatedBox.getCenter(rotatedCenter);
       object.position.sub(rotatedCenter);
 
-      scene.add(object);
+      // Yükleme sürerken sahne yeniden kurulmuş olabilir (tema algılanınca init efekti tekrar çalışır):
+      // modeli GÜNCEL sahneye ekle, yoksa eski (atılmış) sahnede kalır ve görüntüleyici boş görünür.
+      (sceneRef.current ?? scene).add(object);
       meshRef.current = object;
-
-      /* Fit camera */
-      const newBox  = new THREE.Box3().setFromObject(object);
-      const newSize = new THREE.Vector3();
-      newBox.getSize(newSize);
-      const dist = Math.max(newSize.x, newSize.y, newSize.z) * 1.6;
-      camera.position.set(dist, dist * 0.6, dist);
-      controls.target.set(0, 0, 0);
-      controls.update();
+      fitCameraTo(object, cameraRef.current ?? camera, controlsRef.current ?? controls);
 
       setStatus("success");
 

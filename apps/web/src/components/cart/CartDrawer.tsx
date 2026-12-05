@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { X, Trash2, ShoppingCart, ChevronRight, Shield, Truck, Minus, Plus } from "lucide-react";
+import { X, Trash2, ShoppingCart, ChevronRight, Shield, Camera, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCartStore } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
@@ -137,13 +137,13 @@ export function CartDrawer() {
     <>
       <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" onClick={close} />
 
-      <div className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-[var(--bg-primary)] border-l border-[var(--border)] flex flex-col shadow-2xl">
+      <div className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-[440px] bg-[var(--bg-primary)] border-l border-[var(--border)] flex flex-col shadow-2xl">
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
           <div className="flex items-center gap-2">
             <ShoppingCart size={18} className="text-[#FF6B35]" />
-            <span className="font-semibold text-[var(--text-primary)]">{t("header.title")}</span>
+            <span className="font-semibold tracking-tight text-[var(--text-primary)]">{t("header.title")}</span>
             {items.length > 0 && (
               <span className="text-xs text-[var(--text-tertiary)] bg-[var(--bg-secondary)] px-2 py-0.5 rounded-full">
                 {t("header.items", { count: items.length })}
@@ -203,8 +203,8 @@ export function CartDrawer() {
           {step === "cart" && items.length > 0 && (
             <div className="flex flex-col divide-y divide-[var(--border)]">
               {items.map((item) => (
-                <div key={item.cartItemId} className="flex gap-3 px-5 py-4">
-                  <div className="w-14 h-14 rounded-xl overflow-hidden bg-[var(--bg-secondary)] shrink-0 flex items-center justify-center">
+                <div key={item.cartItemId} className="flex gap-3.5 px-5 py-5">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg-secondary)] border border-[var(--border)] shrink-0 flex items-center justify-center">
                     {item.thumbnailUrl ? (
                       <img src={item.thumbnailUrl} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -213,21 +213,18 @@ export function CartDrawer() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.modelTitle}</div>
-                    <div className="text-xs text-[var(--text-tertiary)] mt-0.5">
-                      {item.material} · {item.scale} · {item.infill.split(" ")[0]}
+                    <div className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mt-1">
+                      <span className="w-2.5 h-2.5 rounded-full border border-[var(--border-strong)]" style={{ background: item.colorHex }} />
+                      {item.colorName} · {item.material} · {item.scale} · {item.infill.split(" ")[0]}
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <div className="w-3 h-3 rounded-full border border-[var(--border)]" style={{ background: item.colorHex }} />
-                      <span className="text-xs text-[var(--text-tertiary)]">{item.colorName}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 mt-2">
-                      <div className="flex items-center rounded-lg border border-[var(--border)] overflow-hidden">
+                    <div className="flex items-center justify-between gap-2 mt-3">
+                      <div className="flex items-center rounded-xl border border-[var(--border-strong)] overflow-hidden">
                         <button
                           type="button"
                           aria-label={t("quantity.decrease")}
                           disabled={cartItemQuantity(item) <= 1}
                           onClick={() => setQuantity(item.cartItemId, cartItemQuantity(item) - 1)}
-                          className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30"
+                          className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30"
                         ><Minus size={12} /></button>
                         <input
                           type="number"
@@ -237,20 +234,20 @@ export function CartDrawer() {
                           aria-label={t("quantity.label")}
                           value={cartItemQuantity(item)}
                           onChange={(e) => setQuantity(item.cartItemId, Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
-                          className="w-12 h-7 text-center text-sm bg-transparent text-[var(--text-primary)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-12 h-8 text-center text-sm font-mono font-medium bg-transparent text-[var(--text-primary)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                         />
                         <button
                           type="button"
                           aria-label={t("quantity.increase")}
                           disabled={cartItemQuantity(item) >= MAX_QUANTITY}
                           onClick={() => setQuantity(item.cartItemId, cartItemQuantity(item) + 1)}
-                          className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30"
+                          className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] disabled:opacity-30"
                         ><Plus size={12} /></button>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-semibold text-[#FF6B35]">{formatPrice(item.itemTotal, locale)}</div>
+                        <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatPrice(item.itemTotal, locale)}</div>
                         {cartItemQuantity(item) > 1 && (
-                          <div className="text-[11px] text-[var(--text-tertiary)]">
+                          <div className="text-[11px] text-[var(--text-tertiary)] tabular-nums">
                             {t("quantity.unitPrice", { price: formatPrice(item.unitTotal ?? item.itemTotal, locale) })}
                           </div>
                         )}
@@ -276,7 +273,7 @@ export function CartDrawer() {
           {/* STEP: ADDRESS */}
           {step === "address" && (
             <div className="flex flex-col gap-3 px-5 py-5">
-              <h3 className="font-medium text-[var(--text-primary)]">{t("address.title")}</h3>
+              <h3 className="font-semibold tracking-tight text-[var(--text-primary)]">{t("address.title")}</h3>
               {[
                 { label: t("address.fullName"),  key: "name",     placeholder: t("address.fullNamePlaceholder"), type: "text" },
                 { label: t("address.phone"),     key: "phone",    placeholder: t("address.phonePlaceholder"),    type: "tel"  },
@@ -291,7 +288,7 @@ export function CartDrawer() {
                     placeholder={f.placeholder}
                     value={(address as any)[f.key]}
                     onChange={(e) => setAddress({ ...address, [f.key]: e.target.value })}
-                    className="w-full h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]"
+                    className="w-full h-11 px-3.5 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]"
                   />
                 </div>
               ))}
@@ -307,8 +304,8 @@ export function CartDrawer() {
           {step === "payment" && (
             <div className="flex flex-col gap-4 px-5 py-5">
               <div className="flex flex-col gap-2">
-                <h3 className="font-medium text-[var(--text-primary)]">{t("delivery.title")}</h3>
-                <div className="grid grid-cols-4 gap-1.5">
+                <h3 className="font-semibold tracking-tight text-[var(--text-primary)]">{t("delivery.title")}</h3>
+                <div className="grid grid-cols-4 gap-2">
                   {DELIVERY_OPTIONS.map((d) => {
                     const active = deliveryDays === d;
                     const rush = d === null ? 0 : rushSurchargeRate(d);
@@ -317,9 +314,9 @@ export function CartDrawer() {
                         key={d ?? "std"}
                         type="button"
                         onClick={() => selectDelivery(d)}
-                        className={`rounded-lg border px-1.5 py-2 text-xs transition-colors ${d === null ? "col-span-2" : ""} ${
-                          active ? "border-[#FF6B35] bg-[rgba(255,107,53,0.08)] text-[var(--text-primary)] font-medium"
-                                 : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"}`}
+                        className={`rounded-xl border px-2 py-2.5 text-xs transition-colors ${d === null ? "col-span-2" : ""} ${
+                          active ? "border-[#FF6B35] bg-[rgba(255,107,53,0.08)] text-[var(--text-primary)] font-medium ring-1 ring-[#FF6B35]"
+                                 : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"}`}
                       >
                         <div>{d === null ? t("delivery.standard") : t("delivery.days", { days: d })}</div>
                         {rush > 0 && <div className="text-[10px] text-[#FF6B35]">{t("delivery.rush", { percent: Math.round(rush * 100) })}</div>}
@@ -364,8 +361,8 @@ export function CartDrawer() {
                 )}
               </div>
 
-              <h3 className="font-medium text-[var(--text-primary)]">{t("payment.title")}</h3>
-              <div className="bg-[var(--bg-secondary)] rounded-xl p-4 flex flex-col gap-2 text-sm">
+              <h3 className="font-semibold tracking-tight text-[var(--text-primary)]">{t("payment.title")}</h3>
+              <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-2 text-sm tabular-nums">
                 {items.map((item, idx) => (
                   <div key={item.cartItemId} className="flex justify-between text-[var(--text-secondary)]">
                     <span className="truncate max-w-[200px]">{item.modelTitle} ({item.material}){cartItemQuantity(item) > 1 ? ` ×${cartItemQuantity(item)}` : ""}</span>
@@ -377,9 +374,9 @@ export function CartDrawer() {
                     <span>{scheduledQuote && scheduledQuote.parcels > 1 ? `${t("payment.shipping")} · ${t("delivery.parcels", { count: scheduledQuote.parcels })}` : t("payment.shipping")}</span>
                     <span>{formatPrice(shippingTotal, locale)}</span>
                   </div>
-                  <div className="flex justify-between font-semibold text-[var(--text-primary)] pt-1 border-t border-[var(--border)]">
+                  <div className="flex justify-between items-baseline font-semibold text-[var(--text-primary)] pt-2 border-t border-[var(--border)]">
                     <span>{t("payment.total")}</span>
-                    <span className="text-[#FF6B35]">{formatPrice(payTotal, locale)}</span>
+                    <span className="text-xl tracking-tight">{formatPrice(payTotal, locale)}</span>
                   </div>
                 </div>
               </div>
@@ -402,8 +399,8 @@ export function CartDrawer() {
         {items.length > 0 && (
           <div className="border-t border-[var(--border)] px-5 py-4 flex flex-col gap-3">
 
-            {/* Fiyat özeti */}
-            <div className="flex flex-col gap-1.5 text-sm">
+            {/* Fiyat özeti (ödeme adımında içerikte ayrıntılısı var → tekrar etme) */}
+            {step !== "payment" && <div className="flex flex-col gap-1.5 text-sm tabular-nums">
               {items.map((item, idx) => (
                 <div key={item.cartItemId} className="flex justify-between text-[var(--text-secondary)]">
                   <span className="truncate max-w-[220px]">{item.modelTitle}{cartItemQuantity(item) > 1 ? ` ×${cartItemQuantity(item)}` : ""}</span>
@@ -414,16 +411,16 @@ export function CartDrawer() {
                 <span>{t("payment.shipping")}</span>
                 <span>{formatPrice(scheduledQuote ? scheduledQuote.shipping : SHIPPING_COST_TL, locale)}</span>
               </div>
-              <div className="flex justify-between font-semibold text-[var(--text-primary)] pt-1 border-t border-[var(--border)]">
+              <div className="flex justify-between items-baseline font-semibold text-[var(--text-primary)] pt-2 border-t border-[var(--border)]">
                 <span>{t("payment.total")}</span>
-                <span className="text-[#FF6B35]">{formatPrice(payTotal, locale)}</span>
+                <span className="text-lg tracking-tight">{formatPrice(payTotal, locale)}</span>
               </div>
-            </div>
+            </div>}
 
             <div className="flex gap-3">
               {[
                 { icon: Shield, text: t("footer.safe") },
-                { icon: Truck,  text: t("footer.single") },
+                { icon: Camera, text: t("footer.photoQc") },
               ].map((b) => (
                 <div key={b.text} className="flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
                   <b.icon size={11} className="text-[#10B981]" /> {b.text}
@@ -435,7 +432,7 @@ export function CartDrawer() {
               {step !== "cart" && (
                 <button
                   onClick={() => { setPayError(""); setStep(step === "payment" ? "address" : "cart"); }}
-                  className="flex-1 h-10 rounded-xl border border-[var(--border)] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                  className="flex-1 h-11 rounded-xl border border-[var(--border-strong)] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] transition-colors"
                 >
                   {t("buttons.back")}
                 </button>
@@ -443,7 +440,7 @@ export function CartDrawer() {
               {step === "cart" && (
                 <button
                   onClick={() => setStep("address")}
-                  className="flex-1 h-10 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
+                  className="flex-1 h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
                 >
                   {t("buttons.order")}
                 </button>
@@ -459,7 +456,7 @@ export function CartDrawer() {
                     setStep("payment");
                     if (deliveryDays !== null) selectDelivery(deliveryDays);
                   }}
-                  className="flex-1 h-10 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
+                  className="flex-1 h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
                 >
                   {t("buttons.toPayment")}
                 </button>
@@ -468,7 +465,7 @@ export function CartDrawer() {
                 <button
                   onClick={handlePayment}
                   disabled={paying || !canPay}
-                  className="flex-1 h-10 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
                 >
                   {paying ? (
                     <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> {t("buttons.paying")}</>
