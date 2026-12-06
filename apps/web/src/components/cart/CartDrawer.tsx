@@ -1,16 +1,14 @@
 "use client";
-import { useState } from "react";
-import { X, Trash2, ShoppingCart, ChevronRight, Shield, Camera, Minus, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Trash2, ShoppingCart, Shield, Camera, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCartStore } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 import { formatPrice } from "@/lib/utils";
 import { usePathname } from "next/navigation";
-import { SHIPPING_COST_TL, MAX_QUANTITY, cartItemQuantity, rushSurchargeRate } from "@shapebazaar/shared";
+import { MAX_QUANTITY, cartItemQuantity, rushSurchargeRate } from "@shapebazaar/shared";
 
-type DrawerStep = "cart" | "address" | "payment";
-
-/** Ödeme adımındaki teslim süresi seçenekleri (null = standart sipariş) */
+/** Teslim süresi seçenekleri (null = standart sipariş) */
 const DELIVERY_OPTIONS: (number | null)[] = [null, 3, 5, 7, 10, 14, 21];
 
 interface QuoteOk {
@@ -36,13 +34,10 @@ export function CartDrawer() {
   const pathname = usePathname();
   const locale   = pathname.split("/")[1] || "tr";
 
-  const [step,     setStep]     = useState<DrawerStep>("cart");
   const [paying,   setPaying]   = useState(false);
   const [payError, setPayError] = useState("");
   const [deliveryDays, setDeliveryDays] = useState<number | null>(null);
   const [quote, setQuote] = useState<QuoteState>({ state: "idle" });
-
-  if (!isOpen) return null;
 
   const cartPayload = () => items.map((i) => ({
     modelId:     i.modelId,
@@ -133,6 +128,20 @@ export function CartDrawer() {
     }
   }
 
+  // Tek sayfa: tarihli siparişte sepet (adet) ya da şehir değişince teklif yeniden alınır (şehir yazarken beklenir)
+  const quoteKey = JSON.stringify([items.map((i) => [i.modelId, i.material, i.scale, i.infill, cartItemQuantity(i)]), address.city]);
+  useEffect(() => {
+    if (!isOpen || deliveryDays === null || items.length === 0) return;
+    const timer = setTimeout(() => selectDelivery(deliveryDays), 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteKey, isOpen]);
+
+  if (!isOpen) return null;
+
+  const fieldCls = "w-full h-11 px-3.5 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]";
+  const sectionTitle = "font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]";
+
   return (
     <>
       <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" onClick={close} />
@@ -151,7 +160,7 @@ export function CartDrawer() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {items.length > 0 && step === "cart" && (
+            {items.length > 0 && (
               <button onClick={clearCart} className="text-xs text-[var(--text-tertiary)] hover:text-red-400 transition-colors">
                 {t("header.clear")}
               </button>
@@ -161,28 +170,6 @@ export function CartDrawer() {
             </button>
           </div>
         </div>
-
-        {/* Step indicator */}
-        {items.length > 0 && (
-          <div className="flex items-center gap-2 px-5 py-3 border-b border-[var(--border)] text-xs">
-            {(["cart", "address", "payment"] as const).map((s, i) => {
-              const currentIdx = ["cart","address","payment"].indexOf(step);
-              return (
-                <div key={s} className="flex items-center gap-2">
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-semibold transition-all ${
-                    step === s ? "bg-[#FF6B35] text-white"
-                      : i < currentIdx ? "bg-[rgba(16,185,129,0.15)] text-[#10B981]"
-                      : "bg-[var(--bg-tertiary)] text-[var(--text-tertiary)]"
-                  }`}>{i + 1}</div>
-                  <span className={step === s ? "text-[var(--text-primary)] font-medium" : "text-[var(--text-tertiary)]"}>
-                    {[t("steps.cart"), t("steps.address"), t("steps.payment")][i]}
-                  </span>
-                  {i < 2 && <ChevronRight size={11} className="text-[var(--text-tertiary)]" />}
-                </div>
-              );
-            })}
-          </div>
-        )}
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto">
@@ -199,10 +186,10 @@ export function CartDrawer() {
             </div>
           )}
 
-          {/* STEP: CART */}
-          {step === "cart" && items.length > 0 && (
+          {/* Ürünler */}
+          {items.length > 0 && (
             <div className="flex flex-col divide-y divide-[var(--border)]">
-              {items.map((item) => (
+              {items.map((item, idx) => (
                 <div key={item.cartItemId} className="flex gap-3.5 px-5 py-5">
                   <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg-secondary)] border border-[var(--border)] shrink-0 flex items-center justify-center">
                     {item.thumbnailUrl ? (
@@ -245,10 +232,10 @@ export function CartDrawer() {
                         ><Plus size={12} /></button>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatPrice(item.itemTotal, locale)}</div>
+                        <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatPrice(lineTotal(idx, item.itemTotal), locale)}</div>
                         {cartItemQuantity(item) > 1 && (
                           <div className="text-[11px] text-[var(--text-tertiary)] tabular-nums">
-                            {t("quantity.unitPrice", { price: formatPrice(item.unitTotal ?? item.itemTotal, locale) })}
+                            {t("quantity.unitPrice", { price: formatPrice(scheduledQuote?.items[idx]?.unitTotal ?? item.unitTotal ?? item.itemTotal, locale) })}
                           </div>
                         )}
                       </div>
@@ -270,41 +257,11 @@ export function CartDrawer() {
             </div>
           )}
 
-          {/* STEP: ADDRESS */}
-          {step === "address" && (
-            <div className="flex flex-col gap-3 px-5 py-5">
-              <h3 className="font-semibold tracking-tight text-[var(--text-primary)]">{t("address.title")}</h3>
-              {[
-                { label: t("address.fullName"),  key: "name",     placeholder: t("address.fullNamePlaceholder"), type: "text" },
-                { label: t("address.phone"),     key: "phone",    placeholder: t("address.phonePlaceholder"),    type: "tel"  },
-                { label: t("address.city"),      key: "city",     placeholder: t("address.cityPlaceholder"),     type: "text" },
-                { label: t("address.district"),  key: "district", placeholder: t("address.districtPlaceholder"), type: "text" },
-                { label: t("address.line"),      key: "line1",    placeholder: t("address.linePlaceholder"),     type: "text" },
-              ].map((f) => (
-                <div key={f.key}>
-                  <label className="text-xs text-[var(--text-tertiary)] block mb-1">{f.label}</label>
-                  <input
-                    type={f.type}
-                    placeholder={f.placeholder}
-                    value={(address as any)[f.key]}
-                    onChange={(e) => setAddress({ ...address, [f.key]: e.target.value })}
-                    className="w-full h-11 px-3.5 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]"
-                  />
-                </div>
-              ))}
-              {payError && (
-                <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3">
-                  {payError}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* STEP: PAYMENT */}
-          {step === "payment" && (
-            <div className="flex flex-col gap-4 px-5 py-5">
+          {items.length > 0 && (
+            <div className="flex flex-col gap-6 px-5 py-5 border-t border-[var(--border)]">
+              {/* Teslim süresi */}
               <div className="flex flex-col gap-2">
-                <h3 className="font-semibold tracking-tight text-[var(--text-primary)]">{t("delivery.title")}</h3>
+                <h3 className={sectionTitle}>{t("delivery.title")}</h3>
                 <div className="grid grid-cols-4 gap-2">
                   {DELIVERY_OPTIONS.map((d) => {
                     const active = deliveryDays === d;
@@ -361,29 +318,40 @@ export function CartDrawer() {
                 )}
               </div>
 
-              <h3 className="font-semibold tracking-tight text-[var(--text-primary)]">{t("payment.title")}</h3>
-              <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-2 text-sm tabular-nums">
-                {items.map((item, idx) => (
-                  <div key={item.cartItemId} className="flex justify-between text-[var(--text-secondary)]">
-                    <span className="truncate max-w-[200px]">{item.modelTitle} ({item.material}){cartItemQuantity(item) > 1 ? ` ×${cartItemQuantity(item)}` : ""}</span>
-                    <span className="shrink-0 ml-2">{formatPrice(lineTotal(idx, item.itemTotal), locale)}</span>
-                  </div>
-                ))}
-                <div className="border-t border-[var(--border)] pt-2 mt-1 flex flex-col gap-1.5">
-                  <div className="flex justify-between text-[var(--text-secondary)]">
-                    <span>{scheduledQuote && scheduledQuote.parcels > 1 ? `${t("payment.shipping")} · ${t("delivery.parcels", { count: scheduledQuote.parcels })}` : t("payment.shipping")}</span>
-                    <span>{formatPrice(shippingTotal, locale)}</span>
-                  </div>
-                  <div className="flex justify-between items-baseline font-semibold text-[var(--text-primary)] pt-2 border-t border-[var(--border)]">
-                    <span>{t("payment.total")}</span>
-                    <span className="text-xl tracking-tight">{formatPrice(payTotal, locale)}</span>
-                  </div>
+              {/* Teslimat adresi: tek sayfada, kısa alanlar yan yana */}
+              <div className="flex flex-col gap-2.5">
+                <h3 className={sectionTitle}>{t("address.title")}</h3>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {([
+                    { key: "name",     label: t("address.fullName"), placeholder: t("address.fullNamePlaceholder"), type: "text", auto: "name" },
+                    { key: "phone",    label: t("address.phone"),    placeholder: t("address.phonePlaceholder"),    type: "tel",  auto: "tel" },
+                    { key: "city",     label: t("address.city"),     placeholder: t("address.cityPlaceholder"),     type: "text", auto: "address-level1" },
+                    { key: "district", label: t("address.district"), placeholder: t("address.districtPlaceholder"), type: "text", auto: "address-level2" },
+                  ] as const).map((f) => (
+                    <label key={f.key} className="flex flex-col gap-1 text-xs text-[var(--text-tertiary)]">
+                      {f.label}
+                      <input
+                        type={f.type}
+                        autoComplete={f.auto}
+                        placeholder={f.placeholder}
+                        value={address[f.key] ?? ""}
+                        onChange={(e) => setAddress({ ...address, [f.key]: e.target.value })}
+                        className={fieldCls}
+                      />
+                    </label>
+                  ))}
                 </div>
-              </div>
-
-              <div className="bg-[var(--bg-secondary)] rounded-xl p-3 flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
-                <Shield size={14} className="text-[#10B981] shrink-0" />
-                {t("payment.security")}
+                <label className="flex flex-col gap-1 text-xs text-[var(--text-tertiary)]">
+                  {t("address.line")}
+                  <input
+                    type="text"
+                    autoComplete="street-address"
+                    placeholder={t("address.linePlaceholder")}
+                    value={address.line1 ?? ""}
+                    onChange={(e) => setAddress({ ...address, line1: e.target.value })}
+                    className={fieldCls}
+                  />
+                </label>
               </div>
 
               {payError && (
@@ -399,25 +367,29 @@ export function CartDrawer() {
         {items.length > 0 && (
           <div className="border-t border-[var(--border)] px-5 py-4 flex flex-col gap-3">
 
-            {/* Fiyat özeti (ödeme adımında içerikte ayrıntılısı var → tekrar etme) */}
-            {step !== "payment" && <div className="flex flex-col gap-1.5 text-sm tabular-nums">
-              {items.map((item, idx) => (
-                <div key={item.cartItemId} className="flex justify-between text-[var(--text-secondary)]">
-                  <span className="truncate max-w-[220px]">{item.modelTitle}{cartItemQuantity(item) > 1 ? ` ×${cartItemQuantity(item)}` : ""}</span>
-                  <span className="shrink-0 ml-2">{formatPrice(lineTotal(idx, item.itemTotal), locale)}</span>
-                </div>
-              ))}
-              <div className="flex justify-between text-[var(--text-secondary)] pt-1 border-t border-[var(--border)]">
-                <span>{t("payment.shipping")}</span>
-                <span>{formatPrice(scheduledQuote ? scheduledQuote.shipping : SHIPPING_COST_TL, locale)}</span>
+            {/* Özet + tek ödeme düğmesi */}
+            <div className="flex flex-col gap-1.5 text-sm tabular-nums">
+              <div className="flex justify-between text-[var(--text-secondary)]">
+                <span>{scheduledQuote && scheduledQuote.parcels > 1 ? `${t("payment.shipping")} · ${t("delivery.parcels", { count: scheduledQuote.parcels })}` : t("payment.shipping")}</span>
+                <span>{formatPrice(shippingTotal, locale)}</span>
               </div>
-              <div className="flex justify-between items-baseline font-semibold text-[var(--text-primary)] pt-2 border-t border-[var(--border)]">
+              <div className="flex justify-between items-baseline font-semibold text-[var(--text-primary)]">
                 <span>{t("payment.total")}</span>
-                <span className="text-lg tracking-tight">{formatPrice(payTotal, locale)}</span>
+                <span className="text-xl tracking-tight">{formatPrice(payTotal, locale)}</span>
               </div>
-            </div>}
+            </div>
 
-            <div className="flex gap-3">
+            <button
+              onClick={handlePayment}
+              disabled={paying || !canPay}
+              className="w-full h-12 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85e2a] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            >
+              {paying ? (
+                <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> {t("buttons.paying")}</>
+              ) : t("buttons.pay")}
+            </button>
+
+            <div className="flex items-center justify-center gap-4">
               {[
                 { icon: Shield, text: t("footer.safe") },
                 { icon: Camera, text: t("footer.photoQc") },
@@ -426,52 +398,6 @@ export function CartDrawer() {
                   <b.icon size={11} className="text-[#10B981]" /> {b.text}
                 </div>
               ))}
-            </div>
-
-            <div className="flex gap-2">
-              {step !== "cart" && (
-                <button
-                  onClick={() => { setPayError(""); setStep(step === "payment" ? "address" : "cart"); }}
-                  className="flex-1 h-11 rounded-xl border border-[var(--border-strong)] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] transition-colors"
-                >
-                  {t("buttons.back")}
-                </button>
-              )}
-              {step === "cart" && (
-                <button
-                  onClick={() => setStep("address")}
-                  className="flex-1 h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
-                >
-                  {t("buttons.order")}
-                </button>
-              )}
-              {step === "address" && (
-                <button
-                  onClick={() => {
-                    if (!address.name || !address.city || !address.line1) {
-                      setPayError(t("address.requiredFields"));
-                      return;
-                    }
-                    setPayError("");
-                    setStep("payment");
-                    if (deliveryDays !== null) selectDelivery(deliveryDays);
-                  }}
-                  className="flex-1 h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
-                >
-                  {t("buttons.toPayment")}
-                </button>
-              )}
-              {step === "payment" && (
-                <button
-                  onClick={handlePayment}
-                  disabled={paying || !canPay}
-                  className="flex-1 h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-                >
-                  {paying ? (
-                    <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> {t("buttons.paying")}</>
-                  ) : t("buttons.pay")}
-                </button>
-              )}
             </div>
           </div>
         )}

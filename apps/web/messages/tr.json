@@ -145,7 +145,7 @@
     "cta": "Topluluğa katıl →"
   },
   "footer": {
-    "tagline": "Toplu ve tekli 3D baskı siparişleri, Türkiye genelindeki yazıcı ağında üretilip söz verilen günde teslim edilir.",
+    "tagline": "Dünyanın dört bir yanından lisanslı 3D modeller; toplu ya da tekli siparişler bulunduğun ülkedeki yazıcılarda basılır ve söz verilen günde teslim edilir.",
     "platform": "Platform",
     "company": "Şirket",
     "legal": "Yasal",
@@ -318,9 +318,6 @@
     "pageTitle": "Model Yükle",
     "pageSubtitle": "STL, OBJ veya 3MF dosyanızı yükleyin, yapılandırın ve yayınlayın.",
     "stepFile": "Dosya",
-    "stepDetails": "Detaylar",
-    "stepPricing": "Fiyat",
-    "stepReview": "İncele",
     "fileTooBig": "Dosya çok büyük. Maksimum {size} MB.",
     "invalidFormat": "Geçersiz format. STL, OBJ veya 3MF yükleyin.",
     "viewAngle": "Görüntü Açısı",
@@ -333,7 +330,6 @@
     "dropHere": "Bırak!",
     "dragOrClick": "Dosyayı sürükle veya tıkla",
     "fileHintFormats": ".stl · .obj · .3mf — Maks. {size} MB",
-    "selectFile": "Dosya Seç",
     "selectFileSub": "STL, OBJ veya 3MF · Maks. {size} MB",
     "fileStepHint": "Model yüklendikten sonra solda 3D önizleme, açı ayarları ve fotoğraf yükleme alanı görünecektir.",
     "modelDetailsTitle": "Model Detayları",
@@ -363,29 +359,15 @@
     "modelPriceRow": "Model fiyatı",
     "platformFee": "Platform komisyonu (%10)",
     "yourEarning": "Kazancınız",
-    "reviewPublishTitle": "İnceleyip Yayınla",
-    "fileLabel": "Dosya",
-    "licenseLabel": "Lisans",
-    "weightLabel": "Ağırlık",
-    "rotationLabel": "Rotasyon",
-    "photoLabel": "Fotoğraf",
-    "thumbnailLabel": "Thumbnail",
-    "grams": "{n} gram",
-    "photoCount": "{n} fotoğraf",
-    "none": "Yok",
-    "ready": "✓ Hazır",
-    "notUploaded": "Henüz yüklenmedi",
     "reviewNotice": "Modeliniz yayınlanmadan önce ekibimiz tarafından incelenecektir. Bu işlem genellikle 24 saat sürer.",
     "publish": "Yayınla",
     "publishing": "Yükleniyor…",
-    "back": "← Geri",
-    "next": "Devam →",
-    "reviewBtn": "İncele →",
     "uploadSuccess": "Model yüklendi!",
     "uploadSuccessDesc": "<b>{title}</b> başarıyla yüklendi ve inceleme kuyruğuna alındı.",
     "goToDashboard": "Dashboard'a git",
     "uploadAnother": "Yeni model yükle",
-    "uploadFailed": "Yükleme sırasında hata oluştu. Lütfen tekrar deneyin."
+    "uploadFailed": "Yükleme sırasında hata oluştu. Lütfen tekrar deneyin.",
+    "missingFields": "Yayınlamak için eksik: {fields}"
   },
   "dashboard": {
     "overview": "Genel Bakış",
@@ -555,7 +537,6 @@
     "step2": "Onay al",
     "step3": "Siparişleri gör",
     "step4": "Kazan",
-    "applyBtn": "Başvur →",
     "formTitle": "Yazıcı ortağı başvurusu",
     "formSubtitle": "Bilgilerinizi eksiksiz doldurun, 2-3 iş günü içinde dönüş yapılacak.",
     "printerType": "Yazıcı Tipi *",
@@ -621,7 +602,11 @@
     "downloadLinksError": "İndirme linkleri alınamadı. Lütfen tekrar deneyin.",
     "downloadTitle": "{filename} indir",
     "downloadModel": "Model İndir",
-    "downloading": "İndiriliyor…"
+    "downloading": "İndiriliyor…",
+    "pendingTitle": "Başvurunuz inceleniyor",
+    "pendingDesc": "Ekibimiz başvurunuzu inceliyor. Onaylandığınızda bu sayfa otomatik olarak sipariş paneline dönüşecek. Genellikle 2-3 iş günü sürer.",
+    "signInApply": "Giriş yap ve başvur →",
+    "eyebrow": "Yazıcı ortaklığı"
   },
   "admin": {
     "title": "Admin Paneli",
@@ -851,20 +836,10 @@
       "items": "{count} ürün",
       "clear": "Temizle"
     },
-    "steps": {
-      "cart": "Sepet",
-      "address": "Adres",
-      "payment": "Ödeme"
-    },
     "empty": {
       "title": "Sepetiniz boş",
       "subtitle": "Model sayfasından ürün ekleyebilirsiniz.",
       "browse": "Modellere göz at →"
-    },
-    "itemDetail": {
-      "material": "Malzeme",
-      "scale": "Boyut",
-      "infill": "Dolgu"
     },
     "address": {
       "title": "Teslimat Adresi",
@@ -881,20 +856,14 @@
       "requiredFields": "Lütfen zorunlu alanları doldurun (Ad, İl, Adres)."
     },
     "payment": {
-      "title": "Sipariş Özeti",
       "shipping": "Kargo",
-      "total": "Toplam",
-      "security": "PayTR güvenli ödeme sayfasına yönlendirileceksiniz"
+      "total": "Toplam"
     },
     "buttons": {
-      "order": "Sipariş Ver →",
-      "toPayment": "Ödemeye Geç →",
       "pay": "Güvenli Öde →",
-      "back": "← Geri",
       "paying": "Yönlendiriliyor…"
     },
     "errors": {
-      "required": "Kargo bilgisi girmeden önce her ürün için en az {min} fotoğraf yüklemelisiniz.",
       "connection": "Bağlantı hatası. Lütfen tekrar deneyin.",
       "noPaymentUrl": "Ödeme sayfası alınamadı. Lütfen tekrar deneyin."
     },
@@ -924,7 +893,6 @@
     },
     "footer": {
       "safe": "Güvenli Ödeme",
-      "single": "Tek Kargo",
       "photoQc": "Fotoğraflı kalite kontrolü"
     }
   },
@@ -1130,7 +1098,7 @@
   },
   "landing": {
     "hero": {
-      "badge": "Türkiye geneli 3D baskı üretim ağı",
+      "badge": "Küresel modeller · yerel üretim",
       "title1": "Toplu 3D baskı siparişin,",
       "title2": "söz verilen günde kapında.",
       "subtitle": "Modelini yükle ya da katalogdan seç, adedi ve teslim süresini gir. Sistem siparişini yazıcı ortaklarımızın kapasitesine göre böler, aynı anda bastırır ve tarihinde teslim eder.",

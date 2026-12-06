@@ -5,6 +5,8 @@
 
 ## Proje nedir?
 **ShapeBazaar**, 3D baskı pazaryeri. **Tasarımcılar** 3D model yükler; **alıcılar** modeli 3D viewer'da inceleyip malzeme/renk/ölçek/dolgu seçerek sipariş verir ve öder; **onaylı yazıcı ortakları** siparişi basıp kargolar; alıcı teslimi onaylayınca kazançlar tasarımcı ve yazıcı cüzdanlarına yazılır. Canlı site: `https://www.shapebazaar.com` (TR/EN).
+**Amaç (tasarım ve geliştirme kararlarında pusula):** herkesin ve üreticilerin dünya çapındaki modelleri **lisanslı** biçimde bulup **kendi ülkelerindeki yazıcı sahiplerine** bastırıp teslim almasını sağlamak — küresel katalog, yerel üretim. Şu an operasyon Türkiye'de (PayTR, ₺); metinlerde ülkeye özgü iddia yerine "yerel yazıcı" dili kullanılır.
+**Arayüz tercihi:** formlar **tek sayfa** (adım/slayt yok) — web ve mobil.
 İki istemci: **web** (Next.js, tüm roller) ve **mobil** (Expo, v1'de yalnızca alıcı akışı + profil).
 
 ## Repo haritası (npm workspaces monorepo)
