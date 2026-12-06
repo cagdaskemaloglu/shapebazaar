@@ -112,10 +112,11 @@ tam URL'e çevirin. Ham path'i doğrudan `fetch()`'e vermek 404 verir.
 - **`Animated` kullanma** (bu kurulumda animasyon kareleri ekrana yansımıyor / görüntü geride kalıyor). `ModelCard` örneğini izle: state + `requestAnimationFrame`. Yeni animasyonu önce cihazda dene.
 - **`profiles` üzerinde `.select("*")` / `.select()` yok.** `useProfile`'daki gibi açık kolon listesi. Telefon/bakiye istemciden okunamaz.
 - **Hassas yazma yok:** sipariş, ödeme, çekim, fotoğraf onayı yalnız sunucu API'siyle. Kimlikli API için `lib/api.ts` (`apiPost`).
-- **Gizli sekmeler:** `(tabs)` altındaki detay ekranları `href: null`; yeni detay ekranı eklerken aynı kalıp (`key={id}` sarmalayıcı + odakta unmount).
+- **Gizli sekmeler:** `(tabs)` altındaki detay ekranları `HIDDEN_TAB_OPTIONS` (`tabBarButton: () => null` + `display: "none"`). **`href: null` KULLANMA:** SDK 58'de gizli sekme odaktayken ana sayfaya geri atıyor; yeni detay ekranı eklerken aynı kalıp (`key={id}` sarmalayıcı + odakta unmount).
 - **Modal/galeri:** "açık mı" ile "hangi öğe" ayrı state; kaydırma/olay işleyicileri `visible`'ı asla açmasın.
 - **i18n:** her metin TR+EN; anahtarlar eşit. Dil değişimi `setAppLanguage` ile (kalıcı).
 - **Hesap silme zorunlu (Apple 5.1.1(v))** — profilden erişilir; kuralları sunucuda (`docs/DECISIONS.md`).
 - **Telefon:** sepetteki telefon sunucuda E.164'e normalize edilir (`normalizeTrPhone`); istemci ham girdiyi gönderebilir.
 - **Fiyat:** istemci toplamı sunucuyla `≥ ₺1` farklıysa `409 PRICE_CHANGED` (kullanıcıya "sepeti yenile" mesajı). Ağırlığı olmayan model 50 g.
-- **Doğrulama:** `npx tsc --noEmit -p tsconfig.json`; `global.css` / `react-native-webview` tip hataları, paket kurulu değilken beklenen sandbox hatalarıdır.
+- **Doğrulama:** `npx tsc --noEmit -p tsconfig.json` (temiz olmalı; `*.css` bildirimi `nativewind-env.d.ts`'te) + `npx expo export --platform ios` (paket derleniyor mu).
+- **React sürümü tek olmalı:** RN kökte kurulu ve kökteki `react`'i görür. Web ve mobil `react` sürümleri **aynı** tutulur (şu an 19.3.0); farklı olursa mobil "Incompatible React versions" ile açılmaz.

@@ -212,7 +212,7 @@ export default function SearchScreen() {
           onScrollBeginDrag={Keyboard.dismiss}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator className="my-4" color="#FF6B35" /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator className="my-4" color="#FF6B35" /> : undefined}
           ListEmptyComponent={
             <View className="items-center mt-12 px-8">
               <SearchX size={32} color="#94A3B8" />

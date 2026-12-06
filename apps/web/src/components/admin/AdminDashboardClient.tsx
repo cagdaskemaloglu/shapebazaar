@@ -20,6 +20,7 @@ interface OrderItem {
   color_name: string | null;
   scale_percent: number | null;
   item_total: number;
+  quantity?: number | null; // 013: adet (yoksa 1)
 }
 
 interface PendingModel {
@@ -578,7 +579,9 @@ export function AdminDashboardClient() {
                           {o.items.map((item) => (
                             <div key={item.id} className="flex items-center gap-3 bg-[var(--bg-secondary)] rounded-xl px-3 py-2.5">
                               <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.model_title}</div>
+                                <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.model_title}{(item.quantity ?? 1) > 1 && (
+                                  <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-[#FF6B35]/15 text-[#FF6B35] text-xs font-bold align-middle">×{item.quantity}</span>
+                                )}</div>
                                 <div className="text-xs text-[var(--text-tertiary)]">
                                   {item.material}
                                   {item.color_name ? ` · ${item.color_name}` : ""}

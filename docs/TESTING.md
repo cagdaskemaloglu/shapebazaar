@@ -29,6 +29,8 @@ Bu testler tek seferlik betikler. Kalıcı olması için `vitest` ile `apps/web/
 
 - **Aralık 2026 (mobil toplu sipariş + görsel dil):** mobil `tsc` temiz (yalnız bilinen `global.css` hatası), `npx expo export --platform ios` ile paket hatasız derlendi, TR/EN anahtarları eşit. **Görülmedi:** bu ortamda `react-native-web` yok, mobil ekranlar ekranda/cihazda denenmedi; `/api/cart/quote` ve tarihli `payment/init` mobilden gerçek sunucuya karşı çağrılmadı.
 
+- **Aralık 2026 (Expo SDK 58):** mobil `tsc` temiz (artık `global.css` hatası da yok), `expo export --platform ios` hatasız; web `tsc` + `next build` React 19.3 ile temiz; `npm test` 57/57. `npm ls`'te kalan peer uyarıları yalnız `expo-three` → `@expo/browser-polyfill`'den (önceden de vardı). **Cihazda denenmedi.**
+
 ## 2. Hiç çalıştırılmadı / senin doğrulaman gerekenler (cihaz ve canlı)
 - [ ] **015 + deploy sonrası uçtan uca (test kartı):** (1) iki yazıcı hesabı makine girsin; (2) bir modelden 30+ adet sepete ekle, ödeme adımında 3/5 gün seç → koli/acil fark/toplam görünsün, yetişmeyen sürede "en erken" önerisi çıksın; (3) öde → `print_jobs`'ta partiler `offered`; (4) bir yazıcı kabul, diğeri ret → ret edilen parti başka yazıcıya ya da havuza düşsün; (5) partiler ayrı ayrı foto + kargo → sipariş ilk kargoda `in_print`, sonuncuda `shipped`; (6) teslim onayı → her yazıcının cüzdanında kendi partisi + kargo payı. Standart (süre seçmeden) sipariş eskisi gibi çalışmalı.
 Claude bunları çalıştıramaz (cihaz, canlı Supabase/Vercel, PayTR hesabı gerekir).
