@@ -83,7 +83,7 @@ export function ModelCard({ item, locale, freeLabel }: Props) {
     <View style={{ flex: 1, maxWidth: "50%" }} className="p-1.5">
       <Pressable
         onPress={() => router.push(`/models/${item.id}`)}
-        className="bg-white rounded-2xl overflow-hidden border border-slate-100"
+        className="bg-white rounded-2xl overflow-hidden border border-slate-200"
       >
         {/* 4:3 çerçeve = iPhone fotoğraf oranı; hem 3D görsel hem baskı fotoğrafı kesilmeden sığar */}
         <View style={{ aspectRatio: 4 / 3 }} className="bg-slate-100 overflow-hidden">
@@ -98,8 +98,9 @@ export function ModelCard({ item, locale, freeLabel }: Props) {
                 </View>
               </>
             ) : item.thumbnail_url ? (
-              // 3D model görseli
-              <Image source={{ uri: item.thumbnail_url }} style={FILL} resizeMode="contain" />
+              // 3D model görseli: kare render'dır → çerçeveyi doldurur (contain iki yanda boşluk bırakıyordu).
+              // Baskı fotoğrafı ise yukarıda `contain` ile kesilmeden sığar.
+              <Image source={{ uri: item.thumbnail_url }} style={FILL} resizeMode="cover" />
             ) : null}
           </View>
 

@@ -56,7 +56,7 @@ export default function HomeScreen() {
   return (
     <View className="flex-1 bg-brand-light pt-14">
       <View className="px-4 mb-3">
-        <Text className="text-2xl font-semibold text-brand-dark mb-3">
+        <Text className="text-2xl font-semibold tracking-tight text-brand-dark mb-3">
           <Text className="text-brand-orange">Shape</Text>Bazaar
         </Text>
         <View className="flex-row items-center h-11 px-3 rounded-xl bg-white border border-slate-200">
@@ -73,18 +73,20 @@ export default function HomeScreen() {
       {/* Kategori filtresi */}
       <FlatList
         horizontal
+        style={{ flexGrow: 0 }}
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="px-4 gap-2 mb-3"
+        contentContainerClassName="px-4 gap-2"
+        className="mb-2"
         data={[{ id: null, name_tr: "Tümü", name_en: "All" }, ...CATEGORIES]}
         keyExtractor={(c) => String(c.id)}
         renderItem={({ item: c }) => (
           <Pressable
             onPress={() => setCategoryId(c.id)}
-            className={`h-9 px-4 rounded-full items-center justify-center border ${
-              categoryId === c.id ? "bg-brand-orange border-brand-orange" : "bg-white border-slate-200"
+            className={`h-9 px-4 rounded-xl items-center justify-center border ${
+              categoryId === c.id ? "bg-orange-50 border-brand-orange" : "bg-white border-slate-200"
             }`}
           >
-            <Text className={`text-xs font-medium ${categoryId === c.id ? "text-white" : "text-slate-600"}`}>
+            <Text className={`text-xs ${categoryId === c.id ? "text-brand-dark font-semibold" : "text-slate-600 font-medium"}`}>
               {locale === "en" ? c.name_en : c.name_tr}
             </Text>
           </Pressable>
@@ -94,18 +96,20 @@ export default function HomeScreen() {
       {/* Fiyat filtresi */}
       <FlatList
         horizontal
+        style={{ flexGrow: 0 }}
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="px-4 gap-2 mb-3"
+        contentContainerClassName="px-4 gap-2"
+        className="mb-3"
         data={PRICE_PRESETS}
         keyExtractor={(p) => p.key}
         renderItem={({ item: p }) => (
           <Pressable
             onPress={() => setPricePreset(p.key)}
-            className={`h-8 px-3 rounded-full items-center justify-center border ${
-              pricePreset === p.key ? "bg-brand-dark border-brand-dark" : "bg-white border-slate-200"
+            className={`h-8 px-3 rounded-xl items-center justify-center border ${
+              pricePreset === p.key ? "bg-slate-100 border-brand-dark" : "bg-white border-slate-200"
             }`}
           >
-            <Text className={`text-[11px] font-medium ${pricePreset === p.key ? "text-white" : "text-slate-600"}`}>
+            <Text className={`text-[11px] ${pricePreset === p.key ? "text-brand-dark font-semibold" : "text-slate-600 font-medium"}`}>
               {locale === "en" ? p.labelEn : p.labelTr}
             </Text>
           </Pressable>
