@@ -51,7 +51,7 @@ export async function GET() {
   if (orderIds.length > 0) {
     const { data: items } = await admin
       .from("order_items")
-      .select("id,order_id,model_title,material,color_name,scale_percent,item_total")
+      .select("id,order_id,model_title,material,color_name,scale_percent,item_total,quantity")
       .in("order_id", orderIds);
     for (const item of items ?? []) {
       if (!itemsMap[item.order_id]) itemsMap[item.order_id] = [];

@@ -12,7 +12,7 @@
 
 | Katman | Seçim | Gerekçe / Not |
 |---|---|---|
-| Framework | React Native + Expo (SDK 57) | — |
+| Framework | React Native 0.88 + Expo (SDK 58; 1 Kasım 2026'da 57'den yükseltildi) | — |
 | Backend | Aynı Supabase projesi | Web ile birebir aynı DB, RLS, Storage. |
 | Sunucu tarafı işlemler | Mevcut Next.js API route'ları (`apps/web/src/app/api/*`) | Mobil, `createRequestClient()` ile hem Bearer token (mobile) hem cookie (web) destekleyen route'ları çağırır — bkz. Bölüm 4. |
 | State yönetimi | Zustand (`packages/shared/src/cart/`) | `createCartStore(storage?)` — web `localStorage`, mobile `AsyncStorage`. |
@@ -112,7 +112,7 @@ export" hatası vermesine yol açmıştı — silindi.
 - "Nasıl Çalışır" / Misyon-Vizyon gibi içerik sayfaları
 
 ## 6. Sonradan eklenen mimari kararlar (Faz 4–9)
-- **Gezinme:** 5 sekme (Ana sayfa, Ara, Sepet, Siparişler, Profil). Ürün (`models/[id]`) ve sipariş (`order/[id]`) detayı **`(tabs)` içinde gizli sekme** (`href: null`), `backBehavior="history"`; alt çubuk görünür kalır. Detay ekranları `key={id}` ile sarılır ve odak kaybedilince unmount olur (3D viewer GL bağlamı arkada yaşamasın).
+- **Gezinme:** 5 sekme (Ana sayfa, Ara, Sepet, Siparişler, Profil). Ürün (`models/[id]`) ve sipariş (`order/[id]`) detayı (SDK 58: `href: null` değil, `HIDDEN_TAB_OPTIONS` ile gizlenir) **`(tabs)` içinde gizli sekme** (`href: null`), `backBehavior="history"`; alt çubuk görünür kalır. Detay ekranları `key={id}` ile sarılır ve odak kaybedilince unmount olur (3D viewer GL bağlamı arkada yaşamasın).
 - **Kimlikli API çağrıları:** `lib/api.ts` → `apiPost` (Bearer, `401`'de oturum yenileme, `ApiError.data` ile sunucu yanıtı). Teslim onayı, hesap silme bunu kullanır; ödeme ekranı kendi akışına sahiptir.
 - **Veri erişimi:** tüm okumalar `@shapebazaar/shared` sorgularıyla; `profiles`'ta **açık kolon listesi** (`useProfile`), `select("*")` yok. Hassas yazma yok (sipariş, ödeme, çekim yalnız sunucu).
 - **Ürün kartı (`ModelCard`):** 4:3 çerçeve, `contain`; vitrin fotoğrafı varsa sol üstte mini buton → görsel çevrilir, buton "3D"ye döner; fiyat satırında kargo hariç baskı ücreti. **`Animated` kullanılmaz**: görüntü `face`/`scaleX` state'inden çizilir, çevirme `requestAnimationFrame` ile state günceller (Animated'da görüntü bir basış geride kalıyordu).

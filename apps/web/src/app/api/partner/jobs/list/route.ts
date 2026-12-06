@@ -42,7 +42,7 @@ export async function GET() {
 
   const ORDER_SELECT = `
     id, status, claimed_at, printed_at, deadline, created_at, printer_id, printer_notes, photos_required,
-    order:orders(id, total_amount, shipping_cost, city, district, recipient_name, address_line1, phone)
+    order:orders(id, total_amount, platform_fee, shipping_cost, city, district, recipient_name, address_line1, phone)
   `;
 
   const { data: pool, error: poolErr } = await admin
@@ -80,11 +80,25 @@ export async function GET() {
   if (orderIds.length > 0) {
     const { data: items } = await admin
       .from("order_items")
-      .select("id, order_id, model_id, model_title, material, color_name, color_hex, scale_percent, infill, item_total")
+      .select("id, order_id, model_id, model_title, material, color_name, color_hex, scale_percent, infill, item_total, model_price, quantity")
       .in("order_id", orderIds);
+    // Süre/kapasite tahmini için modelin ağırlığı ve ölçüleri (mm, %100 ölçekte)
+    const modelIds = [...new Set((items ?? []).map((i) => i.model_id as string | null).filter((id): id is string => !!id))];
+    const modelMap: Record<string, { weight_grams: number | null; dimension_x: number | null; dimension_y: number | null; dimension_z: number | null }> = {};
+    if (modelIds.length > 0) {
+      const { data: ms } = await admin.from("models").select("id, weight_grams, dimension_x, dimension_y, dimension_z").in("id", modelIds);
+      for (const m of ms ?? []) modelMap[m.id] = m;
+    }
     for (const item of items ?? []) {
       if (!itemsMap[item.order_id]) itemsMap[item.order_id] = [];
-      itemsMap[item.order_id].push(item);
+      const m = item.model_id ? modelMap[item.model_id] : undefined;
+      itemsMap[item.order_id].push({
+        ...item,
+        model_weight_grams: m?.weight_grams ?? null,
+        model_dimension_x: m?.dimension_x ?? null,
+        model_dimension_y: m?.dimension_y ?? null,
+        model_dimension_z: m?.dimension_z ?? null,
+      });
     }
   }
 
@@ -115,7 +129,14 @@ export async function GET() {
     }));
   }
 
+  const { data: printerProfile } = await admin
+    .from("printer_profiles")
+    .select("machine_model, bed_x_mm, bed_y_mm, bed_z_mm, materials, daily_print_hours")
+    .eq("printer_id", user.id)
+    .maybeSingle();
+
   return NextResponse.json({
+    printerProfile: printerProfile ?? null,
     partnerRegion: region,
     poolJobs:      enrich(pool ?? []),
     myJobs:        enrich(mine ?? []),

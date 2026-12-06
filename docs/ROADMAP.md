@@ -14,6 +14,7 @@
 | 8.8 | hukuki sayfalar + web hesap silme | ✅ kod; **yer tutucular + hukukçu onayı bekliyor** |
 | 9 | ödeme: iyzico → PayTR | ✅ kod + test; **kurulum, CartDrawer yaması, tam build ve test ödemesi bekliyor** |
 | CI | GitHub Actions migration iş akışı | ❌ secret'lar düzeltilmedi |
+| 10 | **Toptan ve çok yazıcılı üretim** (adet 1–10000, kademeli fiyat, iş bölme, yazıcı profili, tabla/süre hesabı) | 🚧 10.1 zemin ✅, 10.2 adet + kademeli fiyat (tek yazıcı) kod tarafı ✅; 10.3–10.6 planlandı — `TODO.md` §1.1, `ARCHITECTURE.md` §9 |
 Ayrıntılar aşağıda; test ve doğrulama durumu için `docs/TESTING.md`.
 
 
@@ -184,6 +185,60 @@ iyzico canlı başvurusu reddedildi (Findeks değerlendirmesi); karar (7 Ekim 20
 - [ ] Test modunda uçtan uca ödeme (PayTR-KURULUM.md §3), sonra `PAYTR_TEST_MODE=0`
 - [ ] PayTR **pazaryeri / alt üye iş yeri (split ödeme)** ve mevzuat uyumu: cüzdan/çekim sistemi parayı platformda tutuyor — sağlayıcı ve muhasebeciyle netleştir
 - [ ] Mağaza inceleme notunda PayTR test ödemesi açıklaması
+
+## Faz 10 — Toptan ve çok yazıcılı üretim 🚧 (10.1 kod tarafı bitti; geri kalanı planlandı)
+Vizyon (proje sahibi, Kasım 2026): ürün sayfaları 1 adetten başlar; adet 10.000'e kadar ve özel değer girilebilir; toptan için ayrı fiyat, üretici ve site komisyonu azalır, kademeler 10/100/1000/10000; ileride tabla başına adet ve yazıcı başına üretim süresi hesapları.
+Tüm iş listesi/açık kararlar: **`docs/TODO.md`** (faz planı §1.1). Taslak mimari: `ARCHITECTURE.md` §9. Kararlar: `DECISIONS.md` "Toptan ve ölçek".
+
+| Alt faz | Kapsam | Durum |
+|---|---|---|
+| **10.1 Zemin** | eski kopyalar, İyzico→PayTR tutarsızlığı (web ödemesi yaması dahil), build/test doğrulaması | ✅ **kod tarafı 1 Kasım 2026** · ⏳ senin yapacakların: CI/migration (A1), canlı doğrulama 011–012 (A2), PayTR test ödemesi (A7), cihaz testleri (A8), hukuki yer tutucular (A9), `ADMIN_SETUP_KEY` silme (A10), oran sınırlama (A11) |
+| 10.2 Adet + kademeli fiyat (tek yazıcı) | B1–B4 | ✅ **kod tarafı 1 Kasım 2026** (web; mobil adet arayüzü yok) · ⏳ canlıya alma: migration 013 → kod; toptan anahtarı kapalı gelir · ⏳ C8 oranları geçici |
+| 10.3 Yazıcı profili, model ölçüsü, tabla/süre | B6, B7 | ✅ **kod tarafı 4 Kasım 2026** · ⏳ canlıya alma: migration 014 → kod · ⏳ eski modellerde ölçü geri doldurma, süre sabitlerinin kalibrasyonu |
+| 10.4 İş bölme, kalite, kargo, arıza, admin | B5, B8–B10, B13 | ⏳ ön koşul: C3, C4, C5 |
+| 10.5 Ödeme, mevzuat, lisans | B11, B12 (10.2 ile paralel başlar) | ⏳ |
+| 10.6 Ölçek ve yayın | B14, B15, C7 | ⏳ |
+
+**10.1 neler yapıldı (1 Kasım 2026, bu zip üzerinde; kendi repona uygula):**
+- [x] Web `CartDrawer.tsx` PayTR `paymentUrl` akışına geçirildi (önceki kod `checkoutFormContent` bekliyordu → web ödemesi çalışmazdı); `locale` gönderiliyor.
+- [x] `lib/iyzico.ts`, `iyzipay` bağımlılığı, TR/EN İyzico metinleri kaldırıldı; `.env.local.example` güncellendi.
+- [x] Kökteki eski `src/`, `messages/`, `public/` ve yapılandırma kopyaları ile `apps/mobile/CLAUDE/` silindi.
+- [x] `npm test` onarıldı (`vite` devDependency + eski içe aktarma yolu): 14/14 test geçiyor.
+- [x] `api/contact` Resend anahtarsız build'i düşürmüyor.
+- [x] Doğrulandı: temiz `npm install` → `tsc --noEmit` ✅ → `next build` ✅ (sahte env) → `npm test` ✅. Lint baseline'ı değişmedi (91 hata, A15).
+- ⚠️ **Doğrulanmadı:** web ödemesinin tarayıcıda/PayTR ile çalışması, mobil, canlı veritabanı. **10.2'ye başlamadan önce A7 (PayTR test ödemesi) ve A2 yapılmalı.**
+
+**Mobil: Expo SDK 57 → 58 yükseltmesi (1 Kasım 2026).** Sebep: iPhone'daki Expo Go SDK 58'e güncellenmişti ve SDK 57 projeyi açmıyordu ("Project is incompatible with this version of Expo Go").
+- [x] `npx expo install expo@^58.0.0 --fix`: expo ^58, react-native 0.86.3 → 0.88.1, expo-router ~58.0.29, expo-gl ~58.0.4, safe-area-context ~5.10.1, screens ~4.30.1, svg 15.16.0, webview 14.0.1 (+ diğer expo-* ~58). `app.json` plugin listesine `expo-localization`, `expo-status-bar`, `expo-web-browser` eklendi (CLI ekledi).
+- [x] **`react`/`react-dom` 19.3.0'a hizalandı** (web + mobil + açık `react` bağımlılığı mobilde); `react-native-reanimated` 4.7.1, `react-native-worklets` 0.13.0 (SDK 58'in beklediği sürümler).
+- [x] RN 0.88 katı tipleri için 3 küçük düzeltme: `ListFooterComponent` `null` → `undefined` (`orders.tsx`, `search.tsx`), `onNavigationStateChange` dönüş tipi (`checkout.tsx`); `nativewind-env.d.ts`'e `declare module "*.css"` (TODO A22 kapandı).
+- [x] Doğrulandı (sandbox): mobil `tsc` temiz, `expo export --platform ios` ve `--platform android` (Metro/Hermes) ✅, web `tsc` + `next build` (React 19.3.0) ✅, `npm test` 107/107. `expo-doctor`: 18/20 kontrol ✅; kalan 2'si (config şeması, React Native Directory) sandbox Expo sunucusuna erişemediği için ÇALIŞMADI → kendi makinende `npx expo-doctor@latest` çalıştır.
+- [x] **Karta dokununca ana sayfaya dönme hatası (2 Kasım 2026, ilk cihaz testi):** SDK 58'de `href: null` gizli sekmeyi ulaşılamaz yapıp ilk sekmeye yönlendiriyordu → `app/(tabs)/_layout.tsx` `HIDDEN_TAB_OPTIONS` (`tabBarButton: () => null` + `display: none`) kullanıyor; `models/[id]` ve `order/[id]` etkilendi. Router kaynak koduna bakılarak bulundu; cihazda doğrulanması gerekiyor.
+- ⏳ **Doğrulanmadı:** gerçek cihazda/Expo Go SDK 58'de çalışma (3D viewer `expo-gl`/`expo-three` + `three 0.162`, WebView ödeme, Google OAuth, NativeWind), iOS 27 başlık görünümü değişiklikleri. Expo'nun Router SDK 57→58 geçiş rehberini (iOS header appearance) gözden geçir.
+
+**10.3 hazırlıkları ve borç temizliği (4 Kasım 2026):**
+- [x] Kalıcı test paketi genişletildi: **221 test** (ortak paket 176 + web 45: IBAN, PayTR imzaları ve bildirim kararı, fotoğraf kuralı, model ölçü ayrıştırıcıları); kök `npm test` iki workspace'i de çalıştırır.
+- [x] `scripts/backfill-model-dimensions.ts`: eski modellerin boş ölçülerini dosyadan doldurma betiği (kuru çalıştırma varsayılan, şüpheli birimleri yazmaz). `--selftest` geçti; **gerçek depolamada denenmedi.**
+- [x] `middleware.ts` → `proxy.ts` (Next 16 uyarısı kalktı, build ✅; çalışma zamanı denenmedi).
+
+**10.3 neler yapıldı (4 Kasım 2026):**
+- [x] `packages/shared/src/production/`: `printerProfile.ts` (profil tipi + sunucu doğrulaması), `plateCapacity.ts` (tablaya kaç adet sığar), `printTime.ts` (kütle ve süre), `jobEstimate.ts` (adet için tur/saat/gün). Testler: 35 yeni (toplam **160/160**).
+- [x] **Migration `014_printer_profiles.sql`** (RLS: yalnız sahibi/admin okur, istemci yazamaz; CHECK kısıtları) + `security_audit.sql` kontrolü. **Deploy: önce migration, sonra kod.**
+- [x] `GET/PUT /api/partner/printer-profile` (onaylı yazıcı ortağı, sunucu doğrulaması); yazıcı panelinde "Yazıcım" kartı ve her kalemde tabla/süre tahmini (`jobs/list` artık profil ve model ağırlık/ölçülerini döndürür).
+- [x] Model sayfasında adet > 1 iken "tahmini üretim" satırı; yükleme ekranı ölçüleri 3D dosyadan otomatik doldurur (`ModelViewer` `onMeasured`).
+- [x] Doğrulandı: `npm test` 160/160, web `tsc` ✅, `next build` ✅, mobil `tsc` ✅, lint baseline değişmedi (91). **Doğrulanmadı:** canlıda migration 014, tarayıcıda profil kaydı ve tahminler, gerçek bir STL ile otomatik ölçü, süre sabitlerinin gerçek baskıyla uyumu.
+- ⚠️ **Açık:** eski modellerde `dimension_*` boş olabilir (tahmin çıkmaz); fiyat ölçeği doğrusal, kütle küp (C10); süre sabitleri kalibre değil.
+
+**10.2 neler yapıldı (1 Kasım 2026):**
+- [x] `packages/shared/src/pricing/bulkPricing.ts`: basamaklı kademeler (1/10/100/1000/10000), tasarımcı ücreti her basamakta yarıya iner, `priceLine` (kuruş hesabı; istemci ve sunucu ortak), `normalizeQuantity`, `parseMaxOrderQuantity`.
+- [x] `priceCart` adedi sunucuda doğrular/fiyatlar; `CartItem.quantity`, `setQuantity`, `buildCartItem({quantity})`; `payment/init` adet+kademe alanlarını `order_items`'a yazar; PayTR sepet satırı satır toplamı.
+- [x] **Migration `013_order_items_quantity.sql`** (idempotent; **önce migration, sonra kod**) + `security_audit.sql` kontrolü.
+- [x] Web arayüzü: model sayfasında adet/kademe, sepette adet; alıcı/yazıcı/admin ekranlarında `×N` rozeti. TR+EN metinler.
+- [x] **Toptan anahtarı** `NEXT_PUBLIC_MAX_ORDER_QUANTITY` (varsayılan 1 = kapalı).
+- [x] Doğrulandı: `npm test` 107/107, web `tsc` ✅, `next build` ✅ (anahtar 10000 ile), lint baseline değişmedi (91). Mobil `tsc` önceden var olan tek hata (A22).
+- ⏳ **Doğrulanmadı:** canlıda migration 013, tarayıcıda adet seçimi + ödeme, PayTR çok adetli sepet, mobil cihaz.
+- [x] **Komisyon ve kazanç kuralları (4 Kasım 2026):** site komisyonu kademeli (%10 → %9 → %8 → %7 → %6, en az %3); yazıcı payı = toplam − site komisyonu − tasarımcı payı; tasarımcı model ücretinin tamamını alır (`payouts.ts`, `confirm-delivery`, yazıcı paneli). Testler 125/125; web `tsc` + `next build` ✅. Migration 013 canlıda uygulandı (proje sahibi, 4 Kasım 2026).
+- ⚠️ **Açık:** işçilik ₺50 birim başına ve kargo sabit ₺150 toptan için uyarlanmadı (C9). Toptanı gerçek müşteriye açmadan önce 10.4 (iş bölme) gerekir.
 
 ## Faz 7 — Push Bildirimleri (başlanmadı, opsiyonel hızlandırma)
 - [ ] Expo push token kaydı

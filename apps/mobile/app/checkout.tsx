@@ -92,6 +92,7 @@ export default function CheckoutScreen() {
             colorHex: i.colorHex,
             scale: i.scale,
             infill: i.infill,
+            quantity: i.quantity ?? 1, // Faz 10.2: sunucu adedi yeniden doğrular (mobilde adet arayüzü yok → 1)
             designPrice: i.designPrice,
             printCost: i.printCost,
             itemTotal: i.itemTotal,
@@ -236,7 +237,7 @@ export default function CheckoutScreen() {
           // sonuç sayfasını WebView'de hiç yüklemeden native ekrana geçiyoruz.
           onShouldStartLoadWithRequest={(req) => !handleNavigation(req.url)}
           // Yedek: bazı sürümlerde redirect sonrası sadece bu event gelebilir.
-          onNavigationStateChange={(nav: WebViewNavigation) => { handleNavigation(nav.url); }}
+          onNavigationStateChange={(nav: WebViewNavigation): void => { handleNavigation(nav.url); }}
         />
       )}
 

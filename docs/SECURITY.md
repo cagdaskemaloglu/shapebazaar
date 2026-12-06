@@ -47,6 +47,8 @@
 - [ ] Hata durumunda yarım kalmış kayıt (hayalet sipariş, kalemsiz sipariş) kalıyor mu?
 - [ ] Kişisel veri ekliyorsa gizlilik politikası, hesap silme ve anonimleştirme kapsamı güncellendi mi?
 - [ ] Hem **saldırı** (kötü niyetli doğrudan çağrı) hem normal akış test edildi mi?
+- [ ] *(Toptan eklenirken)* Adet sunucuda tamsayı ve 1–10000 aralığında zorlanıyor mu (negatif/ondalık/çok büyük/NaN reddi, tutar taşması)? Kademe fiyatı ve komisyon oranı yalnızca sunucuda hesaplanıp kalemde saklanıyor mu?
+- [ ] *(Toptan eklenirken)* Parti/alt iş ve yazıcı profili tablolarında RLS açık, kullanıcıdan yazma yok, yazıcı yalnız kendi partisinin izinli kolonlarını güncelleyebiliyor mu? Bir yazıcı başkasının partisini üstlenebilir/kaydedebilir mi?
 
 ## 5. Sırlar ve operasyon
 - Anahtarlar yalnız Vercel/EAS ortam değişkenlerinde. `.env*` dosyaları repo'ya/zip'e girmez (ilk zip'te `.env` vardı — paylaşırken çıkar).
@@ -62,3 +64,6 @@
 - Kendi API route'larımızda (ödeme başlatma, hesap silme vb.) uygulama düzeyinde oran sınırlama yok; yalnız Supabase Auth'un yerleşik limitleri geçerli (panelde Authentication › Rate Limits).
 - Canlıda hâlâ doğrulanacak: `security_audit.sql` tüm satırları `true`; 011 ve 012'nin uygulanması.
 - CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor.
+- **Toptan (planlanan) için yeni riskler:** büyük tutarlı siparişlerde ödeme dolandırıcılığı ve iade/iptal kötüye kullanımı; kademe fiyatını istemciden manipüle etme; yazıcının partiyi üstlenip teslim etmemesi; kalite kontrolü olmadan para ödenmesi; kullanıcı modeli üzerinden yasaklı/telifli içerik basımı. Ayrıntı: `TODO.md` B1–B12.
+- **Adet doğrulaması uygulandı (Faz 10.2):** `normalizeQuantity` yalnız tamsayı JSON sayısını (1–10000) kabul eder; metin/ondalık/NaN/Infinity/0/negatif/üst sınır aşımı reddedilir; fiyat ve kademe istemciden alınmaz, `payment/init` tarafında yeniden hesaplanır. DB tarafında CHECK kısıtları (013). Toptan anahtarı kapalıyken (`NEXT_PUBLIC_MAX_ORDER_QUANTITY` yok/1) adet > 1 sunucuda reddedilir.
+- **Yazıcı profili (Faz 10.3):** `printer_profiles` RLS açık, istemciye yalnız SELECT (yalnız kendi satırı + admin); yazma yalnız `PUT /api/partner/printer-profile` ile (onaylı yazıcı ortağı, `printer_id` oturumdan, `parsePrinterProfile` doğrulaması + DB CHECK kısıtları). Tahmin sonuçları bilgilendiricidir, fiyat/ödeme/kazanç hesabına GİRMEZ (para kuralları yalnız `bulkPricing.ts` ve `payouts.ts`).

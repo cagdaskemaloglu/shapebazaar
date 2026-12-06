@@ -35,7 +35,7 @@ PAYTR_MERCHANT_SALT=
 PAYTR_TEST_MODE=1
 ```
 
-### 2.3 `CartDrawer.tsx` yaması (elle — bu dosya bu oturumda elimde yoktu)
+### 2.3 `CartDrawer.tsx` yaması (✅ 1 Kasım 2026'da zip kopyasında uygulandı; kendi repon farklıysa elle yap)
 Dosya: `apps/web/src/components/cart/CartDrawer.tsx`, `handlePayment` içinde.
 
 **(a)** `fetch("/api/payment/init", …)` çağrısının JSON gövdesine `locale` ekle (`address,` satırının altına):
@@ -64,7 +64,7 @@ Dosya: `apps/web/src/components/cart/CartDrawer.tsx`, `handlePayment` içinde.
 ```
 (`setPayError` / `setPaying` adları dosyanda farklıysa mevcut karşılıklarını kullan. iyzico formu için tutulan state/ref'ler ve `useEffect`'ler artık gereksiz → silinebilir; derleme uyarısı verirse kaldır.)
 
-### 2.4 Eski iyzico kodunu temizle
+### 2.4 Eski iyzico kodunu temizle (✅ 1 Kasım 2026: `lib/iyzico.ts` silindi, `iyzipay` kaldırıldı)
 - `apps/web/src/lib/iyzico.ts` dosyasını sil. Önce `grep -rn "lib/iyzico" apps/web/src` ile başka kullanım kalmadığını doğrula (callback ve init artık kullanmıyor).
 - `package.json`'da `iyzipay` bağımlılığı varsa kaldır (`npm uninstall iyzipay`).
 

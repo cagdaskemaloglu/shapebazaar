@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { X, Trash2, ShoppingCart, ChevronRight, Shield, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cartItemQuantity } from "@shapebazaar/shared";
+import { MAX_ORDER_QUANTITY } from "@/lib/orderLimits";
 import { useCartStore } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 import { formatPrice } from "@/lib/utils";
@@ -14,7 +16,7 @@ export function CartDrawer() {
   const t = useTranslations("cart");
   const { isOpen, close } = useCartDrawer();
   const {
-    items, removeItem, clearCart,
+    items, removeItem, setQuantity, clearCart,
     subtotal, shipping, grandTotal,
     address, setAddress,
   } = useCartStore();
@@ -48,6 +50,7 @@ export function CartDrawer() {
             colorHex:    i.colorHex,
             scale:       i.scale,
             infill:      i.infill,
+            quantity:    cartItemQuantity(i), // sunucu adedi ve kademe fiyatını yeniden hesaplar
             designPrice: i.designPrice,
             printCost:   i.printCost,
             itemTotal:   i.itemTotal,
@@ -57,52 +60,24 @@ export function CartDrawer() {
           grandTotal:  grandTotal(),
           platformFee: grandTotal() * 0.1,
           address,
+          locale: window.location.pathname.split("/")[1] === "en" ? "en" : "tr",
         }),
       });
-      const data = await res.json();
-      console.log("[payment/init] response:", data);
-
-      if (data.error) {
-        setPayError(data.error);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        setPayError(data.error ?? t("errors.connection"));
+        setPaying(false);
+        return;
+      }
+      if (!data.paymentUrl) {
+        setPayError("Ödeme sayfası alınamadı. Lütfen tekrar deneyin.");
         setPaying(false);
         return;
       }
 
-      if (!data.checkoutFormContent) {
-        setPayError("İyzico form içeriği alınamadı. Lütfen tekrar deneyin.");
-        setPaying(false);
-        return;
-      }
-
-      // İyzico yeni flow: <script> inject ederek ödeme sayfasını açar
-      const container = document.createElement("div");
-      container.innerHTML = data.checkoutFormContent;
-      document.body.appendChild(container);
-
-      // Önce form dene (eski flow)
-      const form = container.querySelector("form");
-      if (form) {
-        form.submit();
-        return;
-      }
-
-      // Yeni flow: script tag'lerini çalıştır
-      const scripts = container.querySelectorAll("script");
-      if (scripts.length > 0) {
-        scripts.forEach((oldScript) => {
-          const newScript = document.createElement("script");
-          if (oldScript.src) {
-            newScript.src = oldScript.src;
-          } else {
-            newScript.textContent = oldScript.textContent;
-          }
-          newScript.type = oldScript.type || "text/javascript";
-          document.body.appendChild(newScript);
-        });
-      } else {
-        setPayError("Ödeme formu oluşturulamadı.");
-        setPaying(false);
-      }
+      // PayTR güvenli ödeme sayfasına tam sayfa yönlendirme. Sonuç, PayTR'ın sunucuya gönderdiği bildirimle
+      // (/api/payment/callback) kaydedilir; yönlendirme sürerken "ödeme başlatılıyor" durumu açık kalır.
+      window.location.href = data.paymentUrl;
     } catch (err) {
       console.error("[payment] error:", err);
       setPayError(t("errors.connection"));
@@ -197,8 +172,25 @@ export function CartDrawer() {
                       <div className="w-3 h-3 rounded-full border border-[var(--border)]" style={{ background: item.colorHex }} />
                       <span className="text-xs text-[var(--text-tertiary)]">{item.colorName}</span>
                     </div>
+                    {MAX_ORDER_QUANTITY > 1 ? (
+                      <div className="flex items-center gap-2 mt-1">
+                        <label className="text-xs text-[var(--text-tertiary)]" htmlFor={`qty-${item.cartItemId}`}>{t("quantity")}</label>
+                        <QuantityInput
+                          key={cartItemQuantity(item)} // adet dışarıdan değişince girişi sıfırla
+                          id={`qty-${item.cartItemId}`}
+                          value={cartItemQuantity(item)}
+                          max={MAX_ORDER_QUANTITY}
+                          onCommit={(q) => setQuantity(item.cartItemId, q, MAX_ORDER_QUANTITY)}
+                        />
+                      </div>
+                    ) : null}
                     <div className="text-sm font-semibold text-[#FF6B35] mt-1">
                       {formatPrice(item.itemTotal, locale)}
+                      {cartItemQuantity(item) > 1 && (
+                        <span className="text-xs font-normal text-[var(--text-tertiary)] ml-1.5">
+                          ({cartItemQuantity(item)} × {formatPrice(item.itemTotal / cartItemQuantity(item), locale)} {t("unitPrice")})
+                        </span>
+                      )}
                     </div>
                   </div>
                   <button
@@ -360,5 +352,28 @@ export function CartDrawer() {
         )}
       </div>
     </>
+  );
+}
+
+/** Adet girişi: yazarken serbest, odak kaybında/Enter'da doğrulanıp (1–max) sepete işlenir. */
+function QuantityInput({ id, value, max, onCommit }: { id: string; value: number; max: number; onCommit: (q: number) => void }) {
+  const [text, setText] = useState(String(value));
+  function commit() {
+    const n = Number.parseInt(text, 10);
+    const q = Number.isFinite(n) ? Math.min(Math.max(n, 1), max) : value;
+    setText(String(q));
+    if (q !== value) onCommit(q);
+  }
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      value={text}
+      onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 5))}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
+      className="w-20 text-xs px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] focus:outline-none focus:border-[#FF6B35]"
+    />
   );
 }

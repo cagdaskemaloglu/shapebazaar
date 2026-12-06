@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRequestClient } from "@/lib/supabase/requestClient";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-const PRINTER_EARNING_RATE = 0.15;
-const DESIGNER_EARNING_RATE = 0.90; // model fiyatının %90'ı tasarımcıya
+import { calcPayouts } from "@shapebazaar/shared";
 
 /**
  * Müşteri "Teslim Aldım" dediğinde çağrılır.
@@ -12,6 +10,8 @@ const DESIGNER_EARNING_RATE = 0.90; // model fiyatının %90'ı tasarımcıya
  *   şartıyla) — bu sayede çift tıklama / route'un iki kez çağrılması çift ödemeye
  *   yol açmaz: sadece geçişi gerçekten yapan istek kazançları dağıtır.
  * - Yazıcı ortağına ve tasarımcı(lar)a kazançlarını cüzdanlarına yansıtır.
+ *   Kural (`calcPayouts`): tasarımcı = model ücretinin TAMAMI; site = platform komisyonu; yazıcı = toplam − komisyon − tasarımcı
+ *   (yazıcı filament ve kargoyu kendisi öder).
  */
 export async function POST(req: NextRequest) {
   const { orderId } = await req.json();
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     .eq("id", orderId)
     .eq("buyer_id", user.id)
     .eq("status", "shipped")
-    .select("id, total_amount, buyer_id")
+    .select("id, total_amount, platform_fee, buyer_id")
     .single();
 
   if (updateErr || !order) {
@@ -46,6 +46,21 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Kalemler: tasarımcı payı (model_price = satır toplamı, toptanda kademeli indirimli) ve yazıcı payı hesabının girdisi
+  const { data: items } = await admin
+    .from("order_items")
+    .select("model_id, model_title, model_price")
+    .eq("order_id", orderId);
+
+  const payouts = calcPayouts({
+    totalAmount: order.total_amount,
+    platformFee: order.platform_fee,
+    designerFees: (items ?? []).map((i) => (i.model_id && i.model_price > 0 ? i.model_price : 0)),
+  });
+  if (payouts.shortfall > 0) {
+    console.error("[confirm-delivery] yazıcı payı negatif çıktı (veri tutarsızlığı), order:", orderId, "eksik:", payouts.shortfall);
+  }
+
   // ── Yazıcı ortağı kazancı ──
   const { data: printJob } = await admin
     .from("print_jobs")
@@ -54,31 +69,30 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (printJob?.printer_id) {
-    const printerEarning = order.total_amount * PRINTER_EARNING_RATE;
-    const { error: pwErr } = await admin.from("wallet_transactions").insert({
-      user_id:      printJob.printer_id,
-      type:         "earn",
-      amount:       printerEarning,
-      description:  `Baskı kazancı — #${order.id.slice(0, 8)}`,
-      ref_order_id: order.id,
-    });
-    if (pwErr) console.error("[confirm-delivery] printer wallet insert error:", pwErr);
+    const printerEarning = payouts.printer;
+    if (printerEarning > 0) {
+      const { error: pwErr } = await admin.from("wallet_transactions").insert({
+        user_id:      printJob.printer_id,
+        type:         "earn",
+        amount:       printerEarning,
+        description:  `Baskı kazancı — #${order.id.slice(0, 8)}`,
+        ref_order_id: order.id,
+      });
+      if (pwErr) console.error("[confirm-delivery] printer wallet insert error:", pwErr);
 
-    const { error: prpcErr } = await admin.rpc("increment_wallet", { uid: printJob.printer_id, amount: printerEarning });
-    if (prpcErr) console.error("[confirm-delivery] printer increment_wallet error:", prpcErr);
+      const { error: prpcErr } = await admin.rpc("increment_wallet", { uid: printJob.printer_id, amount: printerEarning });
+      if (prpcErr) console.error("[confirm-delivery] printer increment_wallet error:", prpcErr);
+    }
   } else {
     console.error("[confirm-delivery] print_job / printer_id bulunamadı, order:", orderId);
   }
 
   // ── Tasarımcı kazançları (sipariş birden fazla model içerebilir) ──
-  const { data: items } = await admin
-    .from("order_items")
-    .select("model_id, model_title, model_price")
-    .eq("order_id", orderId);
-
   if (items) {
-    for (const item of items) {
-      if (!item.model_id || !item.model_price || item.model_price <= 0) continue;
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx];
+      const designerEarning = payouts.designers[idx];
+      if (!item.model_id || !(designerEarning > 0)) continue;
 
       const { data: model } = await admin
         .from("models")
@@ -88,7 +102,6 @@ export async function POST(req: NextRequest) {
 
       if (!model?.designer_id) continue;
 
-      const designerEarning = item.model_price * DESIGNER_EARNING_RATE;
       const { error: dwErr } = await admin.from("wallet_transactions").insert({
         user_id:      model.designer_id,
         type:         "earn",

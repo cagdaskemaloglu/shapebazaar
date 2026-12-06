@@ -112,7 +112,7 @@ tam URL'e çevirin. Ham path'i doğrudan `fetch()`'e vermek 404 verir.
 - **`Animated` kullanma** (bu kurulumda animasyon kareleri ekrana yansımıyor / görüntü geride kalıyor). `ModelCard` örneğini izle: state + `requestAnimationFrame`. Yeni animasyonu önce cihazda dene.
 - **`profiles` üzerinde `.select("*")` / `.select()` yok.** `useProfile`'daki gibi açık kolon listesi. Telefon/bakiye istemciden okunamaz.
 - **Hassas yazma yok:** sipariş, ödeme, çekim, fotoğraf onayı yalnız sunucu API'siyle. Kimlikli API için `lib/api.ts` (`apiPost`).
-- **Gizli sekmeler:** `(tabs)` altındaki detay ekranları `href: null`; yeni detay ekranı eklerken aynı kalıp (`key={id}` sarmalayıcı + odakta unmount).
+- **Gizli sekmeler:** `(tabs)` altındaki detay ekranları `HIDDEN_TAB_OPTIONS` ile tanımlanır (`tabBarButton: () => null` + `tabBarItemStyle: { display: "none" }`). **`href: null` KULLANMA:** Expo Router SDK 58'de bu `hidden: true` yapar ve odaktaki gizli sekme ilk sekmeye (Ana sayfa) geri yönlendirilir (karta dokununca ana sayfaya dönme hatası, 2 Kasım 2026). Yeni detay ekranı eklerken aynı kalıp (`key={id}` sarmalayıcı + odakta unmount).
 - **Modal/galeri:** "açık mı" ile "hangi öğe" ayrı state; kaydırma/olay işleyicileri `visible`'ı asla açmasın.
 - **i18n:** her metin TR+EN; anahtarlar eşit. Dil değişimi `setAppLanguage` ile (kalıcı).
 - **Hesap silme zorunlu (Apple 5.1.1(v))** — profilden erişilir; kuralları sunucuda (`docs/DECISIONS.md`).

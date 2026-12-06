@@ -3,10 +3,10 @@ import {
   SCALE_FACTOR,
   INFILL_FACTOR,
   SHIPPING_COST_TL,
-  PLATFORM_FEE_RATE,
   calcPrintCost,
   resolveWeightGrams,
 } from "./printPricing";
+import { MAX_QUANTITY, normalizeQuantity, priceLine } from "./bulkPricing";
 
 /**
  * SUNUCU TARAFI SEPET FİYATLAMASI
@@ -42,14 +42,20 @@ export interface PricedItem {
   infill: string;
   colorName: string;
   colorHex: string;
-  designPrice: number;
-  printCost: number;
+  quantity: number;               // 1–10000 (toptan: bkz. bulkPricing.ts)
+  tierMinQuantity: number;        // adedin girdiği basamaklı kademe (1, 10, 100, 1000, 10000)
+  designerFeeFactor: number;      // tasarımcı model ücreti çarpanı (kademeye göre)
+  platformFeeRate: number;        // uygulanan komisyon oranı (kalemde saklanır)
+  unitDesignPrice: number;        // birim tasarım ücreti (kademe çarpanı uygulanmış)
+  unitPrintCost: number;          // birim baskı ücreti
+  designPrice: number;            // SATIR toplamı: birim tasarım × adet (order_items.model_price; tasarımcı kazancının dayanağı)
+  printCost: number;              // SATIR toplamı: birim baskı × adet (order_items.print_cost)
   platformFee: number;
-  itemTotal: number;      // 2 ondalığa yuvarlanmış: tasarım + baskı + komisyon
+  itemTotal: number;              // 2 ondalığa yuvarlanmış satır toplamı: tasarım + baskı + komisyon (kargo hariç)
 }
 
 export type CartPricingError =
-  | "EMPTY_CART" | "TOO_MANY_ITEMS" | "INVALID_ITEM" | "INVALID_OPTION" | "MODEL_NOT_FOUND" | "MODEL_UNAVAILABLE";
+  | "EMPTY_CART" | "TOO_MANY_ITEMS" | "INVALID_ITEM" | "INVALID_OPTION" | "INVALID_QUANTITY" | "MODEL_NOT_FOUND" | "MODEL_UNAVAILABLE";
 
 export type CartPricingResult =
   | { ok: true; items: PricedItem[]; subtotal: number; shipping: number; grandTotal: number; platformFee: number }
@@ -70,11 +76,21 @@ export function collectModelIds(items: unknown): string[] | null {
   return [...ids];
 }
 
-/** Para birimini kuruş (tamsayı) üzerinden topla: kayan nokta hatası yüzünden iyzico "sepet toplamı tutmuyor" demesin. */
+/** Para birimini kuruş (tamsayı) üzerinden topla: kayan nokta hatası yüzünden ödeme sağlayıcısında "sepet toplamı tutmuyor" hatası çıkmasın. */
 const toKurus = (tl: number) => Math.round(tl * 100);
 const fromKurus = (k: number) => k / 100;
 
-export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow>): CartPricingResult {
+export interface PriceCartOptions {
+  /** İzin verilen azami adet (varsayılan 10.000). Toptan kapalıyken 1 verilir (bkz. `parseMaxOrderQuantity`). */
+  maxQuantity?: number;
+}
+
+export function priceCart(
+  rawItems: unknown,
+  models: Map<string, ModelPricingRow>,
+  options: PriceCartOptions = {},
+): CartPricingResult {
+  const maxQuantity = options.maxQuantity ?? MAX_QUANTITY;
   if (!Array.isArray(rawItems) || rawItems.length === 0) return fail("EMPTY_CART", "Sepet boş");
   if (rawItems.length > MAX_CART_ITEMS) return fail("TOO_MANY_ITEMS", `Sepette en fazla ${MAX_CART_ITEMS} ürün olabilir`);
 
@@ -99,6 +115,12 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
       return fail("INVALID_OPTION", "Geçersiz renk seçimi", modelId);
     }
 
+    // Adet: yok → 1 (eski mobil sürümler göndermez); geçersiz/üst sınır aşıldı → reddet (sessizce düzeltme)
+    const quantity = normalizeQuantity(it.quantity, maxQuantity);
+    if (quantity === null) {
+      return fail("INVALID_QUANTITY", `Adet 1 ile ${Math.min(maxQuantity, MAX_QUANTITY)} arasında tam sayı olmalıdır`, modelId);
+    }
+
     const model = models.get(modelId);
     if (!model) return fail("MODEL_NOT_FOUND", "Sepetteki bir model bulunamadı (silinmiş olabilir)", modelId);
     if (!model.is_published) return fail("MODEL_UNAVAILABLE", "Sepetteki bir model artık yayında değil", modelId);
@@ -108,10 +130,9 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
 
     const printCost = calcPrintCost(material, resolveWeightGrams(model.weight_grams), SCALE_FACTOR[scale], INFILL_FACTOR[infill]);
 
-    const designK = toKurus(designPrice);
-    const printK  = toKurus(printCost);
-    const itemFeeK = Math.round((designK + printK) * PLATFORM_FEE_RATE);
-    const itemTotalK = designK + printK + itemFeeK;
+    const line = priceLine(designPrice, printCost, quantity);
+    const itemTotalK = toKurus(line.itemTotal);
+    const itemFeeK = toKurus(line.platformFee);
 
     subtotalK += itemTotalK;
     feeK += itemFeeK;
@@ -120,10 +141,16 @@ export function priceCart(rawItems: unknown, models: Map<string, ModelPricingRow
       modelTitle: model.title ?? "Model",
       material, scale, infill,
       colorName, colorHex,
-      designPrice: fromKurus(designK),
-      printCost: fromKurus(printK),
-      platformFee: fromKurus(itemFeeK),
-      itemTotal: fromKurus(itemTotalK),
+      quantity: line.quantity,
+      tierMinQuantity: line.tierMinQuantity,
+      designerFeeFactor: line.designerFeeFactor,
+      platformFeeRate: line.platformFeeRate,
+      unitDesignPrice: line.unitDesignPrice,
+      unitPrintCost: line.unitPrintCost,
+      designPrice: line.designTotal,
+      printCost: line.printTotal,
+      platformFee: line.platformFee,
+      itemTotal: line.itemTotal,
     });
   }
 

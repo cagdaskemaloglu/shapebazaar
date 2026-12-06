@@ -46,7 +46,20 @@ UNION ALL SELECT 'profiles.wallet_balance: anon/authenticated OKUYAMAZ (012)',
 UNION ALL SELECT 'my_profile_private(): authenticated çağırabilir, anon çağıramaz (012)',
        CASE WHEN to_regprocedure('my_profile_private()') IS NULL THEN NULL
             ELSE has_function_privilege('authenticated', 'my_profile_private()', 'EXECUTE')
-             AND NOT has_function_privilege('anon', 'my_profile_private()', 'EXECUTE') END;
+             AND NOT has_function_privilege('anon', 'my_profile_private()', 'EXECUTE') END
+UNION ALL SELECT 'order_items: 013 adet kolonu var; authenticated INSERT/UPDATE/DELETE yapamaz (011+013)',
+       EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'order_items' AND column_name = 'quantity')
+       AND NOT has_table_privilege('authenticated', 'public.order_items', 'INSERT')
+       AND NOT has_table_privilege('authenticated', 'public.order_items', 'UPDATE')
+       AND NOT has_table_privilege('authenticated', 'public.order_items', 'DELETE')
+UNION ALL SELECT 'printer_profiles: 014 RLS açık; authenticated yalnız SELECT yapabilir',
+       EXISTS (SELECT 1 FROM pg_class WHERE oid = 'public.printer_profiles'::regclass AND relrowsecurity)
+       AND has_table_privilege('authenticated', 'public.printer_profiles', 'SELECT')
+       AND NOT has_table_privilege('authenticated', 'public.printer_profiles', 'INSERT')
+       AND NOT has_table_privilege('authenticated', 'public.printer_profiles', 'UPDATE')
+       AND NOT has_table_privilege('authenticated', 'public.printer_profiles', 'DELETE')
+       AND NOT has_table_privilege('anon', 'public.printer_profiles', 'SELECT');
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check

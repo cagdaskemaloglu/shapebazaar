@@ -17,6 +17,8 @@ interface ModelViewerProps {
   className?: string;
   toolbar?: boolean;
   onThumbnail?: (dataUrl: string) => void;
+  /** Model yüklenince ham sınır kutusu ölçüsü (modelin kendi birimi; STL/OBJ/3MF birim taşımaz → mm varsayılır). Ölçek/rotasyondan ÖNCE. */
+  onMeasured?: (size: { x: number; y: number; z: number }) => void;
   /** Euler rotasyon (radyan). Tasarımcının kaydettiği rotasyonu uygulamak için. */
   rotation?: { x: number; y: number; z: number };
 }
@@ -40,6 +42,7 @@ export function ModelViewer({
   className = "",
   toolbar = true,
   onThumbnail,
+  onMeasured,
   rotation,
 }: ModelViewerProps) {
   const t = useTranslations("modelViewer");
@@ -52,12 +55,14 @@ export function ModelViewer({
   const animRef     = useRef<number>(0);
   const colorRef    = useRef<string>(color ?? "#FF6B35");
   const onThumbnailRef = useRef<((dataUrl: string) => void) | undefined>(onThumbnail);
+  const onMeasuredRef  = useRef<((size: { x: number; y: number; z: number }) => void) | undefined>(onMeasured);
 
   const [status, setStatus] = useState<LoadStatus>("idle");
   const [error,  setError]  = useState("");
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => { onThumbnailRef.current = onThumbnail; }, [onThumbnail]);
+  useEffect(() => { onMeasuredRef.current = onMeasured; }, [onMeasured]);
 
   /* ── dark mode ── */
   useEffect(() => {
@@ -222,6 +227,7 @@ export function ModelViewer({
       const center = new THREE.Vector3();
       box.getSize(size);
       box.getCenter(center);
+      onMeasuredRef.current?.({ x: size.x, y: size.y, z: size.z });
       const maxDim = Math.max(size.x, size.y, size.z);
       const scale  = 4 / maxDim;
       object.scale.setScalar(scale);

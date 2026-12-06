@@ -85,9 +85,10 @@ Row Level Security (RLS) tüm tablolarda aktif.
 | Faz | İçerik | Durum |
 |-----|--------|-------|
 | Faz 2 | Three.js 3D Viewer (STL/OBJ/3MF), Model yükleme, Supabase Storage | ✅ Tamamlandı |
-| Faz 3 | İyzico ödeme entegrasyonu, Gerçek sipariş akışı, Puan sistemi | ✅ Tamamlandı |
+| Faz 3 | Ödeme entegrasyonu (başta İyzico, **şimdi PayTR**), Gerçek sipariş akışı, Puan sistemi | ✅ Tamamlandı |
 | Faz 4 | Yazıcı ortağı paneli, Kargo takibi, Admin paneli, E-posta bildirimleri | ✅ Tamamlandı |
 | Faz 5 | React Native / Expo mobil uygulama (alıcı akışı, v1) | 🚧 Planlama tamam, monorepo geçişi (Faz 0) tamamlandı — bkz. `docs/mobile/` |
+| Faz 10 | Toptan (1–10.000 adet, kademeli fiyat) ve çok yazıcılı üretim | 📝 Planlandı, kodlanmadı — bkz. `docs/TODO.md`, `docs/ARCHITECTURE.md` §9 |
 
 ## 🎨 Renk Paleti
 

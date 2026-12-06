@@ -8,8 +8,10 @@ import {
   Package, CheckCircle, Printer, ChevronDown, ChevronUp,
   Clock, Truck, AlertTriangle, User, MapPin, Box, Download
 } from "lucide-react";
-import { PRINT_PHOTO_MIN, evaluatePrintPhotoGate, type PrintPhotoGate } from "@shapebazaar/shared";
+import { PRINT_PHOTO_MIN, evaluatePrintPhotoGate, calcPayouts, type PrintPhotoGate, type PrinterProfile } from "@shapebazaar/shared";
 import { PrintPhotoUploader, type PartnerPhoto } from "@/components/partner/PrintPhotoUploader";
+import { PrinterProfileCard } from "@/components/partner/PrinterProfileCard";
+import { JobItemEstimate } from "@/components/partner/JobItemEstimate";
 
 interface OrderItem {
   id: string;
@@ -22,6 +24,12 @@ interface OrderItem {
   scale_percent: number | null;
   infill: string | null;
   item_total: number;
+  model_price?: number | null; // satır toplamı = tasarımcıya giden pay (yazıcı kazancı hesabı)
+  quantity?: number | null; // 013: adet (yoksa 1)
+  model_weight_grams?: number | null;   // 10.3: süre/kapasite tahmini girdileri
+  model_dimension_x?: number | null;
+  model_dimension_y?: number | null;
+  model_dimension_z?: number | null;
   photos?: PartnerPhoto[];
 }
 
@@ -40,6 +48,7 @@ interface PrintJob {
   order: {
     id: string;
     total_amount: number;
+    platform_fee?: number | null;
     shipping_cost: number;
     city: string | null;
     district: string | null;
@@ -50,7 +59,6 @@ interface PrintJob {
   items: OrderItem[];
 }
 
-const PRINTER_EARNING_RATE = 0.15;
 
 function getTimeLeft(deadline: string | null, t: ReturnType<typeof useTranslations>): { text: string; urgent: boolean } | null {
   if (!deadline) return null;
@@ -132,6 +140,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
   const [photoWarningJobId, setPhotoWarningJobId] = useState<string | null>(null);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [partnerRegion,   setPartnerRegion]   = useState<string>("TR");
+  const [printerProfile,  setPrinterProfile]  = useState<PrinterProfile | null>(null);
 
   const [downloading,   setDownloading]   = useState<string | null>(null);
   const [downloadFiles, setDownloadFiles] = useState<Record<string, { modelId: string; title: string; filename: string; url: string }[]>>({});
@@ -175,6 +184,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
     }
     const data = await res.json();
     setPartnerRegion(data.partnerRegion ?? "TR");
+    setPrinterProfile(data.printerProfile ?? null);
     setPoolJobs(data.poolJobs ?? []);
     setMyJobs(data.myJobs ?? []);
     setEarnings(data.earnings ?? 0);
@@ -307,6 +317,9 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
         </div>
       </div>
 
+      {/* Yazıcı profili (tabla ölçüsü, malzemeler): süre/kapasite tahmini ve ileride iş eşleştirme için */}
+      {!loading && <PrinterProfileCard key={printerProfile ? "p" : "n"} profile={printerProfile} onSaved={setPrinterProfile} />}
+
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         {[
@@ -366,7 +379,8 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
             const order          = job.order;
             const items          = job.items;
             const isExpanded     = expanded.has(job.id);
-            const earning        = (order?.total_amount ?? 0) * PRINTER_EARNING_RATE;
+            // Yazıcı kazancı = toplam − site komisyonu − tasarımcı payı (filament ve kargo yazıcıya ait); sunucudaki kuralla aynı
+            const earning        = calcPayouts({ totalAmount: order?.total_amount ?? 0, platformFee: order?.platform_fee, designerFees: items.map((i) => i.model_price ?? 0) }).printer;
             const isMine         = job.printer_id === userId;
             const isClaimed      = job.status === "claimed";
             const claimedByOther = isClaimed && !isMine;
@@ -520,13 +534,16 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
                               <div className="flex items-center gap-3">
                                 <div className="w-4 h-4 rounded-full shrink-0 border border-[var(--border)]" style={{ background: item.color_hex ?? "#ccc" }} />
                                 <div className="flex-1 min-w-0">
-                                  <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.model_title}</div>
+                                  <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.model_title}{(item.quantity ?? 1) > 1 && (
+                                  <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-[#FF6B35]/15 text-[#FF6B35] text-xs font-bold align-middle">×{item.quantity}</span>
+                                    )}</div>
                                   <div className="text-xs text-[var(--text-tertiary)]">
                                     {item.material}
                                     {item.scale_percent ? ` · %${item.scale_percent}` : ""}
                                     {item.infill ? ` · ${item.infill}` : ""}
                                     {item.color_name ? ` · ${item.color_name}` : ""}
                                   </div>
+                                  <JobItemEstimate item={item} profile={printerProfile} />
                                 </div>
                                 <div className="text-sm font-medium text-[var(--text-primary)] shrink-0">{formatPrice(item.item_total)}</div>
                                 {canDownload && (
@@ -583,7 +600,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
                         <span className="font-medium text-[var(--text-primary)]">{formatPrice(order?.total_amount ?? 0)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-[var(--text-tertiary)]">{t("myEarning", { rate: PRINTER_EARNING_RATE * 100 })}</span>
+                        <span className="text-[var(--text-tertiary)]">{t("myEarning")}</span>
                         <span className="font-semibold text-[#10B981]">+{formatPrice(earning)}</span>
                       </div>
                     </div>

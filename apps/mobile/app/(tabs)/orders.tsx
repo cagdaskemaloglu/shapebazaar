@@ -123,7 +123,7 @@ export default function OrdersScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor="#FF6B35" />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator className="my-4" color="#FF6B35" /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator className="my-4" color="#FF6B35" /> : undefined}
           ListEmptyComponent={
             <View className="items-center mt-16 px-8">
               <Package size={32} color="#94A3B8" />

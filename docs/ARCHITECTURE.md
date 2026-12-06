@@ -14,7 +14,7 @@
 **İki yazma yolu var ve ayrımı önemli:** (a) *tarayıcı/mobil → Supabase doğrudan*: RLS + kolon yetkileri + tetikleyicilerle sınırlı; (b) *istemci → Next.js API → service-role*: para, sipariş, yazıcı işi, fotoğraf, cüzdan gibi her hassas yazma burada.
 
 ## 2. Web (apps/web)
-- **Yönlendirme:** `/[locale]/…` (tr, en) next-intl; middleware (Next.js 16'da `proxy` olarak da anılır) `/dashboard`, `/upload`, `/profile`, `/orders` yollarını korur; `/api/*` ona takılmaz (her route kendi kimlik doğrulamasını yapar).
+- **Yönlendirme:** `/[locale]/…` (tr, en) next-intl; `apps/web/src/proxy.ts` (Next.js 16 `proxy` kuralı; 4 Kasım 2026'da `middleware.ts`'den taşındı) `/dashboard`, `/upload`, `/profile`, `/orders` yollarını korur; `/api/*` ona takılmaz (her route kendi kimlik doğrulamasını yapar).
 - **Kimlik:** Supabase Auth (e-posta/şifre, Google). Sunucuda `createClient()` (cookie), API route'larında `createRequestClient(req)` **hem cookie hem `Authorization: Bearer`** kabul eder (mobil için). Service-role: `createAdminClient()`. Admin kontrolü `requireAdmin()` (`profiles.role = 'admin'`).
 - **Başlıca sayfalar:** katalog/ürün (3D viewer), sepet çekmecesi, dashboard (siparişlerim, modellerim, tasarımcı istatistik, yazıcı işleri, cüzdan, ayarlar), partner paneli, admin paneli (onaylar, siparişler, fotoğraflar, katalog, iadeler, çekimler, raporlar), `/payment/success|failed`, `/account/delete`, `/privacy`, `/terms`, `/cookies`, `/contact`.
 - **API (başlıca):**
@@ -74,7 +74,7 @@ Alıcı "Teslim aldım" der (`confirm-delivery`) → sipariş `delivered`; kazan
 | GitHub Actions | `supabase db push` (CI) | Secret'lar (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`) düzeltilecek; geçmiş onarımı gerekir |
 
 ## 6. Ortam değişkenleri (adlar; değerler repo'da YOK)
-- **Web (Vercel):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `PAYTR_MERCHANT_ID`, `PAYTR_MERCHANT_KEY`, `PAYTR_MERCHANT_SALT`, `PAYTR_TEST_MODE` (`0`/`1` açıkça), `RESEND_API_KEY`, `CRON_SECRET`, `ADMIN_SETUP_KEY` (ilk admin oluşturulunca **sil**).
+- **Web (Vercel):** `NEXT_PUBLIC_MAX_ORDER_QUANTITY` (toptan anahtarı: bir kalem için azami adet, 1–10000; yok = 1 = kapalı), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `PAYTR_MERCHANT_ID`, `PAYTR_MERCHANT_KEY`, `PAYTR_MERCHANT_SALT`, `PAYTR_TEST_MODE` (`0`/`1` açıkça), `RESEND_API_KEY`, `CRON_SECRET`, `ADMIN_SETUP_KEY` (ilk admin oluşturulunca **sil**).
 - **Mobil (`apps/mobile/.env`, EAS'ta `eas env`):** `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_WEB_URL`.
 
 ## 7. Depolama (Supabase Storage)
@@ -88,3 +88,45 @@ Alıcı "Teslim aldım" der (`confirm-delivery`) → sipariş `delivered`; kazan
 | printer_partner (onaylı) | havuz, üstlenme, baskı, fotoğraf, kargo, kazanç, çekim |
 | admin | onaylar, siparişler, partnerler, çekimler, fotoğraf onayı/vitrin, katalog silme, iade |
 Ayrıntılı politika/kolon yetkileri: `DATABASE.md`.
+
+## 9. Hedef mimari: toptan ve çok yazıcılı üretim (10.2 kısmen UYGULANDI; geri kalanı PLANLANAN)
+
+> **Faz 10.2'de UYGULANAN kısım (1 Kasım 2026):** adet (1–10000) ve basamaklı kademe fiyatı, tek yazıcılı. Fiyat: `packages/shared/src/pricing/bulkPricing.ts` (`BULK_TIERS`, `priceLine`, `normalizeQuantity`) → `priceCart` (sunucu) ve `buildCartItem` (istemci) aynı kuruş hesabını kullanır. Veri: `order_items.quantity / tier_min_quantity / designer_fee_factor / platform_fee_rate` (migration 013); `model_price/print_cost/item_total` = SATIR toplamı. Akış: istemci adedi gönderir → `payment/init` sunucuda doğrular (üst sınır `NEXT_PUBLIC_MAX_ORDER_QUANTITY`, varsayılan 1) ve fiyatlar → PayTR sepeti satır toplamıyla. **Kazanç dağıtımı (4 Kasım 2026):** `packages/shared/src/pricing/payouts.ts` (`calcPayouts`): tasarımcı = model ücretinin tamamı, site = `orders.platform_fee`, yazıcı = toplam − komisyon − tasarımcı; `confirm-delivery` ve yazıcı paneli aynı fonksiyonu kullanır. **Faz 10.3 (4 Kasım 2026):** `printer_profiles` tablosu (migration 014) ve `GET/PUT /api/partner/printer-profile`; `packages/shared/src/production/` (`calcPlateCapacity`, `estimatePlateHours`, `estimateJob`, `parsePrinterProfile`) — tabla kapasitesi ve KABA süre tahmini; model ölçüsü için mevcut `models.dimension_x/y/z` kullanılır (yeni bounding box kolonu gerekmedi; yükleme ekranı 3D dosyadan otomatik doldurur). **Hâlâ taslak olanlar:** 9.3'teki `print_job_batches`; 9.4'teki bölme/QC/konsolidasyon; slicer tabanlı gerçek süre ve nesting.
+>
+> **Durum: taslak (uygulanmayan kısımlar için).** Bu bölüm proje sahibinin vizyonunu (bkz. `CLAUDE.md` "Vizyon") ve Claude'un önerdiği veri/akış taslağını anlatır. Yukarıdaki §1–§8 **bugünkü gerçek** sistemdir; burası henüz uygulanmamıştır. Alt maddelerin `[Vizyon]`/`[Öneri]` ayrımı ve açık kararlar `TODO.md`'dedir. Uygulandıkça ilgili kısım §4'e taşınır.
+
+### 9.1 Vizyondan gelen sabitler (proje sahibi)
+- Ürün sayfaları **1 adetten başlar**; tekli satış değişmeden sürer.
+- Adet **1–10.000**; müşteri özel adet girebilir. Toptan için ayrı fiyat; **üretici ve site komisyonu** azalır; kademeler **10 / 100 / 1000 / 10000**.
+- Sonraki aşama: **tabla başına adet** ve **yazıcı başına üretim süresi** hesapları.
+
+### 9.2 Bugünkü yapının toptanı engelleyen noktaları
+| Bugün | Sorun |
+|---|---|
+| ~~Sepet kaleminde adet yok~~ | ✅ 10.2'de çözüldü (adet + basamaklı kademe) |
+| `print_jobs.order_id UNIQUE`, bir iş = tek yazıcı | Sipariş birden çok yazıcıya bölünemiyor |
+| Fiyat = gram×malzeme + sabit ₺50 + %10 komisyon, kargo sabit ₺150 | Adetle/kademeyle ölçeklenmiyor; kurulum maliyeti birim başına tekrarlanır; maliyetin ana kalemi olan **baskı süresi** yok |
+| Yazıcı profilinde makine/tabla/malzeme/kapasite yok; iş "ilk gören üstlenir" | Dağıtım için uygun yazıcı bilinemiyor |
+| ≥2 fotoğraf + admin onayı her ürün için | Toptanda admin darboğazı |
+| Sipariş durum makinesi tek parça (`paid→…→delivered`) | Kısmi parti/kısmi teslim yok |
+
+### 9.3 Önerilen veri modeli (taslak — `[Öneri]`, kesinleşmedi)
+- `order_items.quantity` (1–10000, sunucuda zorunlu doğrulama) ve kalemde **sipariş anındaki** kademe/komisyon oranları (`unit_price`, `tier`, `platform_fee_rate`, `printer_share_rate`).
+- `print_job_batches` (taslak ad): `job_id → print_jobs`, `printer_id`, `quantity`, `status` (`available → claimed → printing → done | failed`), `deadline`, `printed_at`. Mevcut tek-yazıcı akışı **tek partili iş** olarak çalışmaya devam eder (geriye uyumluluk). `print_jobs.status` partilerden türetilir.
+- `printer_profiles` (taslak ad): `printer_id`, makine modeli, **tabla ölçüsü (X×Y×Z)**, desteklenen malzemeler, renk stoğu, haftalık kapasite, tipik teslim süresi, performans metrikleri.
+- `models` üzerinde sınır kutusu (bounding box) ölçüsü: tabla yerleşimi için (bugün yalnız `weight_grams` var; yoksa 50 g varsayılır).
+- Yeni tablolarda: RLS açık, kullanıcıdan yazma yetkisi yok, hassas yazma service-role (bkz. `SECURITY.md` §4).
+
+### 9.4 Önerilen akış (taslak)
+1. **Fiyat:** istemci adedi gönderir → sunucu `priceCart` ile **kademeye göre** birim ve toplamı hesaplar (kuruş/tamsayı); komisyon oranı kademeye bağlı; kurulum maliyeti adetle paylaşılır. İstemci toplamı farklıysa `409 PRICE_CHANGED` (mevcut mantık).
+2. **Ödeme:** değişmez (PayTR bildirimi tek doğruluk kaynağı). Büyük tutarlar için limit/taksit/fatura konuları `TODO.md` B11.
+3. **Bölme (callback sonrası):** `print_jobs` açıldıktan sonra bir **bölücü** adedi uygun yazıcılara partilere ayırır (yetenek, kapasite, bölge, teslim süresi). Hesap zaman aşımı riski taşıyorsa kuyruk/arka plan işi (`TODO.md` B14). Atama modeli (havuz/otomatik/hibrit) açık karar C5.
+4. **Üretim:** yazıcı kendi partisini üstlenir/basar; kalite kontrolü toptanda parti başına örnekleme/ölçü kontrolü (bugünkü ≥2 fotoğraf kuralı tek parça sipariş için kalır).
+5. **Sevkiyat:** toplama noktası mı doğrudan mı (C3); çok paketli takip; "tümü geldi" teslim onayı.
+6. **Kazanç:** kalemde saklanan oranlarla teslim onayında dağıtılır (kısmi teslimde zamanlama C4).
+7. **Arıza:** süresi dolan/başarısız parti başka yazıcıya geçer (mevcut `reset-print-jobs` cron'u parti düzeyine genişler).
+
+### 9.5 Tabla ve süre hesabı (ileri aşama — vizyon)
+- **Tabla kapasitesi:** model sınır kutusu × ölçek × tabla ölçüsü → bir turda kaç adet sığar (2B yerleştirme).
+- **Süre:** tur sayısı = ⌈adet ÷ tabla kapasitesi⌉; yazıcı başına süre = tur sayısı × tur süresi. Tur süresi ilk aşamada hacim/ağırlık, dolgu ve malzemeden **kaba tahmin**, ileride sunucu tarafı slicer tahmini. Hata payı açıkça gösterilmeli.
+- Çıktılar: toptan fiyat (makine saati), bölme dağılımı, teslim süresi tahmini.

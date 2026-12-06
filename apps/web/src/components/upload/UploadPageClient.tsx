@@ -166,6 +166,18 @@ export function UploadPageClient() {
   function formatRad(rad: number) {
     return `${Math.round((rad * 180) / Math.PI) % 360}°`;
   }
+  // 3D dosyadan ölçüler (mm varsayılır) → boş boyut alanlarını otomatik doldur; tasarımcı değiştirebilir.
+  // Ölçü, tabla/süre tahmini (Faz 10.3) için kullanılır. Alan doluysa (elle girildiyse) dokunma.
+  const handleMeasured = useCallback((size: { x: number; y: number; z: number }) => {
+    const fmt = (n: number) => String(Math.round(n * 10) / 10);
+    setMeta((m) => ({
+      ...m,
+      dimensionX: m.dimensionX || fmt(size.x),
+      dimensionY: m.dimensionY || fmt(size.y),
+      dimensionZ: m.dimensionZ || fmt(size.z),
+    }));
+  }, []);
+
   const handleThumbnail = useCallback((dataUrl: string) => {
     thumbnailDataUrlRef.current = dataUrl;
   }, []);
@@ -317,7 +329,7 @@ export function UploadPageClient() {
         {/* LEFT: viewer + rotation + photos */}
         <div className="flex flex-col gap-4">
           <div className="h-80 lg:h-[420px] bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl overflow-hidden">
-            <ModelViewer file={file ?? undefined} toolbar rotation={rotation} onThumbnail={handleThumbnail} />
+            <ModelViewer file={file ?? undefined} toolbar rotation={rotation} onThumbnail={handleThumbnail} onMeasured={handleMeasured} />
           </div>
 
           {/* Rotation controls */}

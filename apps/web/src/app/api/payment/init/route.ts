@@ -5,6 +5,7 @@ import {
   getPaytrConfig, createPaytrToken, orderIdToOid, clientIp, PAYTR_PAYMENT_URL,
 } from "@/lib/paytr";
 import { SITE_URL } from "@/lib/siteUrl";
+import { MAX_ORDER_QUANTITY } from "@/lib/orderLimits";
 import { collectModelIds, priceCart, PRICE_TOLERANCE_TL, normalizeTrPhone, type ModelPricingRow } from "@shapebazaar/shared";
 
 export async function POST(req: NextRequest) {
@@ -46,7 +47,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Fiyat hesaplanamadı" }, { status: 500 });
     }
 
-    const priced = priceCart(body.items, new Map((modelRows ?? []).map((m) => [m.id, m as ModelPricingRow])));
+    const priced = priceCart(
+      body.items,
+      new Map((modelRows ?? []).map((m) => [m.id, m as ModelPricingRow])),
+      { maxQuantity: MAX_ORDER_QUANTITY }, // toptan kapalıysa 1; adet ve kademe fiyatı YALNIZ sunucuda hesaplanır
+    );
     if (!priced.ok) return NextResponse.json({ error: priced.message, code: priced.code }, { status: 400 });
 
     // İstemcinin gördüğü toplam sunucununkinden farklıysa (tasarımcı fiyatı değiştirdi, eski sepet) kullanıcı
@@ -112,9 +117,14 @@ export async function POST(req: NextRequest) {
         color_hex:     item.colorHex,
         scale_percent: parseFloat(item.scale) || 100, // "Özel" → NaN → 100
         infill:        item.infill,
+        // 013: model_price / print_cost / item_total SATIR toplamıdır (birim × adet; tasarım ücreti kademeli)
         model_price:   item.designPrice,
         print_cost:    item.printCost,
         item_total:    item.itemTotal,
+        quantity:            item.quantity,
+        tier_min_quantity:   item.tierMinQuantity,
+        designer_fee_factor: item.designerFeeFactor,
+        platform_fee_rate:   item.platformFeeRate,
       }))
     );
 
@@ -134,7 +144,12 @@ export async function POST(req: NextRequest) {
         email:       user.email ?? `${oid}@shapebazaar.com`,
         amountKurus: Math.round(grandTotal * 100),
         basket: [
-          ...items.map((i): [string, string, number] => [i.modelTitle.slice(0, 60), i.itemTotal.toFixed(2), 1]),
+          // PayTR sepetinde satır = [ad, birim fiyat, adet]; toplam payment_amount ile tutmalı → satır toplamı × 1 adet gönderilir
+          ...items.map((i): [string, string, number] => [
+            (i.quantity > 1 ? `${i.modelTitle.slice(0, 50)} x${i.quantity}` : i.modelTitle).slice(0, 60),
+            i.itemTotal.toFixed(2),
+            1,
+          ]),
           ["Kargo", shipping.toFixed(2), 1],
         ],
         userName:    address.name,

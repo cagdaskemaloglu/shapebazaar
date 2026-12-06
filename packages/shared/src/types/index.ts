@@ -66,8 +66,12 @@ export interface OrderItem {
   color_hex: string | null;
   scale_percent: number;
   infill: string | null;
-  model_price: number;
-  print_cost: number;
+  quantity: number;               // 013: 1–10000 (eski kayıtlar 1)
+  tier_min_quantity: number;      // 013: sipariş anındaki basamaklı kademe (1, 10, 100, 1000, 10000)
+  designer_fee_factor: number;    // 013: sipariş anındaki tasarımcı ücreti çarpanı
+  platform_fee_rate: number | null; // 013: sipariş anındaki komisyon oranı (eski kayıtlarda null)
+  model_price: number;            // SATIR toplamı (birim tasarım ücreti × adet; tasarımcı kazancının dayanağı)
+  print_cost: number;             // SATIR toplamı (birim baskı × adet)
   item_total: number;
 }
 

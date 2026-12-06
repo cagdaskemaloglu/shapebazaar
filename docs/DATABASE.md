@@ -11,7 +11,7 @@
 | `model_images` | ek görseller (panelden oluşturulmuş; migration yok) |
 | `model_ratings` | `user_id`, `model_id`, puan/yorum; ekleme için **satın alma şartı** (sipariş `shipped/delivered`) |
 | `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at` |
-| `order_items` | `order_id`, `model_id` (model silinince NULL), `model_title`, `material`, `color_name/hex`, `scale_percent`, `infill`, `model_price` (tasarımcı kazancının dayanağı), `print_cost`, `item_total` |
+| `order_items` | `order_id`, `model_id` (model silinince NULL), `model_title`, `material`, `color_name/hex`, `scale_percent`, `infill`, `model_price` (tasarımcı kazancının dayanağı), `print_cost`, `item_total` (013 sonrası üçü de SATIR toplamı = birim × adet), `quantity` (1–10000), `tier_min_quantity` (1/10/100/1000/10000), `designer_fee_factor`, `platform_fee_rate` (013 öncesi NULL) |
 | `print_jobs` | `order_id` (UNIQUE), `printer_id`, `status`, `region`, `claimed_at`, `printed_at`, `deadline`, `printer_notes`, **`photos_required`** |
 | `print_photos` | `order_item_id`, `print_job_id`, `model_id`, `printer_id`, `photo_path`, `thumb_path`, `status` (pending/approved), sipariş bilgisi kopyası (`material`, `color_name`, `scale_percent`) |
 | `wallet_transactions` | `user_id`, `type` (`earn`/`spend`/`refund`/`admin_adjustment`), `amount` (pozitif), `description`, `ref_order_id` |
@@ -68,6 +68,8 @@
 | 010 | güvenlik sıkılaştırma + çekim muhasebesi | **önce DB** (çekim API'si/admin route fonksiyonlara bağlı); sonra kodu hemen deploy et (eski dashboard doğrudan çekim insert'i 010'dan sonra çalışmaz) |
 | 011 | canlıdaki tehlikeli politikaların temizliği | bağımsız (tüm yazmalar service-role) |
 | 012 | `profiles` telefon/bakiye gizliliği, `my_profile_private()` | **önce KOD** (`dashboard/page.tsx`, `payment/init` güncel), sonra 012 |
+| 014 | `printer_profiles`: yazıcı ortağı makine profili (Faz 10.3) — tabla ölçüsü, malzemeler, günlük baskı süresi. RLS: yalnız sahibi ve admin okur; istemciye yazma yetkisi YOK (yazma `PUT /api/partner/printer-profile` ile service-role) | **önce DB (014), sonra kod** (yeni kod bu tabloyu okur/yazar; eski kod 014'ten etkilenmez) |
+| 013 | `order_items` adet + toptan kademe kolonları (Faz 10.2) | **önce DB (013), sonra kod** (yeni kod bu kolonlara yazar/okur; eski kod 013'ten etkilenmez) |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları
