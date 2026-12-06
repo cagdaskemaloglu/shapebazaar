@@ -16,6 +16,7 @@ export interface OrderItemRow {
   material: string | null;
   color_name: string | null;
   scale_percent: number | null;
+  quantity: number | null;
   item_total: number | null;
   print_cost: number | null;
 }
@@ -76,7 +77,7 @@ export async function fetchOrderDetail(
       id, status, total_amount, shipping_cost,
       recipient_name, address_line1, address_line2, city, district, phone,
       created_at, paid_at, tracking_number, cargo_company,
-      order_items(id, model_id, model_title, material, color_name, scale_percent, item_total, print_cost)
+      order_items(id, model_id, model_title, material, color_name, scale_percent, quantity, item_total, print_cost)
     `)
     .eq("id", orderId)
     .eq("buyer_id", buyerId)

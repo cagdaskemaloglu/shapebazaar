@@ -234,7 +234,7 @@ export default function CheckoutScreen() {
           // sonuç sayfasını WebView'de hiç yüklemeden native ekrana geçiyoruz.
           onShouldStartLoadWithRequest={(req) => !handleNavigation(req.url)}
           // Yedek: bazı sürümlerde redirect sonrası sadece bu event gelebilir.
-          onNavigationStateChange={(nav: WebViewNavigation) => { handleNavigation(nav.url); }}
+          onNavigationStateChange={(nav: WebViewNavigation): void => { handleNavigation(nav.url); }}
         />
       )}
 

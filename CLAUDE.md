@@ -5,12 +5,14 @@
 
 ## Proje nedir?
 **ShapeBazaar**, 3D baskı pazaryeri. **Tasarımcılar** 3D model yükler; **alıcılar** modeli 3D viewer'da inceleyip malzeme/renk/ölçek/dolgu seçerek sipariş verir ve öder; **onaylı yazıcı ortakları** siparişi basıp kargolar; alıcı teslimi onaylayınca kazançlar tasarımcı ve yazıcı cüzdanlarına yazılır. Canlı site: `https://www.shapebazaar.com` (TR/EN).
+**Amaç (tasarım ve geliştirme kararlarında pusula):** herkesin ve üreticilerin dünya çapındaki modelleri **lisanslı** biçimde bulup **kendi ülkelerindeki yazıcı sahiplerine** bastırıp teslim almasını sağlamak — küresel katalog, yerel üretim. Şu an operasyon Türkiye'de (PayTR, ₺); metinlerde ülkeye özgü iddia yerine "yerel yazıcı" dili kullanılır.
+**Arayüz tercihi:** formlar **tek sayfa** (adım/slayt yok) — web ve mobil.
 İki istemci: **web** (Next.js, tüm roller) ve **mobil** (Expo, v1'de yalnızca alıcı akışı + profil).
 
 ## Repo haritası (npm workspaces monorepo)
 ```
 apps/web/        Next.js 16 (App Router), TypeScript, Tailwind, next-intl (/tr, /en), Supabase SSR. Vercel'e buradan deploy (Root Directory = apps/web)
-apps/mobile/     Expo SDK 57, expo-router, NativeWind, three/expo-gl, i18next. Expo Go ile geliştirilir
+apps/mobile/     Expo SDK 58 (RN 0.88, React 19.3), expo-router, NativeWind, three/expo-gl, i18next. Expo Go ile geliştirilir
 packages/shared/ @shapebazaar/shared — fiyat motoru, sepet store'u, sorgular, tipler, sabitler (web + mobil ortak)
 supabase/migrations/  NNN_*.sql — veritabanı değişikliklerinin TEK doğruluk kaynağı
 supabase/checks/      canlı veritabanını doğrulayan, SADECE OKUYAN sorgular (security_audit.sql, photo_feature_check.sql)

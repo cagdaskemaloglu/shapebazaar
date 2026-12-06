@@ -252,7 +252,10 @@ function OrderDetailScreen({ id }: { id: string }) {
             return (
               <View key={it.id ?? idx} className={`flex-row items-start justify-between ${idx > 0 ? "mt-3 pt-3 border-t border-slate-100" : ""}`}>
                 <View className="flex-1 pr-3">
-                  <Text className="text-sm font-medium text-brand-dark">{it.model_title ?? t("orders.untitled")}</Text>
+                  <Text className="text-sm font-medium text-brand-dark">
+                    {it.model_title ?? t("orders.untitled")}
+                    {(it.quantity ?? 1) > 1 ? <Text className="text-brand-orange font-semibold">{`  ×${it.quantity}`}</Text> : null}
+                  </Text>
                   {meta ? <Text className="text-xs text-slate-400 mt-0.5">{meta}</Text> : null}
                 </View>
                 <Text className="text-sm text-brand-dark">{formatMoney(it.item_total)}</Text>

@@ -38,7 +38,7 @@ export default async function OrderTrackingPage({ params }: Props) {
   // Sipariş ürünlerini çek
   const { data: items } = await supabase
     .from("order_items")
-    .select("model_id, model_title, material, color_name, scale_percent, item_total, print_cost")
+    .select("model_id, model_title, material, color_name, scale_percent, quantity, item_total, print_cost")
     .eq("order_id", id);
 
   return (

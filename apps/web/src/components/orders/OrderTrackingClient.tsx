@@ -34,6 +34,7 @@ interface OrderItem {
   material: string;
   color_name: string | null;
   scale_percent: number | null;
+  quantity?: number | null; // 013: adet (yoksa 1)
   item_total: number;
   print_cost: number;
 }
@@ -216,7 +217,9 @@ export function OrderTrackingClient({ order, items, locale }: Props) {
           {items.map((item, i) => (
             <div key={i} className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.model_title}</div>
+                <div className="text-sm font-medium text-[var(--text-primary)] truncate">{item.model_title}{(item.quantity ?? 1) > 1 && (
+                  <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-[#FF6B35]/15 text-[#FF6B35] text-xs font-bold align-middle">×{item.quantity}</span>
+                )}</div>
                 <div className="text-xs text-[var(--text-tertiary)] mt-0.5">
                   {item.material}
                   {item.color_name && ` · ${item.color_name}`}

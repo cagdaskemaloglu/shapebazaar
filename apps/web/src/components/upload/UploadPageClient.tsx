@@ -7,7 +7,7 @@ import { createModel } from "@/lib/models";
 import { useDropzone } from "react-dropzone";
 import {
   Upload, CheckCircle, AlertCircle, FileBox,
-  Tag, ChevronRight, X, Info,
+  Tag, X, Info,
   Layers, Globe, Lock, RotateCcw, ImagePlus, Trash2,
 } from "lucide-react";
 import { ModelViewer } from "@/components/viewer/ModelViewer";
@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { useTranslations, useLocale } from "next-intl";
 
 /* ── Types ── */
-type Step = "file" | "details" | "pricing" | "review";
 interface ModelMeta {
   title: string; titleEn: string; description: string; descriptionEn: string;
   category: number | ""; tags: string;
@@ -50,25 +49,17 @@ const ACCEPTED_FORMATS = {
   "application/vnd.ms-package.3dmanufacturing": [".3mf"],
 };
 const MAX_SIZE_MB = 50;
-const STEP_IDS: Step[] = ["file", "details", "pricing", "review"];
 
 export function UploadPageClient() {
   const t      = useTranslations("upload");
   const locale = useLocale();
 
-  const STEPS = [
-    { id: "file"    as Step, label: t("stepFile")    },
-    { id: "details" as Step, label: t("stepDetails") },
-    { id: "pricing" as Step, label: t("stepPricing") },
-    { id: "review"  as Step, label: t("stepReview")  },
-  ];
   const LICENSES = [
     { ...LICENSE_META[0], label: t("licenseStandard"), desc: t("licenseStandardDesc") },
     { ...LICENSE_META[1], label: t("licenseMulti"),     desc: t("licenseMultiDesc")    },
     { ...LICENSE_META[2], label: t("licenseOpen"),      desc: t("licenseOpenDesc")     },
   ];
 
-  const [step, setStep]             = useState<Step>("file");
   const [file, setFile]             = useState<File | null>(null);
   const [fileError, setFileError]   = useState("");
   const [uploading, setUploading]   = useState(false);
@@ -137,24 +128,14 @@ export function UploadPageClient() {
   function updateMeta(key: keyof ModelMeta, value: string | boolean | number) {
     setMeta((m) => ({ ...m, [key]: value }));
   }
-  function canAdvance() {
-    if (step === "file")    return !!file;
-    if (step === "details") return meta.title.trim().length > 2 && meta.titleEn.trim().length > 2
-      && meta.description.trim().length > 0 && meta.descriptionEn.trim().length > 0
-      && !!meta.category; // ağırlık isteğe bağlı: sunucu dosyadan hesaplar (014)
-    if (step === "pricing") return meta.isFree || parseFloat(meta.basePrice) > 0;
-    return true;
-  }
-  function nextStep() {
-    const order: Step[] = ["file", "details", "pricing", "review"];
-    const idx = order.indexOf(step);
-    if (idx < order.length - 1) setStep(order[idx + 1]);
-  }
-  function prevStep() {
-    const order: Step[] = ["file", "details", "pricing", "review"];
-    const idx = order.indexOf(step);
-    if (idx > 0) setStep(order[idx - 1]);
-  }
+  // Tek sayfa: eksik zorunlu alanlar (yayınla düğmesi bunlar dolunca açılır)
+  const missing: string[] = [
+    !file && t("stepFile"),
+    (meta.title.trim().length <= 2 || meta.titleEn.trim().length <= 2) && t("titleTr"),
+    (!meta.description.trim() || !meta.descriptionEn.trim()) && t("descTr"),
+    !meta.category && t("category"),
+    !(meta.isFree || parseFloat(meta.basePrice) > 0) && t("priceLabel"),
+  ].filter((x): x is string => typeof x === "string"); // ağırlık isteğe bağlı: sunucu dosyadan hesaplar (014)
   function rotateAxis(axis: "x" | "y" | "z", delta: number) {
     setRotation((r) => ({ ...r, [axis]: r[axis] + delta }));
     thumbnailDataUrlRef.current = null;
@@ -254,7 +235,6 @@ export function UploadPageClient() {
     }
   }
 
-  const stepIdx    = STEPS.findIndex((s) => s.id === step);
   const fileSizeMB = file ? (file.size / 1024 / 1024).toFixed(1) : null;
 
   /* ── Success ── */
@@ -275,7 +255,7 @@ export function UploadPageClient() {
             </a>
             <button
               onClick={() => {
-                setUploadDone(false); setFile(null); setStep("file");
+                setUploadDone(false); setFile(null);
                 setRotation({ x:0,y:0,z:0 }); setPhotos([]);
                 thumbnailDataUrlRef.current = null;
                 setMeta({ title:"",titleEn:"",description:"",descriptionEn:"",category:"" as number|"",tags:"",license:"standard",basePrice:"",isFree:false,weightGrams:"",dimensionX:"",dimensionY:"",dimensionZ:"" });
@@ -297,35 +277,9 @@ export function UploadPageClient() {
         <p className="text-sm text-[var(--text-tertiary)] mt-1">{t("pageSubtitle")}</p>
       </div>
 
-      {/* Step indicator */}
-      <div className="flex items-center gap-2 mb-8">
-        {STEPS.map((s, i) => (
-          <div key={s.id} className="flex items-center gap-2">
-            <button
-              onClick={() => i < stepIdx && setStep(s.id)}
-              className={cn("flex items-center gap-2 text-sm transition-all",
-                s.id === step ? "text-[var(--text-primary)] font-medium"
-                  : i < stepIdx ? "text-[#FF6B35] cursor-pointer hover:underline"
-                  : "text-[var(--text-tertiary)] cursor-default"
-              )}
-            >
-              <div className={cn("w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 transition-all",
-                s.id === step ? "bg-[#FF6B35] text-white"
-                  : i < stepIdx ? "bg-[rgba(16,185,129,0.15)] text-[#10B981]"
-                  : "bg-[var(--bg-tertiary)] text-[var(--text-tertiary)]"
-              )}>
-                {i < stepIdx ? "✓" : i + 1}
-              </div>
-              <span className="hidden sm:inline">{s.label}</span>
-            </button>
-            {i < STEPS.length - 1 && <ChevronRight size={14} className="text-[var(--text-tertiary)] shrink-0" />}
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* LEFT: viewer + rotation + photos */}
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+        {/* LEFT: viewer + rotation + photos (geniş ekranda sabit) */}
+        <div className="flex flex-col gap-4 lg:sticky lg:top-20">
           <div className="h-80 lg:h-[420px] bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl overflow-hidden">
             <ModelViewer file={file ?? undefined} toolbar rotation={rotation} onThumbnail={handleThumbnail} />
           </div>
@@ -425,19 +379,14 @@ export function UploadPageClient() {
           )}
         </div>
 
-        {/* RIGHT: steps */}
-        <div className="flex flex-col gap-6">
+        {/* RIGHT: tek sayfa form (adımsız) */}
+        <div className="flex flex-col gap-10">
 
-          {/* STEP: FILE */}
-          {step === "file" && (
-            <div className="flex flex-col gap-4">
-              <div>
-                <h2 className="font-medium text-[var(--text-primary)] mb-1">{t("selectFile")}</h2>
-                <p className="text-sm text-[var(--text-tertiary)]">{t("selectFileSub", { size: MAX_SIZE_MB })}</p>
-              </div>
+          <section className="flex flex-col gap-4">
+            <SectionHead n="01" title={t("stepFile")} sub={t("selectFileSub", { size: MAX_SIZE_MB })} />
               <div
                 {...getRootProps()}
-                className={cn("border-2 border-dashed rounded-2xl p-10 flex flex-col items-center text-center cursor-pointer transition-all",
+                className={cn("border-2 border-dashed rounded-2xl p-8 flex flex-col items-center text-center cursor-pointer transition-all",
                   isDragActive ? "border-[#FF6B35] bg-[rgba(255,107,53,0.05)]"
                     : file ? "border-[#10B981] bg-[rgba(16,185,129,0.04)]"
                     : "border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-secondary)]"
@@ -468,13 +417,10 @@ export function UploadPageClient() {
                 <Info size={14} className="text-[#FF6B35] shrink-0 mt-0.5" />
                 <span>{t("fileStepHint")}</span>
               </div>
-            </div>
-          )}
+          </section>
 
-          {/* STEP: DETAILS */}
-          {step === "details" && (
-            <div className="flex flex-col gap-4">
-              <h2 className="font-medium text-[var(--text-primary)]">{t("modelDetailsTitle")}</h2>
+          <section className="flex flex-col gap-4">
+            <SectionHead n="02" title={t("modelDetailsTitle")} />
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-[var(--text-tertiary)] block mb-1.5">{t("titleTr")} *</label>
@@ -537,24 +483,21 @@ export function UploadPageClient() {
                   {t("dimensions")} <span className="font-normal">{t("optional")}</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {[
+                  {([
                     { key: "dimensionX", placeholder: locale === "en" ? "X (width)"  : "X (en)" },
                     { key: "dimensionY", placeholder: locale === "en" ? "Y (length)" : "Y (boy)" },
                     { key: "dimensionZ", placeholder: locale === "en" ? "Z (height)" : "Z (yükseklik)" },
-                  ].map((d) => (
+                  ] as const).map((d) => (
                     <input key={d.key} type="number" placeholder={d.placeholder} min="0"
-                      value={(meta as any)[d.key]} onChange={(e) => updateMeta(d.key as any, e.target.value)}
+                      value={meta[d.key]} onChange={(e) => updateMeta(d.key, e.target.value)}
                       className="w-full h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]" />
                   ))}
                 </div>
               </div>
-            </div>
-          )}
+          </section>
 
-          {/* STEP: PRICING */}
-          {step === "pricing" && (
-            <div className="flex flex-col gap-5">
-              <h2 className="font-medium text-[var(--text-primary)]">{t("licensePricingTitle")}</h2>
+          <section className="flex flex-col gap-5">
+            <SectionHead n="03" title={t("licensePricingTitle")} />
               <div>
                 <label className="text-xs text-[var(--text-tertiary)] block mb-2">{t("licenseType")}</label>
                 <div className="flex flex-col gap-2">
@@ -613,66 +556,40 @@ export function UploadPageClient() {
                   </div>
                 </div>
               )}
-            </div>
-          )}
+          </section>
 
-          {/* STEP: REVIEW */}
-          {step === "review" && (
-            <div className="flex flex-col gap-4">
-              <h2 className="font-medium text-[var(--text-primary)]">{t("reviewPublishTitle")}</h2>
-              <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl overflow-hidden">
-                {[
-                  { label: t("fileLabel"),  value: file?.name ?? "—" },
-                  { label: t("titleTr"), value: meta.title },
-                  { label: t("titleEn"), value: meta.titleEn },
-                  { label: t("category"),  value: (locale === "en" ? CATEGORIES.find(c => c.id === meta.category)?.name_en : CATEGORIES.find(c => c.id === meta.category)?.name_tr) ?? "—" },
-                  { label: t("licenseLabel"),    value: LICENSES.find(l => l.value === meta.license)?.label ?? "—" },
-                  { label: t("priceLabel"),     value: meta.isFree ? t("publishFree") : `₺ ${meta.basePrice}` },
-                  { label: t("weightLabel"),   value: meta.weightGrams ? t("grams", { n: meta.weightGrams }) : "—" },
-                  { label: t("rotationLabel"),  value: `X:${formatRad(rotation.x)} Y:${formatRad(rotation.y)} Z:${formatRad(rotation.z)}` },
-                  { label: t("photoLabel"),  value: photos.length > 0 ? t("photoCount", { n: photos.length }) : t("none") },
-                  { label: t("thumbnailLabel"), value: thumbnailDataUrlRef.current ? t("ready") : t("notUploaded") },
-                ].map((row, i) => (
-                  <div key={row.label} className={cn("flex items-center gap-3 px-4 py-3", i !== 0 && "border-t border-[var(--border)]")}>
-                    <span className="text-xs text-[var(--text-tertiary)] w-24 shrink-0">{row.label}</span>
-                    <span className={cn("text-sm truncate",
-                      row.label === t("thumbnailLabel") && thumbnailDataUrlRef.current ? "text-[#10B981]" : "text-[var(--text-primary)]"
-                    )}>{row.value}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-xl px-4 py-3 flex gap-2 text-xs text-amber-700 dark:text-amber-400">
-                <Info size={14} className="shrink-0 mt-0.5" />
-                <span>{t("reviewNotice")}</span>
-              </div>
-              <button onClick={handlePublish} disabled={uploading}
-                className="w-full h-11 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] disabled:opacity-60 transition-all flex items-center justify-center gap-2">
-                {uploading ? (
-                  <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> {t("publishing")}</>
-                ) : (
-                  <><Upload size={16} /> {t("publish")}</>
-                )}
-              </button>
+          <section className="flex flex-col gap-4 pt-6 border-t border-[var(--border)]">
+            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-xl px-4 py-3 flex gap-2 text-xs text-amber-700 dark:text-amber-400">
+              <Info size={14} className="shrink-0 mt-0.5" />
+              <span>{t("reviewNotice")}</span>
             </div>
-          )}
-
-          {/* Nav */}
-          {step !== "review" && (
-            <div className="flex gap-3 mt-auto pt-4 border-t border-[var(--border)]">
-              {step !== "file" && (
-                <button onClick={prevStep}
-                  className="flex-1 h-10 rounded-xl border border-[var(--border)] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] transition-colors">
-                  {t("back")}
-                </button>
+            {missing.length > 0 && (
+              <p className="text-xs text-[var(--text-tertiary)]">
+                {t("missingFields", { fields: missing.join(", ") })}
+              </p>
+            )}
+            <button onClick={handlePublish} disabled={uploading || missing.length > 0}
+              className="w-full h-12 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85e2a] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+              {uploading ? (
+                <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> {t("publishing")}</>
+              ) : (
+                <><Upload size={16} /> {t("publish")}</>
               )}
-              <button onClick={nextStep} disabled={!canAdvance()}
-                className="flex-1 h-10 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-                {step === "pricing" ? t("reviewBtn") : t("next")}
-              </button>
-            </div>
-          )}
+            </button>
+          </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Bölüm başlığı: mono numara + başlık (sitenin görsel dili) */
+function SectionHead({ n, title, sub }: { n: string; title: string; sub?: string }) {
+  return (
+    <div>
+      <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF6B35] mb-1">{n}</div>
+      <h2 className="font-semibold tracking-tight text-[var(--text-primary)]">{title}</h2>
+      {sub && <p className="text-sm text-[var(--text-tertiary)] mt-0.5">{sub}</p>}
     </div>
   );
 }

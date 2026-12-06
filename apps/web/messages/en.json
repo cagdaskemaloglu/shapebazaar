@@ -98,7 +98,7 @@
     "cta": "Join the community →"
   },
   "footer": {
-    "tagline": "Bulk and single 3D print orders, produced across our nationwide printer network and delivered on the promised day.",
+    "tagline": "Licensed 3D models from around the world; bulk or single orders are printed by printers in your own country and delivered on the promised day.",
     "platform": "Platform",
     "company": "Company",
     "legal": "Legal",
@@ -271,9 +271,6 @@
     "pageTitle": "Upload Model",
     "pageSubtitle": "Upload your STL, OBJ or 3MF file, configure it, and publish.",
     "stepFile": "File",
-    "stepDetails": "Details",
-    "stepPricing": "Price",
-    "stepReview": "Review",
     "fileTooBig": "File too large. Maximum {size} MB.",
     "invalidFormat": "Invalid format. Upload STL, OBJ or 3MF.",
     "viewAngle": "View Angle",
@@ -286,7 +283,6 @@
     "dropHere": "Drop it!",
     "dragOrClick": "Drag & drop your file or click",
     "fileHintFormats": ".stl · .obj · .3mf — Max {size} MB",
-    "selectFile": "Select File",
     "selectFileSub": "STL, OBJ or 3MF · Max {size} MB",
     "fileStepHint": "Once uploaded, the 3D preview, angle controls, and photo upload area will appear on the left.",
     "modelDetailsTitle": "Model Details",
@@ -316,29 +312,15 @@
     "modelPriceRow": "Model price",
     "platformFee": "Platform fee (10%)",
     "yourEarning": "Your earning",
-    "reviewPublishTitle": "Review & Publish",
-    "fileLabel": "File",
-    "licenseLabel": "License",
-    "weightLabel": "Weight",
-    "rotationLabel": "Rotation",
-    "photoLabel": "Photos",
-    "thumbnailLabel": "Thumbnail",
-    "grams": "{n} grams",
-    "photoCount": "{n} photos",
-    "none": "None",
-    "ready": "✓ Ready",
-    "notUploaded": "Not uploaded yet",
     "reviewNotice": "Your model will be reviewed by our team before publishing. This usually takes 24 hours.",
     "publish": "Publish",
     "publishing": "Publishing…",
-    "back": "← Back",
-    "next": "Continue →",
-    "reviewBtn": "Review →",
     "uploadSuccess": "Model uploaded!",
     "uploadSuccessDesc": "<b>{title}</b> was uploaded successfully and added to the review queue.",
     "goToDashboard": "Go to Dashboard",
     "uploadAnother": "Upload another model",
-    "uploadFailed": "An error occurred during upload. Please try again."
+    "uploadFailed": "An error occurred during upload. Please try again.",
+    "missingFields": "Missing before publishing: {fields}"
   },
   "dashboard": {
     "overview": "Overview",
@@ -760,20 +742,10 @@
       "items": "{count} items",
       "clear": "Clear"
     },
-    "steps": {
-      "cart": "Cart",
-      "address": "Address",
-      "payment": "Payment"
-    },
     "empty": {
       "title": "Your cart is empty",
       "subtitle": "Browse models to add items.",
       "browse": "Browse models →"
-    },
-    "itemDetail": {
-      "material": "Material",
-      "scale": "Size",
-      "infill": "Infill"
     },
     "address": {
       "title": "Delivery Address",
@@ -790,20 +762,14 @@
       "requiredFields": "Please fill required fields (Name, City, Address)."
     },
     "payment": {
-      "title": "Order Summary",
       "shipping": "Shipping",
-      "total": "Total",
-      "security": "You will be redirected to the PayTR secure payment page"
+      "total": "Total"
     },
     "buttons": {
-      "order": "Place Order →",
-      "toPayment": "Proceed to Payment →",
       "pay": "Pay Securely →",
-      "back": "← Back",
       "paying": "Redirecting…"
     },
     "errors": {
-      "required": "Upload at least {min} photos for every item before entering shipping details.",
       "connection": "Connection error. Please try again.",
       "noPaymentUrl": "Could not get the payment page. Please try again."
     },
@@ -833,7 +799,6 @@
     },
     "footer": {
       "safe": "Secure Payment",
-      "single": "Single Shipping",
       "photoQc": "Photo quality check"
     }
   },
@@ -961,7 +926,6 @@
     "step2": "Get approved",
     "step3": "View orders",
     "step4": "Earn",
-    "applyBtn": "Apply →",
     "formSubtitle": "Fill in all details and we'll get back to you within 2-3 business days.",
     "materials": "Supported Materials *",
     "buildVolume": "Build Volume (mm)",
@@ -982,7 +946,11 @@
     "claimed": "Claim",
     "claim": "Claim",
     "markDone": "Mark Done ✓",
-    "earning": "earnings"
+    "earning": "earnings",
+    "pendingTitle": "Application under review",
+    "pendingDesc": "Our team is reviewing your application. Once approved, this page will automatically become the order panel. Usually takes 2-3 business days.",
+    "signInApply": "Sign in & apply →",
+    "eyebrow": "Printer partnership"
   },
   "onboarding": {
     "welcomeName": "Welcome, {name}! 👋",
@@ -1130,7 +1098,7 @@
   },
   "landing": {
     "hero": {
-      "badge": "Nationwide 3D print production network",
+      "badge": "Global models · local production",
       "title1": "Your bulk 3D print order,",
       "title2": "at your door on the promised day.",
       "subtitle": "Upload your model or pick one from the catalog, enter the quantity and delivery time. We split the order across our print partners by capacity, print it in parallel and deliver on time.",
