@@ -93,6 +93,7 @@ npx expo install <paket>                # YALNIZ tek paket kur; `expo install --
 | `docs/DECISIONS.md` | alınan kararlar ve gerekçeleri (tarihli) |
 | `docs/TESTING.md` | doğrulama durumu, test yöntemleri, cihaz test listeleri |
 | `docs/ROADMAP.md` | fazlar ve açık işler (güncel durum) |
+| `docs/STARTUP-PLANI.md` | yatırım alabilir startup planı: açık kararlar (K1–K6), Faz A–F yapılacaklar, metrikler |
 | `docs/PAYTR-KURULUM.md` | PayTR kurulumu, yama, canlıya alma |
 | `docs/FAZ8-STORE-HAZIRLIK.md` | mağaza başvurusu kontrol listesi |
 | `docs/mobile/ARCHITECTURE.md`, `apps/mobile/CLAUDE.md` | mobil mimari kararlar ve mobil kurallar |
