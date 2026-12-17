@@ -1,8 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import {
-  getModelPublicUrl as getModelPublicUrlShared,
-  getModelSignedUrl as getModelSignedUrlShared,
-} from "@shapebazaar/shared";
+import { fetchModelViewUrl } from "@shapebazaar/shared";
 
 export type ModelFormat = "stl" | "obj" | "3mf";
 
@@ -35,22 +32,12 @@ export async function uploadModelFile(
   return { path, format };
 }
 
-export function getModelPublicUrl(path: string): string {
-  const supabase = createClient();
-  const { data } = supabase.storage.from("model-files").getPublicUrl(path);
-  return getModelPublicUrlShared(createClient(), path);
-}
-
-export async function getModelSignedUrl(
-  path: string,
-  expiresIn = 3600
-): Promise<string> {
-  const supabase = createClient();
-  const { data, error } = await supabase.storage
-    .from("model-files")
-    .createSignedUrl(path, expiresIn);
-  if (error) throw error;
-  return getModelSignedUrlShared(createClient(), path, expiresIn);
+/**
+ * Görüntüleyici için modelin dosyasına kısa süreli imzalı adres (sunucu `api/models/view-url`).
+ * `model-files` özel bucket'tır; herkese açık kalıcı adres kullanılmaz.
+ */
+export function getModelViewUrl(modelId: string, signal?: AbortSignal): Promise<string> {
+  return fetchModelViewUrl(modelId, { signal });
 }
 
 /**

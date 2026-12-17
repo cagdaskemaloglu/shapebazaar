@@ -13,13 +13,13 @@ export async function generateMetadata({
   return {
     title: isTR ? "ShapeBazaar — 3D Modeller" : "ShapeBazaar — 3D Models",
     description: isTR
-      ? "ShapeBazaar'da yüzlerce 3D baskı modeli keşfedin. Kategoriye, fiyata ve puana göre filtreleyin."
-      : "Browse hundreds of 3D print models on ShapeBazaar. Filter by category, price and rating.",
+      ? "Lisanslı 3D baskı modellerini keşfedin; kategoriye, fiyata ve puana göre filtreleyin, yerel yazıcılara bastırın."
+      : "Browse licensed 3D print models; filter by category, price and rating, and have them printed locally.",
     openGraph: {
       title: isTR ? "ShapeBazaar — 3D Modeller" : "ShapeBazaar — 3D Models",
       description: isTR
-        ? "ShapeBazaar'da yüzlerce 3D baskı modeli keşfedin."
-        : "Browse hundreds of 3D print models on ShapeBazaar.",
+        ? "Lisanslı 3D baskı modellerini keşfedin, yerel yazıcılara bastırın."
+        : "Browse licensed 3D print models and have them printed locally.",
       url: `https://www.shapebazaar.com/${locale}/catalog`,
       siteName: "ShapeBazaar",
       images: [{ url: "https://www.shapebazaar.com/logo.png", width: 800, height: 600 }],

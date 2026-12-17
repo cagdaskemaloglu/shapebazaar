@@ -37,6 +37,10 @@
 | Çerez politikası Google Analytics/Stripe'tan söz ediyordu (kodda yok) | yanlış beyan | çerez metni düzeltildi |
 | `reset-print-jobs` cron'u kimliksiz istemciyle çalışıyordu | güncellemeler RLS'e takılıp sessizce hiçbir şey yapmıyordu | admin client |
 | Yazıcı kendi `print_jobs` satırında `status`'u istediği değere çekebiliyordu (008 kolon yetkisi) | toplu siparişte kargosuz/fotoğrafsız `done` → kazanç | 015 tetikleyicisi: tarayıcıdan yalnız `available→claimed`, `claimed→printing`; `offered` satır değiştirilemez |
+| **`model-files` bucket'ı canlıda public** (kod `getPublicUrl` kullanıyordu) | yayında olmayanlar dahil **her ücretli/lisanslı orijinal dosya** `…/object/public/model-files/<tasarımcı>/<model>.stl` ile indirilebiliyordu | Aralık 2026 (Faz A): görüntüleyici `api/models/view-url` (10 dk imzalı adres; yayında olmayan yalnız sahibine/admin'e, `canViewModelFile` testli) + 018 (bucket private) + denetim kontrolü |
+| İletişim formu girdiyi kaçışsız HTML'e gömüyor ve **formdaki adrese otomatik yanıt** gönderiyordu | bizim alan adımızdan herhangi bir adrese saldırganın yazdığı içerikle e-posta (spam/oltalama), Resend kotası | Faz A: otomatik yanıt kaldırıldı, HTML kaçışı, uzunluk sınırı, bal küpü alanı, IP başına 5 istek/10 dk |
+| Teslim onayında kazançlar ayrı ayrı yazılıyordu (durum önce `delivered`) | yarıda kesilirse kazanç kaybı / defter ≠ bakiye, tekrar deneme yolu yok | 016 `payout_order_delivery()` (tek işlem, `payout_key` tekil) |
+| Giriş sonrası `?next=` doğrulanmıyordu (`${origin}${next}`) | `?next=@kotu.com` → `https://site@kotu.com` açık yönlendirme (oltalama) | Faz A: `safeNextPath` (shared, testli) — auth callback + giriş formu |
 
 ## 4. Yeni özellik kontrol listesi
 - [ ] Yeni tablo: RLS açık mı? Kullanıcıdan yazma yetkisi alındı mı? Hassas yazma service-role'de mi?
@@ -58,10 +62,12 @@
 ## 6. Kalan / bilinen riskler
 - `profiles.role` ve `is_partner_approved` **herkese açık okunur** (kimin admin/partner olduğu görünür); tasarımcı sayfaları ve politikalar buna dayanıyor. Gerekirse ayrılır.
 - `models.file_url` içeriği yayın sonrası tasarımcı tarafından değiştirilebilir (içerik değiştirme riski); dosya sürümleme/yeniden onay yok.
+- **Görüntüleyici hâlâ orijinal dosyayı indirir** (imzalı, 10 dk). Yayındaki modelin sayfasını açan kişi dosyayı tarayıcı geliştirici araçlarından kaydedebilir. Kalıcı çözüm: sunucuda üretilen düşük çözünürlüklü/filigranlı önizleme (GLB) — `docs/STARTUP-PLANI.md` Faz E. Bugünkü kazanç: kalıcı herkese açık adres yok, yayında olmayan dosyalar kapalı, adresler süreli.
 - `print-photos` bucket'ı herkese açık: onay bekleyen fotoğrafın adresini bilen önceden görebilir (UUID adlar tahmin edilemez).
 - Çekim ödemesi elle (banka); admin onayı kritik. Para tutan **cüzdan sistemi mevzuat/pazaryeri uyumu** için PayTR ve muhasebeciyle netleştirilmeli.
-- Kendi API route'larımızda (ödeme başlatma, hesap silme vb.) uygulama düzeyinde oran sınırlama yok; yalnız Supabase Auth'un yerleşik limitleri geçerli (panelde Authentication › Rate Limits).
+- Oran sınırlama: yalnız iletişim formunda ve **süreç içi** (`lib/rateLimit.ts`; sunucusuz ortamda her örneğin kendi sayacı → en iyi çaba). Ödeme başlatma, hesap silme, teklif vb. için kalıcı/dağıtık sınır (Upstash/Vercel WAF) Faz B'de. Supabase Auth'un yerleşik limitleri geçerli.
 - Aralık 2026: canlıda `security_audit.sql` sorgu 1 tümü `true` (011, 012 uygulanmış; 013–015 kontrolleri de `true`). Her migration'dan sonra yeniden çalıştır.
 - Yazıcı üstlendiği işte `deadline`'ı tarayıcıdan uzatabilir (008 kolon yetkisi) → `reset-print-jobs` işi geç geri alır. Toplu siparişte asıl tarih `ship_by` (yazıcı yazamaz); gerekirse üstlenme/baskıya alma da sunucu API'sine taşınmalı.
 - `partner/jobs/list` teklif edilen partide alıcının adresini kabulden önce de döndürür (havuzdaki işlerde de böyle; arayüz teklif kartında göstermiyor). Sıkılaştırılabilir.
-- CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor.
+- CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor. **Dikkat:** secret'lar düzeltilirse iş akışı main'e push'ta tüm yeni migration'ları sırayla uygular — 018'in "önce kod" kuralı bozulur (kısa süre). Staging + onay adımı Faz B'de.
+- **Uygulama CI'ı (`.github/workflows/ci.yml`)** her push'ta testleri, tip denetimini, `next build`'i, mobil `tsc`'yi ve SQL testlerini çalıştırır; lint henüz engellemez (eski ~70 hata).

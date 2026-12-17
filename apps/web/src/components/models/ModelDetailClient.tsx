@@ -11,7 +11,7 @@ import { ModelViewer } from "@/components/viewer/ModelViewer";
 import { createClient } from "@/lib/supabase/client";
 import { RatingSection } from "@/components/models/RatingSection";
 import { PrintPhotoGallery } from "@/components/models/PrintPhotoGallery";
-import { getModelPublicUrl } from "@/lib/storage";
+import { getModelViewUrl } from "@/lib/storage";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -137,7 +137,7 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
       if (error || !data) { setNotFound(true); setLoading(false); return; }
       setModel(data as unknown as DBModel);
       await supabase.rpc("increment_model_views", { model_id: modelId });
-      setModelUrl(getModelPublicUrl(data.file_url));
+      getModelViewUrl(modelId).then(setModelUrl).catch((e) => console.error("[viewer] dosya adresi alınamadı:", e));
 
       const { data: imgs } = await supabase
         .from("model_images")

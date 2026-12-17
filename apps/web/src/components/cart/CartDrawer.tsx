@@ -36,6 +36,8 @@ export function CartDrawer() {
 
   const [paying,   setPaying]   = useState(false);
   const [payError, setPayError] = useState("");
+  /** Ödeme 401 döndüyse: giriş bağlantısı gösterilir (sepet tarayıcıda saklı, kaybolmaz). */
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [deliveryDays, setDeliveryDays] = useState<number | null>(null);
   const [quote, setQuote] = useState<QuoteState>({ state: "idle" });
 
@@ -85,6 +87,24 @@ export function CartDrawer() {
     ? new Date(quote.dueAt).toLocaleDateString(locale === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "long", weekday: "short" })
     : null;
 
+  function payErrorMessage(status: number, data: { code?: string; earliestDeliveryDays?: number | null }): string {
+    if (status === 401) return t("errors.signIn");
+    switch (data?.code) {
+      case "INVALID_ADDRESS":         return t("address.requiredFields");
+      case "PRICE_CHANGED":           return t("errors.priceChanged");
+      case "DELIVERY_NOT_FEASIBLE":
+        return data.earliestDeliveryDays && deliveryDays
+          ? t("delivery.notFeasible", { days: deliveryDays, earliest: data.earliestDeliveryDays })
+          : t("errors.deliveryChanged");
+      case "NO_ELIGIBLE_PRINTER":     return t("delivery.noPrinter");
+      case "GEOMETRY_MISSING":        return t("delivery.geometryMissing");
+      case "INVALID_DAYS":            return t("delivery.failed");
+      case "PAYMENT_NOT_CONFIGURED":
+      case "PAYMENT_PROVIDER_ERROR":  return t("errors.provider");
+      default:                        return status >= 500 ? t("errors.generic") : t("errors.invalidCart");
+    }
+  }
+
   async function handlePayment() {
     if (!address.name || !address.city || !address.line1) {
       setPayError(t("address.requiredFields"));
@@ -93,6 +113,7 @@ export function CartDrawer() {
     if (!canPay) return;
     setPaying(true);
     setPayError("");
+    setNeedsSignIn(false);
     try {
       const res = await fetch("/api/payment/init", {
         method: "POST",
@@ -108,7 +129,9 @@ export function CartDrawer() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || data.error) {
-        setPayError(data.error ?? t("errors.connection"));
+        // Sunucunun ham (Türkçe/İngilizce) metni değil, `code`'a göre kendi çevirimiz gösterilir.
+        if (res.status === 401) setNeedsSignIn(true);
+        setPayError(payErrorMessage(res.status, data));
         setPaying(false);
         return;
       }
@@ -355,8 +378,16 @@ export function CartDrawer() {
               </div>
 
               {payError && (
-                <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3">
-                  {payError}
+                <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3 flex flex-col gap-2">
+                  <span>{payError}</span>
+                  {needsSignIn && (
+                    <a
+                      href={`/${locale}/auth/login?next=${encodeURIComponent(pathname)}`}
+                      className="self-start inline-flex h-9 items-center rounded-xl bg-[#FF6B35] px-4 text-sm font-semibold text-white hover:bg-[#e85e2a]"
+                    >
+                      {t("buttons.signIn")}
+                    </a>
+                  )}
                 </div>
               )}
             </div>

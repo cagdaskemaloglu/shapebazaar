@@ -11,7 +11,7 @@ import { quoteCart } from "@/lib/planning";
 export async function POST(req: NextRequest) {
   try {
     const { supabase, user } = await createRequestClient(req);
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
 
     const body = await req.json().catch(() => null);
     const address = body?.address;

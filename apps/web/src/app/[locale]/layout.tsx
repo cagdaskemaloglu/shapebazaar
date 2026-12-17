@@ -12,19 +12,19 @@ import "../globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "ShapeBazaar — Print Farm Network",
+    default: "ShapeBazaar — Licensed 3D models, printed locally",
     template: "%s | ShapeBazaar",
   },
-  description: "ShapeBazaar is where digital designs become real products. Designers, manufacturers and users meet on one platform.",
-  keywords: ["3D print", "3D model", "print farm", "ShapeBazaar", "3D baskı", "3D model", "tasarım"],
+  description: "Find licensed 3D models from around the world and have them printed by local printers — single pieces or bulk orders, delivered on the promised day.",
+  keywords: ["3D printing service", "bulk 3D printing", "licensed 3D models", "ShapeBazaar", "3D baskı", "toplu 3D baskı", "3D model"],
   authors: [{ name: "ShapeBazaar", url: "https://www.shapebazaar.com" }],
   creator: "ShapeBazaar",
   metadataBase: new URL("https://www.shapebazaar.com"),
   openGraph: {
     type: "website",
     siteName: "ShapeBazaar",
-    title: "ShapeBazaar — Print Farm Network",
-    description: "ShapeBazaar is where digital designs become real products.",
+    title: "ShapeBazaar — Licensed 3D models, printed locally",
+    description: "Licensed 3D models from around the world, printed by local printers and delivered on the promised day.",
     images: [{ url: "/logo.png", width: 800, height: 600, alt: "ShapeBazaar" }],
   },
   twitter: {

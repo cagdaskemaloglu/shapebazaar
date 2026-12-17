@@ -86,6 +86,26 @@ const COLORS = [
   { name: "Kırmızı", hex: "#E24B4A" },
 ];
 
+/** Özet metrikler: sunucuda TÜM siparişlerden (`admin_order_stats()`). GMV = ödenmiş, iptal/iade edilmemiş siparişler. */
+interface AdminStats {
+  available: boolean;
+  totalUsers: number;
+  totalOrders: number;
+  revenue: number;
+  avgOrder: number;
+  gmv30d: number;
+  orders30d: number;
+  payingBuyers: number;
+  repeatBuyers: number;
+  refundedAmount: number;
+  allOrders: number;
+  statusCounts: Record<string, number>;
+}
+const EMPTY_STATS: AdminStats = {
+  available: false, totalUsers: 0, totalOrders: 0, revenue: 0, avgOrder: 0, gmv30d: 0, orders30d: 0,
+  payingBuyers: 0, repeatBuyers: 0, refundedAmount: 0, allOrders: 0, statusCounts: {},
+};
+
 export function AdminDashboardClient() {
   const t     = useTranslations("admin");
   const tFree = useTranslations("modelsPage");
@@ -101,7 +121,11 @@ export function AdminDashboardClient() {
     status: string; created_at: string; admin_note: string | null;
     user: { full_name: string | null; email?: string } | null;
   }[]>([]);
-  const [stats,           setStats]           = useState({ totalUsers: 0, totalOrders: 0, revenue: 0 });
+  const [stats,           setStats]           = useState<AdminStats>(EMPTY_STATS);
+  const [ordersPage,      setOrdersPage]      = useState(0);
+  const [ordersHasMore,   setOrdersHasMore]   = useState(false);
+  const [ordersTotal,     setOrdersTotal]     = useState(0);
+  const [loadingMore,     setLoadingMore]     = useState(false);
   const [loading,         setLoading]         = useState(true);
   const [expanded,        setExpanded]        = useState<Set<string>>(new Set());
 
@@ -146,11 +170,28 @@ export function AdminDashboardClient() {
     setPendingModels(data.pendingModels ?? []);
     setPendingPartners(data.pendingPartners ?? []);
     setOrders(data.orders ?? []);
+    setOrdersPage(0);
+    setOrdersHasMore(!!data.ordersHasMore);
+    setOrdersTotal(data.ordersTotal ?? 0);
     setWithdrawals(data.withdrawals ?? []);
     setTestModels(data.testModels ?? []);
-    setStats(data.stats ?? { totalUsers: 0, totalOrders: 0, revenue: 0 });
+    setStats({ ...EMPTY_STATS, ...(data.stats ?? {}) });
     setPendingPhotoCount(data.pendingPhotoCount ?? 0);
     setLoading(false);
+  }
+
+  async function loadMoreOrders() {
+    setLoadingMore(true);
+    const next = ordersPage + 1;
+    const res = await fetch(`/api/admin/dashboard-data?ordersOnly=1&ordersPage=${next}`);
+    if (res.ok) {
+      const data = await res.json();
+      setOrders((cur) => [...cur, ...(data.orders ?? [])]);
+      setOrdersPage(next);
+      setOrdersHasMore(!!data.ordersHasMore);
+      setOrdersTotal(data.ordersTotal ?? 0);
+    }
+    setLoadingMore(false);
   }
 
   function toggleExpand(id: string) {
@@ -330,7 +371,7 @@ export function AdminDashboardClient() {
           {[
             { id: "models",      label: `${t("modelApproval")} (${pendingModels.length})`        },
             { id: "partners",    label: `${t("partnerApps")} (${pendingPartners.length})` },
-            { id: "orders",      label: `${t("orders")} (${orders.length})`                },
+            { id: "orders",      label: `${t("orders")} (${ordersTotal || orders.length})`                },
             { id: "withdrawals", label: `${t("withdrawalRequests")} (${withdrawals.filter(w => w.status === "pending").length})` },
             { id: "photos",      label: `${tPhotos("tabPhotos")} (${pendingPhotoCount})`    },
             { id: "catalog",     label: tPhotos("tabCatalog")                            },
@@ -596,6 +637,18 @@ export function AdminDashboardClient() {
                     </div>
                   );
                 })}
+                <div className="flex items-center justify-between gap-3 pt-2 text-xs text-[var(--text-tertiary)]">
+                  <span>{t("ordersLoaded", { loaded: orders.length, total: ordersTotal })}</span>
+                  {ordersHasMore && (
+                    <button
+                      onClick={loadMoreOrders}
+                      disabled={loadingMore}
+                      className="h-9 px-4 rounded-xl border border-[var(--border)] text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-50"
+                    >
+                      {loadingMore ? t("loadingMore") : t("loadMore")}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -680,7 +733,11 @@ export function AdminDashboardClient() {
                     { label: t("totalRevenue"), value: formatPrice(stats.revenue),           color: "orange" },
                     { label: t("totalOrders"),  value: stats.totalOrders,                    color: "green"  },
                     { label: t("totalUsers"),   value: stats.totalUsers,                     color: "blue"   },
-                    { label: t("avgOrder"),     value: stats.totalOrders > 0 ? formatPrice(stats.revenue / stats.totalOrders) : "—", color: "purple" },
+                    { label: t("avgOrder"),     value: stats.totalOrders > 0 ? formatPrice(stats.avgOrder) : "—", color: "purple" },
+                    { label: t("gmv30d"),       value: formatPrice(stats.gmv30d),            color: "orange" },
+                    { label: t("orders30d"),    value: stats.orders30d,                      color: "green"  },
+                    { label: t("repeatBuyers"), value: `${stats.repeatBuyers} / ${stats.payingBuyers}`, color: "blue" },
+                    { label: t("refundedAmount"), value: formatPrice(stats.refundedAmount),  color: "purple" },
                   ].map((s) => (
                     <div key={s.label} className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-2xl p-4">
                       <div className={`text-xl font-semibold mb-1 ${
@@ -705,8 +762,8 @@ export function AdminDashboardClient() {
                       { status: "delivered", labelKey: "delivered", color: "bg-[#10B981]"   },
                       { status: "cancelled", labelKey: "cancelled", color: "bg-red-400"     },
                     ].map(({ status, labelKey, color }) => {
-                      const count = orders.filter(o => o.status === status).length;
-                      const pct   = orders.length > 0 ? Math.round((count / orders.length) * 100) : 0;
+                      const count = stats.statusCounts[status] ?? 0;
+                      const pct   = stats.allOrders > 0 ? Math.round((count / stats.allOrders) * 100) : 0;
                       return (
                         <div key={status} className="flex items-center gap-3">
                           <div className="w-24 text-xs text-[var(--text-tertiary)] shrink-0">{t(`status.${labelKey}`)}</div>

@@ -50,7 +50,7 @@ export function Footer() {
         </div>
         <div className="border-t border-[var(--border)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-[var(--text-tertiary)]">
-            © {new Date().getFullYear()} ShapeBazaar · Print Farm Network · {t("rights")}
+            © {new Date().getFullYear()} ShapeBazaar · {t("brandLine")} · {t("rights")}
           </p>
         </div>
       </div>

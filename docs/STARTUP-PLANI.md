@@ -34,25 +34,27 @@
 ## 4. Fazlar
 
 ### Faz A — Kanamayı durdur (0–2 hafta) · güvenlik, para, açık hatalar
+> **Durum (Aralık 2026):** ✅ = kodlandı ve test edildi (canlıya alma: 016 + 017 → kod → 018). Sentry hesap/DSN, zamanlayıcı K3 kararı, PITR panel kontrolü bekliyor.
+
 | Madde | Etiket | Öncelik | Efor |
 |---|---|---|---|
-| **Model dosyaları:** canlıda `select public from storage.buckets where id='model-files'`; public ise private yap. Görüntüleyiciyi kısa süreli imzalı URL'ye (geçici) geçir; `security_audit.sql`'e bucket kontrolü ekle. (Kod yorumu "bucket public" diyor; web/mobil `getPublicUrl` kullanıyor → ücretli STL'ler indirilebilir) | [kod] | P0 | M |
-| **İletişim formu:** kullanıcının yazdığı adrese giden otomatik yanıtı kaldır (spam/oltalama aracı), HTML kaçışı, Turnstile + oran sınırı (`api/contact/route.ts`) | [kod] | P0 | S |
-| **Kazanç dağıtımı atomik:** `confirm-delivery` tek SQL fonksiyonunda tek işlem + `(ref_order_id,user_id,type)` tekil kısıt + bakiye mutabakat sorgusu | [kod] | P0 | M |
+| ✅ **Model dosyaları:** canlıda `select public from storage.buckets where id='model-files'`; public ise private yap. Görüntüleyiciyi kısa süreli imzalı URL'ye (geçici) geçir; `security_audit.sql`'e bucket kontrolü ekle. (Kod yorumu "bucket public" diyor; web/mobil `getPublicUrl` kullanıyor → ücretli STL'ler indirilebilir) | [kod] | P0 | M |
+| ✅ **İletişim formu:** kullanıcının yazdığı adrese giden otomatik yanıtı kaldır (spam/oltalama aracı), HTML kaçışı, Turnstile + oran sınırı (`api/contact/route.ts`) | [kod] | P0 | S |
+| ✅ **Kazanç dağıtımı atomik:** `confirm-delivery` tek SQL fonksiyonunda tek işlem + `(ref_order_id,user_id,type)` tekil kısıt + bakiye mutabakat sorgusu | [kod] | P0 | M |
 | **Teklif süresi:** 2 saatlik teklif, günde bir çalışan cron'la 22 saate kadar bekliyor (`vercel.json` 02:00) → K3'e göre sık zamanlayıcı | [kod] | P0 | S |
-| Ödemede 401 → girişe yönlendir, sepeti koru; ham İngilizce API hatalarını i18n kodlarına çevir | [kod] | P0 | S |
-| EN'de USD gösterimi sabit kurla (45) ama tahsilat ₺ → para birimini dilden ayır, şimdilik her yerde ₺ (ya da "≈$ · ₺ tahsil edilir") | [kod] | P0 | S |
-| Admin KPI'ları son 50 siparişten hesaplanıyor → sunucuda tüm veriden; sipariş listesine sunucu sayfalaması | [kod] | P0 | M |
+| ✅ Ödemede 401 → girişe yönlendir, sepeti koru; ham İngilizce API hatalarını i18n kodlarına çevir | [kod] | P0 | S |
+| ✅ EN'de USD gösterimi sabit kurla (45) ama tahsilat ₺ → para birimini dilden ayır, şimdilik her yerde ₺ (ya da "≈$ · ₺ tahsil edilir") | [kod] | P0 | S |
+| ✅ Admin KPI'ları son 50 siparişten hesaplanıyor → sunucuda tüm veriden; sipariş listesine sunucu sayfalaması | [kod] | P0 | M |
 | Sentry (web + mobil) + kök ErrorBoundary + callback/iade "İADE GEREKLİ" alarmı | [kod] | P0 | S |
 | Supabase PITR/yedek durumunu kontrol et, aç; geri dönüş runbook'u | [kurucu][kod] | P0 | S |
-| Metin düzeltmeleri: ana sayfa metadata "Türkiye geneli/nationwide", "thousands of models", kök başlık "Print Farm Network", robots sitemap'te www | [kod] | P0 | S |
+| ✅ Metin düzeltmeleri: ana sayfa metadata "Türkiye geneli/nationwide", "thousands of models", kök başlık "Print Farm Network", robots sitemap'te www | [kod] | P0 | S |
 | 3MF açılmış boyut sınırı (zip bombası), `admin/setup` sayfasını kaldır, `partner/jobs/list` teklif kabulünden önce adresi gizle | [kod] | P1 | S |
 
 ### Faz B — Temel (2–6 hafta) · ölçüm, kalite güvencesi, yasal zemin
 **Mühendislik altyapısı**
 | Madde | Etiket | Öncelik | Efor |
 |---|---|---|---|
-| GitHub Actions CI: web tsc + lint + `npm test` + `next build`, mobil tsc + `expo export`, i18n eşitlik | [kod] | P0 | M |
+| ✅ (lint engellemiyor) GitHub Actions CI: web tsc + lint + `npm test` + `next build`, mobil tsc + `expo export`, i18n eşitlik | [kod] | P0 | M |
 | Staging Supabase projesi + Vercel preview env'leri; migration iş akışına staging→prod onayı; secret'ları ayır | [kod][kurucu] | P0 | M |
 | Kökteki 109 eski kopya dosyayı sil (eski iyzico dahil); 74 lint hatasını kapat; Prettier, Renovate, LICENSE | [kod] | P1 | S |
 | API route testleri (vitest; ödeme, callback, iade, kazanç, çekim) + RLS testleri (pgTAP) + yerel Supabase CLI + seed | [kod] | P1 | L |

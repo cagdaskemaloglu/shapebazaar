@@ -4,7 +4,7 @@ import { Star } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import { ModelViewer } from "@/components/viewer/ModelViewer";
 import { fetchModels } from "@/lib/models";
-import { getModelPublicUrl } from "@/lib/storage";
+import { getModelViewUrl } from "@/lib/storage";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import {
@@ -64,7 +64,7 @@ export function FeaturedViewer() {
         if (data.length === 0) { setLoading(false); return; }
         const picked = data[Math.floor(Math.random() * data.length)] as unknown as FeaturedModel;
         setModel(picked);
-        setModelUrl(getModelPublicUrl(picked.file_url));
+        setModelUrl(await getModelViewUrl(picked.id));
       } catch (e) {
         console.error(e);
       }

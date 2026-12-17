@@ -63,7 +63,22 @@ UNION ALL SELECT 'print_jobs: yazıcı durum geçişi koruması (015)',
        EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_print_job_transitions' AND NOT tgisinternal)
 UNION ALL SELECT 'orders: teslim tarihli sipariş kolonları (015)',
        (SELECT count(*) FROM information_schema.columns WHERE table_name = 'orders'
-         AND column_name IN ('order_type','delivery_days','due_at','rush_rate','parcels','plan')) = 6;
+         AND column_name IN ('order_type','delivery_days','due_at','rush_rate','parcels','plan')) = 6
+UNION ALL SELECT 'storage: model-files bucket PRIVATE (018)',
+       EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'model-files' AND public = false)
+UNION ALL SELECT 'storage: model-files için anon SELECT politikası yok (018)',
+       NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('SELECT', 'ALL')
+                   AND (qual ILIKE '%model-files%' OR qual IS NULL) AND (roles @> ARRAY['anon']::name[] OR roles @> ARRAY['public']::name[])
+                   AND qual NOT ILIKE '%auth.uid()%' AND qual NOT ILIKE '%auth.role()%')
+UNION ALL SELECT 'wallet_transactions: teslim kazancı tekil indeksi + payout_order_delivery() (016)',
+       EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'wallet_tx_delivery_payout_key')
+       AND to_regprocedure('payout_order_delivery(uuid,uuid,jsonb)') IS NOT NULL
+       AND NOT has_function_privilege('anon', 'payout_order_delivery(uuid,uuid,jsonb)', 'EXECUTE')
+       AND NOT has_function_privilege('authenticated', 'payout_order_delivery(uuid,uuid,jsonb)', 'EXECUTE')
+UNION ALL SELECT 'admin_order_stats(): kullanıcılar çağıramaz (017)',
+       CASE WHEN to_regprocedure('admin_order_stats()') IS NULL THEN NULL
+            ELSE NOT has_function_privilege('anon', 'admin_order_stats()', 'EXECUTE')
+             AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END;
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check
@@ -79,3 +94,15 @@ SELECT column_name AS herkese_acik_kolon
 FROM information_schema.column_privileges
 WHERE table_schema = 'public' AND table_name = 'profiles' AND grantee = 'anon' AND privilege_type = 'SELECT'
 ORDER BY column_name;
+
+-- SORGU 4: storage.objects üzerindeki TÜM politikalar (model-files'ı herkese açan elle eklenmiş politika var mı?)
+-- model-files için yalnız sahibine (auth.uid() = klasör) okuma/yazma/silme beklenir.
+SELECT policyname, cmd, roles, qual AS using_ifadesi, with_check
+FROM pg_policies
+WHERE schemaname = 'storage' AND tablename = 'objects'
+ORDER BY policyname;
+
+-- SORGU 5: cüzdan mutabakatı — bakiye ile hareketlerin toplamı tutmayan kullanıcılar (boş liste beklenir; 016)
+SELECT user_id, wallet_balance, hareket_toplami, wallet_balance - hareket_toplami AS fark
+FROM public.wallet_reconciliation()
+WHERE wallet_balance <> hareket_toplami;

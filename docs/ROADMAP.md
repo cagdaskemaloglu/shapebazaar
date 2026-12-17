@@ -18,6 +18,8 @@
 Ayrıntılar aşağıda; test ve doğrulama durumu için `docs/TESTING.md`.
 
 > **Aralık 2026 — Yatırım planı:** ürün, mobil, teknik, büyüme ve hukuk incelemesinin fazlı yapılacaklar listesi `docs/STARTUP-PLANI.md`'de (Faz A–F). Sıradaki kod işleri oradaki **Faz A** (§5 ilk sprint) ile başlar.
+>
+> **Faz A ilk sprint — kod ✅, canlıya alma bekliyor:** model dosyaları korumaya alındı (imzalı adres + 018), iletişim formu kötüye kullanıma kapatıldı, teslim onayı kazancı tek işlemde (016), ödeme hataları çeviriye bağlandı + girişe dönüş, açık yönlendirme kapatıldı, her dilde ₺, kanıtsız metinler düzeltildi, admin metrikleri tüm siparişlerden (017) + sayfalı sipariş listesi, kalıcı SQL testleri (`supabase/tests/`) + uygulama CI'ı. **Deploy sırası:** 016 + 017 → kod → 018 (`TESTING.md` §2). Sırada (Faz A kalanı): Sentry (hesap gerekiyor), teklif zamanlayıcısı (K3 kararı), PITR kontrolü.
 
 
 > Her faz, kendinden önceki fazın üzerine inşa edilecek şekilde sıralandı.

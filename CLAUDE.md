@@ -16,6 +16,7 @@ apps/mobile/     Expo SDK 58 (RN 0.88, React 19.3), expo-router, NativeWind, thr
 packages/shared/ @shapebazaar/shared — fiyat motoru, sepet store'u, sorgular, tipler, sabitler (web + mobil ortak)
 supabase/migrations/  NNN_*.sql — veritabanı değişikliklerinin TEK doğruluk kaynağı
 supabase/checks/      canlı veritabanını doğrulayan, SADECE OKUYAN sorgular (security_audit.sql, photo_feature_check.sql)
+supabase/tests/      migration + SQL testleri (run.sh, supabase_stub.sql, NNN_*.test.sql) — geçici PG'de
 docs/            bu dokümanlar
 ```
 > Kökte `src/`, `messages/`, `package.json`, `next.config.ts` gibi **eski kopyalar** olabilir (monorepo geçişinden kalma). Çalışılan yer `apps/web`. Kökteki eskileri düzenleme; silinebilir.
@@ -32,6 +33,11 @@ npx tsc --noEmit -p tsconfig.json
 npx expo install <paket>                # YALNIZ tek paket kur; `expo install --fix` KULLANMA (pin'leri bozar, bkz. apps/mobile/CLAUDE.md)
 # Veritabanı
 # supabase/migrations/*.sql → Supabase SQL Editor'da (ya da CI ile) çalıştır; sonra supabase/checks/security_audit.sql
+bash supabase/tests/run.sh              # migration'lar geçici PostgreSQL 16'da (iki kez) + SQL testleri + denetim (canlıya dokunmaz)
+# Kök
+npm test                                # packages/shared birim testleri (vitest)
+node scripts/check-i18n.mjs             # TR/EN anahtar eşitliği (web + mobil)
+# CI: .github/workflows/ci.yml her push'ta hepsini + next build + mobil tsc çalıştırır
 ```
 
 ## Altın kurallar (ihlal etme)
@@ -62,7 +68,8 @@ npx expo install <paket>                # YALNIZ tek paket kur; `expo install --
 | Yazıcı akışı, fotoğraf, kargo | `app/api/partner/{jobs/*,photos}`, `components/partner/*` |
 | Admin | `app/api/admin/*`, `components/admin/*` |
 | Cüzdan / çekim | `app/api/wallet/withdraw`, `app/api/admin/withdrawals/update`, `lib/iban.ts` |
-| Teslim onayı + kazanç dağıtımı | `app/api/orders/confirm-delivery` |
+| Teslim onayı + kazanç dağıtımı | `app/api/orders/confirm-delivery` → `payout_order_delivery()` (016, tek işlem) |
+| Model dosyasına erişim (görüntüleyici) | `app/api/models/view-url` (imzalı adres), kural `packages/shared/src/storage` `canViewModelFile`; bucket private (018) |
 | Hesap silme | `app/api/account/delete`, `app/[locale]/account/delete`, mobil `app/account/*`, migration 009 |
 | Cron'lar | `apps/web/vercel.json` → `app/api/cron/{reset-print-jobs,scrub-order-pii}` (`CRON_SECRET`) |
 | Mobil ekranlar | `apps/mobile/app/` (`(tabs)`, `checkout`, `payment`, `account`, `auth`) |
@@ -77,6 +84,9 @@ npx expo install <paket>                # YALNIZ tek paket kur; `expo install --
 - PayTR bildirimi **tekrar gelir**; her adım idempotent, yanıt düz metin `OK`.
 - Mobilde **3MF yok**; `three@0.162.0` ve `nativewind@4.1.23` sabit.
 - **Eski iyzico kodu** kalktı; `lib/iyzico.ts` varsa silinecek (`docs/PAYTR-KURULUM.md`).
+- **`model-files` için `getPublicUrl` KULLANMA:** bucket özel; görüntüleyici `fetchModelViewUrl` / `getModelViewUrl` ile imzalı adres alır.
+- **Modül seviyesinde sır isteyen istemci oluşturma** (ör. `new Resend(process.env.X)` dosyanın en üstünde): anahtarsız ortamda (CI) `next build` kırılır → istek anında oluştur.
+- **Fiyat gösterimi her dilde ₺** (`formatPrice` → shared `formatTRY`); kurla $'a çevirme yok.
 
 ## Çalışma biçimi
 - Görev öncesi: `docs/ROADMAP.md` (nerede kaldık) → dokunulan alanın dokümanı (`DATABASE.md`, `SECURITY.md`).

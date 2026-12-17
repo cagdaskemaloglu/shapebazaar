@@ -6,6 +6,13 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useTranslations, useLocale } from "next-intl";
+import { safeNextPath } from "@shapebazaar/shared";
+
+/** `?next=` (ör. sepetten gelindiyse) yalnız site içi bir yolsa kullanılır. */
+function nextFromUrl(fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  return safeNextPath(new URLSearchParams(window.location.search).get("next"), fallback);
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,7 +35,7 @@ export function LoginForm() {
       setError(t("wrongCredentials"));
       setLoading(false);
     } else {
-      router.push("/dashboard");
+      router.push(nextFromUrl("/dashboard"));
       router.refresh();
     }
   }
@@ -39,7 +46,7 @@ export function LoginForm() {
     const locale = window.location.pathname.split("/")[1] || "tr";
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/${locale}/auth/callback?next=/${locale}/dashboard` },
+      options: { redirectTo: `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(nextFromUrl(`/${locale}/dashboard`))}` },
     });
   }
 

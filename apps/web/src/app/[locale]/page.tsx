@@ -13,8 +13,8 @@ export async function generateMetadata({
   return {
     title: isTR ? "ShapeBazaar — Toplu 3D Baskı, Söz Verilen Günde Teslim" : "ShapeBazaar — Bulk 3D Printing, Delivered on Time",
     description: isTR
-      ? "Modelini yükle, adedi ve teslim süresini gir. Türkiye genelindeki yazıcı ağı siparişini kapasiteye göre bölüp basar ve tarihinde teslim eder."
-      : "Upload your model, set quantity and delivery time. Our nationwide print network splits, prints and delivers your order on time.",
+      ? "Modelini yükle, adedi ve teslim süresini gir. Yerel yazıcı ağı siparişini kapasiteye göre bölüp basar ve söz verilen günde teslim eder."
+      : "Upload your model, set quantity and delivery time. A network of local printers splits, prints and delivers your order on the promised day.",
     openGraph: {
       title: isTR ? "ShapeBazaar — Toplu 3D Baskı" : "ShapeBazaar — Bulk 3D Printing",
       description: isTR
