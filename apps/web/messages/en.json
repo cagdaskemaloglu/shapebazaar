@@ -110,7 +110,8 @@
     "terms": "Terms of Service",
     "cookies": "Cookie Policy",
     "rights": "All rights reserved.",
-    "brandLine": "Global models · local production"
+    "brandLine": "Global models · local production",
+    "report": "Copyright / report a model"
   },
   "auth": {
     "loginTitle": "Sign in to your account",
@@ -266,7 +267,8 @@
       "standard": "Standard",
       "solid": "Solid",
       "dense": "Dense"
-    }
+    },
+    "report": "Report (copyright / prohibited item)"
   },
   "upload": {
     "pageTitle": "Upload Model",
@@ -321,7 +323,29 @@
     "goToDashboard": "Go to Dashboard",
     "uploadAnother": "Upload another model",
     "uploadFailed": "An error occurred during upload. Please try again.",
-    "missingFields": "Missing before publishing: {fields}"
+    "missingFields": "Missing before publishing: {fields}",
+    "sourceTitle": "Source and rights",
+    "sourceSub": "Is this model your own work, or does it come from another work?",
+    "source": {
+      "original": "My original design",
+      "originalDesc": "I designed this model and hold all rights.",
+      "licensed": "Licensed work",
+      "licensedDesc": "Someone else's work; I have a license that allows selling it.",
+      "remix": "Derivative / remix",
+      "remixDesc": "I made it by modifying another model."
+    },
+    "sourceUrl": "Source URL",
+    "sourceLicense": "Source license",
+    "sourceLicenses": {
+      "cc0": "CC0 (public domain)",
+      "cc-by": "CC BY (attribution)",
+      "cc-by-sa": "CC BY-SA (attribution, share alike)",
+      "commercial": "Commercial license (purchased)",
+      "permission": "Written permission from the rights holder"
+    },
+    "sourceNcNote": "Models under non-commercial (NC) or no-derivatives (ND) licenses can't be sold on the platform.",
+    "rightsDeclaration": "I confirm that I have the right to sell and have this model printed, and that the source information I gave is accurate. The model may be taken down if a rights claim is received.",
+    "rightsShort": "Rights declaration"
   },
   "dashboard": {
     "overview": "Overview",
@@ -532,7 +556,9 @@
     "refundedAmount": "Refunded / cancelled",
     "ordersLoaded": "{loaded} of {total} orders loaded (search and filters apply to loaded orders)",
     "loadMore": "Load more",
-    "loadingMore": "Loading…"
+    "loadingMore": "Loading…",
+    "takedownsTab": "Reports",
+    "billingCorporate": "Company invoice"
   },
   "rating": {
     "title": "Reviews",
@@ -816,6 +842,14 @@
     "footer": {
       "safe": "Secure Payment",
       "photoQc": "Photo quality check"
+    },
+    "billing": {
+      "corporate": "I need a company invoice",
+      "companyName": "Company name",
+      "taxId": "Tax ID (VKN) / national ID (TCKN)",
+      "taxOffice": "Tax office",
+      "taxIdInvalid": "This tax ID doesn't look valid. Enter a 10-digit VKN or an 11-digit TCKN.",
+      "invalid": "Check the company invoice details: company name, a valid VKN/TCKN and tax office are required."
     }
   },
   "designerDashboard": {
@@ -1217,6 +1251,75 @@
     "cta": {
       "title": "Let's plan your next production run",
       "subtitle": "Upload your model, choose quantity and delivery time. Know the price and delivery date in seconds."
+    }
+  },
+  "report": {
+    "eyebrow": "Rights claim",
+    "title": "Report a model",
+    "intro": "If a model infringes your copyright or trademark, or is a prohibited item, fill in this form. Our team reviews every report; if the claim is confirmed, the model is taken down.",
+    "modelId": "Model ID",
+    "modelIdHint": "Filled in automatically if you came from the report button on the model page.",
+    "name": "Your full name",
+    "email": "Your email address",
+    "role": "Your relation to the work",
+    "roles": {
+      "owner": "I'm the rights holder",
+      "agent": "I represent the rights holder",
+      "other": "Other"
+    },
+    "reason": "Reason",
+    "reasons": {
+      "copyright": "Copyright infringement",
+      "trademark": "Trademark infringement",
+      "prohibited": "Prohibited item (weapon parts, etc.)",
+      "other": "Other"
+    },
+    "originalUrl": "URL of the original work (if any)",
+    "description": "Description",
+    "sworn": "I confirm that the information I've given is accurate and that I'm making this report in good faith.",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "privacyNote": "Your name and email are used only to review this report and get back to you.",
+    "doneTitle": "We've received your report",
+    "doneDesc": "We'll review it and get back to you by email.",
+    "errors": {
+      "RATE_LIMITED": "You've sent too many reports. Please try again later.",
+      "INVALID_MODEL": "Model not found. Check the model ID.",
+      "INVALID_NAME": "Please enter your name.",
+      "INVALID_EMAIL": "Enter a valid email address.",
+      "INVALID_URL": "The original work URL must start with http(s)://.",
+      "INVALID_DESCRIPTION": "The description must be at least 10 characters.",
+      "NOT_SWORN": "Please tick the confirmation box.",
+      "generic": "Couldn't send the report. Please try again."
+    }
+  },
+  "takedownsAdmin": {
+    "hint": "Reports from rights holders. “Take down” unpublishes the model; the designer's earlier upheld reports are shown next to their name.",
+    "empty": "No open reports.",
+    "strikes": "{n} strikes",
+    "notePlaceholder": "Decision note (optional)",
+    "remove": "Take down",
+    "reject": "Reject",
+    "confirmRemove": "Take this model down?",
+    "confirmReject": "Reject this report?",
+    "done": "Decision saved.",
+    "failed": "Couldn't save",
+    "recent": "Recent decisions",
+    "status": {
+      "open": "Open",
+      "removed": "Taken down",
+      "rejected": "Rejected"
+    },
+    "roles": {
+      "owner": "rights holder",
+      "agent": "agent",
+      "other": "other"
+    },
+    "reasons": {
+      "copyright": "Copyright",
+      "trademark": "Trademark",
+      "prohibited": "Prohibited item",
+      "other": "Other"
     }
   }
 }

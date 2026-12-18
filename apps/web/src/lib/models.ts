@@ -33,7 +33,16 @@ export interface ModelInsert {
   rotation_x?: number;
   rotation_y?: number;
   rotation_z?: number;
+  /** 019: kaynak ve hak beyanı (tarayıcıdan eklenen modelde zorunlu; zaman damgasını sunucu yazar) */
+  source_type: "original" | "licensed" | "remix";
+  source_url?: string | null;
+  source_license?: SourceLicense | null;
+  rights_declared_at: string;
 }
+
+/** Platformda satılabilen kaynak lisansları (NC/ND yok) — migration 019 ile aynı liste */
+export const SOURCE_LICENSES = ["cc0", "cc-by", "cc-by-sa", "commercial", "permission"] as const;
+export type SourceLicense = (typeof SOURCE_LICENSES)[number];
 
 /** Insert a new model record — sadece web'de kullanılıyor (tasarımcı yükleme akışı,
  *  mobile v1 kapsamı dışında), bu yüzden packages/shared'a taşınmadı. */

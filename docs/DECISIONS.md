@@ -100,5 +100,14 @@
 - **Fiyatlar her dilde ₺.** Tahsilat TL olduğu için İngilizce sayfada sabit kurla $ göstermek yanıltıcıydı (e-postada farklı, sayfada farklı kur vardı). Çoklu para birimi gerçek bir modelle (Faz E) gelecek.
 - **Admin "toplam gelir" yerine "Brüt satış (GMV)".** Platformun geliri komisyondur; GMV = ödenmiş ve iptal/iade edilmemiş siparişlerin toplamı, tüm tablodan.
 - **İletişim formu otomatik yanıt göndermez.** Formdaki adres doğrulanmadığı için otomatik yanıt, alan adımızdan isteğe bağlı adrese e-posta göndermeye dönüşüyordu.
-- **CI'da lint şimdilik engellemez** (eski dosyalarda ~70 hata); yeni/değişen dosyalar lint temiz tutulur. Borç Faz B'de kapanınca engelleyici yapılacak.
+- **CI'da lint şimdilik engellemez** (eski dosyalarda ~70 hata); yeni/değişen dosyalar lint temiz tutulur. Borç Faz B'de kapanınca engelleyici yapılacak. → Faz B'de kapandı, lint engelleyici.
 - **Teklif süresi (2 saat) ile günlük cron uyuşmazlığı bu sprintte çözülmedi:** Vercel Pro (saatlik cron) mı, Supabase `pg_cron` mu kararı kurucuda (STARTUP-PLANI K3).
+
+## Faz B ilk sprint (Aralık 2026)
+- **Lisans: beyan + kaynak, doğrulama yok.** Tasarımcı yüklerken özgün / lisanslı / türev seçer; lisanslı ve türevde kaynak adresi ve izin verilen bir lisans (CC0, CC BY, CC BY-SA, ticari lisans, yazılı izin) zorunlu. NC/ND listede yok, çünkü platform satış yapar. Beyan tarayıcıdan gelse de veritabanı tetikleyicisi zorunlu tutar ve zamanı sunucu saatiyle yazar. Lisans türlerinin yeniden tasarımı (K6) avukat kararını bekliyor.
+- **Şikâyet giriş gerektirmez; kaldırma admin kararıdır.** Hak sahibi platformda hesabı olmayan biri olabilir. Otomatik kaldırma yok (kötüye kullanılabilir); admin "Kaldır" deyince model yayından iner (silinmez, itiraz olursa geri alınabilir). Tekrar ihlal sayısı panelde görünür; hesap kapatma politikası avukatla yazılacak.
+- **Kurumsal fatura sipariş üstünde saklanır ve PII temizliğinde silinmez** (vergi mevzuatı gereği saklama). VKN 10 hane (GİB kontrol basamağı), şahıs şirketi için 11 haneli TCKN kabul edilir. Havale/EFT/proforma bu sprintte yok.
+- **CSP iki parçalı:** düşük riskli yönergeler (çerçeveleme, `<base>`, eklenti, form hedefi) hemen uygulanır; kaynak yönergeleri canlıda konsolda doğrulanana kadar report-only. Next.js satır içi betikleri için `'unsafe-inline'` nonce'a geçilene kadar kalır.
+- **React Compiler lint kuralları uyarı seviyesinde.** Bu kod tabanında çoğu yanlış alarm (olay işleyicide `Date.now`/ref, hoisted fonksiyon); gerçek hatalar (tipsiz kod, yanlış bağlantı) kapatıldı ve lint CI'da engelleyici.
+- **Yazıcı "işi al" işlemi hâlâ tarayıcıdan** (son tarih istemciden, bölge kontrolü yok). Sunucuya taşınması ayrı görev olarak önerildi (SECURITY.md kalan riskler).
+

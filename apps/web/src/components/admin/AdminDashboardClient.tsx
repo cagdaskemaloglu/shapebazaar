@@ -4,7 +4,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Package, Users, Upload, CheckCircle, XCircle,
   Eye, FlaskConical, ChevronDown, ChevronUp, Plus
@@ -12,6 +12,7 @@ import {
 import { PrintPhotosAdmin } from "@/components/admin/PrintPhotosAdmin";
 import { CatalogAdmin } from "@/components/admin/CatalogAdmin";
 import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
+import { TakedownsAdmin } from "@/components/admin/TakedownsAdmin";
 
 interface OrderItem {
   id: string;
@@ -49,6 +50,10 @@ interface OrderRow {
   created_at: string;
   city: string | null;
   recipient_name: string | null;
+  billing_type?: string | null;
+  billing_company?: string | null;
+  billing_tax_id?: string | null;
+  billing_tax_office?: string | null;
   buyer: { full_name: string | null } | null;
   items: OrderItem[];
   print_job_status?: string | null;
@@ -108,10 +113,11 @@ const EMPTY_STATS: AdminStats = {
 
 export function AdminDashboardClient() {
   const t     = useTranslations("admin");
+  const locale = useLocale();
   const tFree = useTranslations("modelsPage");
   const tPhotos = useTranslations("printPhotos");
   const tRefunds = useTranslations("refunds");
-  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "test">("models");
+  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "test">("models");
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [pendingModels,   setPendingModels]   = useState<PendingModel[]>([]);
   const [pendingPartners, setPendingPartners] = useState<PendingPartner[]>([]);
@@ -376,6 +382,7 @@ export function AdminDashboardClient() {
             { id: "photos",      label: `${tPhotos("tabPhotos")} (${pendingPhotoCount})`    },
             { id: "catalog",     label: tPhotos("tabCatalog")                            },
             { id: "refunds",     label: tRefunds("tab")                                  },
+            { id: "takedowns",   label: t("takedownsTab")                                },
             { id: "reports",     label: t("reportsTab")                                  },
             { id: "test",        label: "🧪 Test Siparişi", highlight: true            },
           ].map((t) => (
@@ -577,6 +584,11 @@ export function AdminDashboardClient() {
                             {o.city ? ` · ${o.city}` : ""}
                             {o.items.length > 0 ? ` · ${t("items", { count: o.items.length })}` : ""}
                           </div>
+                          {o.billing_type === "corporate" && (
+                            <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                              {t("billingCorporate")}: {o.billing_company} · {o.billing_tax_id} · {o.billing_tax_office}
+                            </div>
+                          )}
                         </div>
 
                         <div className="text-sm font-semibold text-[#FF6B35] shrink-0">{formatPrice(o.total_amount)}</div>
@@ -799,6 +811,7 @@ export function AdminDashboardClient() {
             {tab === "photos"  && <PrintPhotosAdmin onPendingCount={setPendingPhotoCount} />}
             {tab === "catalog" && <CatalogAdmin />}
             {tab === "refunds" && <RefundsAdmin />}
+            {tab === "takedowns" && <TakedownsAdmin locale={locale} />}
 
             {tab === "test" && (
               <div className="max-w-xl">

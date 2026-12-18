@@ -78,14 +78,23 @@ UNION ALL SELECT 'wallet_transactions: teslim kazancı tekil indeksi + payout_or
 UNION ALL SELECT 'admin_order_stats(): kullanıcılar çağıramaz (017)',
        CASE WHEN to_regprocedure('admin_order_stats()') IS NULL THEN NULL
             ELSE NOT has_function_privilege('anon', 'admin_order_stats()', 'EXECUTE')
-             AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END;
+             AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END
+UNION ALL SELECT 'takedown_requests: RLS açık, kullanıcılar okuyamaz/yazamaz; resolve_takedown() yalnız service-role (019)',
+       CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
+            ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.takedown_requests'::regclass)
+             AND NOT has_table_privilege('anon', 'public.takedown_requests', 'SELECT,INSERT,UPDATE,DELETE')
+             AND NOT has_table_privilege('authenticated', 'public.takedown_requests', 'SELECT,INSERT,UPDATE,DELETE')
+             AND NOT has_function_privilege('authenticated', 'resolve_takedown(uuid,text,text,uuid)', 'EXECUTE') END
+UNION ALL SELECT 'models: yüklemede hak beyanı tetikleyicisi var (019)',
+       CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
+            ELSE EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_model_rights' AND NOT tgisinternal) END;
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check
 FROM pg_policies
 WHERE schemaname = 'public'
   AND tablename IN ('profiles', 'models', 'model_ratings', 'withdrawal_requests', 'wallet_transactions',
-                    'orders', 'order_items', 'print_jobs', 'print_photos', 'addresses')
+                    'orders', 'order_items', 'print_jobs', 'print_photos', 'addresses', 'takedown_requests')
 ORDER BY tablename, cmd, policyname;
 
 -- SORGU 3: profiles'ta anon anahtarıyla HERKESİN okuyabildiği kolonlar (012 sonrası).

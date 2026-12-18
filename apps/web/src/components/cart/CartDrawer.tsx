@@ -6,7 +6,7 @@ import { useCartStore } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 import { formatPrice } from "@/lib/utils";
 import { usePathname } from "next/navigation";
-import { MAX_QUANTITY, cartItemQuantity, rushSurchargeRate } from "@shapebazaar/shared";
+import { MAX_QUANTITY, cartItemQuantity, rushSurchargeRate, isValidVkn, isValidTckn } from "@shapebazaar/shared";
 
 /** Teslim süresi seçenekleri (null = standart sipariş) */
 const DELIVERY_OPTIONS: (number | null)[] = [null, 3, 5, 7, 10, 14, 21];
@@ -40,6 +40,13 @@ export function CartDrawer() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [deliveryDays, setDeliveryDays] = useState<number | null>(null);
   const [quote, setQuote] = useState<QuoteState>({ state: "idle" });
+  /** Kurumsal fatura (isteğe bağlı): sunucu `parseBilling` ile yeniden doğrular */
+  const [billing, setBilling] = useState({ corporate: false, companyName: "", taxId: "", taxOffice: "" });
+  const taxIdDigits = billing.taxId.replace(/\D/g, "");
+  const billingInvalid = billing.corporate && (
+    billing.companyName.trim().length < 2 || billing.taxOffice.trim().length < 2 ||
+    !(isValidVkn(taxIdDigits) || isValidTckn(taxIdDigits))
+  );
 
   const cartPayload = () => items.map((i) => ({
     modelId:     i.modelId,
@@ -91,6 +98,7 @@ export function CartDrawer() {
     if (status === 401) return t("errors.signIn");
     switch (data?.code) {
       case "INVALID_ADDRESS":         return t("address.requiredFields");
+      case "INVALID_BILLING":         return t("billing.invalid");
       case "PRICE_CHANGED":           return t("errors.priceChanged");
       case "DELIVERY_NOT_FEASIBLE":
         return data.earliestDeliveryDays && deliveryDays
@@ -110,6 +118,10 @@ export function CartDrawer() {
       setPayError(t("address.requiredFields"));
       return;
     }
+    if (billingInvalid) {
+      setPayError(t("billing.invalid"));
+      return;
+    }
     if (!canPay) return;
     setPaying(true);
     setPayError("");
@@ -123,6 +135,9 @@ export function CartDrawer() {
           grandTotal:   payTotal,
           deliveryDays: deliveryDays,
           address,
+          billing:     billing.corporate
+            ? { type: "corporate", companyName: billing.companyName, taxId: billing.taxId, taxOffice: billing.taxOffice }
+            : { type: "individual" },
           locale:      locale === "en" ? "en" : "tr",
         }),
       });
@@ -375,6 +390,37 @@ export function CartDrawer() {
                     className={fieldCls}
                   />
                 </label>
+              </div>
+
+              {/* Fatura: varsayılan bireysel; kurumsal seçilirse ünvan + VKN/TCKN + vergi dairesi */}
+              <div className="flex flex-col gap-2.5">
+                <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+                  <input type="checkbox" checked={billing.corporate}
+                    onChange={(e) => setBilling({ ...billing, corporate: e.target.checked })} className="w-4 h-4 accent-[#FF6B35]" />
+                  {t("billing.corporate")}
+                </label>
+                {billing.corporate && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="col-span-2 flex flex-col gap-1 text-xs text-[var(--text-tertiary)]">
+                      {t("billing.companyName")}
+                      <input type="text" autoComplete="organization" maxLength={200} value={billing.companyName}
+                        onChange={(e) => setBilling({ ...billing, companyName: e.target.value })} className={fieldCls} />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-[var(--text-tertiary)]">
+                      {t("billing.taxId")}
+                      <input type="text" inputMode="numeric" maxLength={14} value={billing.taxId}
+                        onChange={(e) => setBilling({ ...billing, taxId: e.target.value })} className={fieldCls} />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-[var(--text-tertiary)]">
+                      {t("billing.taxOffice")}
+                      <input type="text" maxLength={100} value={billing.taxOffice}
+                        onChange={(e) => setBilling({ ...billing, taxOffice: e.target.value })} className={fieldCls} />
+                    </label>
+                    {taxIdDigits.length >= 10 && !(isValidVkn(taxIdDigits) || isValidTckn(taxIdDigits)) && (
+                      <p className="col-span-2 text-xs text-red-500">{t("billing.taxIdInvalid")}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {payError && (

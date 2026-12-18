@@ -48,7 +48,7 @@
 | Sentry (web + mobil) + kök ErrorBoundary + callback/iade "İADE GEREKLİ" alarmı | [kod] | P0 | S |
 | Supabase PITR/yedek durumunu kontrol et, aç; geri dönüş runbook'u | [kurucu][kod] | P0 | S |
 | ✅ Metin düzeltmeleri: ana sayfa metadata "Türkiye geneli/nationwide", "thousands of models", kök başlık "Print Farm Network", robots sitemap'te www | [kod] | P0 | S |
-| 3MF açılmış boyut sınırı (zip bombası), `admin/setup` sayfasını kaldır, `partner/jobs/list` teklif kabulünden önce adresi gizle | [kod] | P1 | S |
+| ✅ 3MF açılmış boyut sınırı (zip bombası), `admin/setup` sayfasını kaldır, `partner/jobs/list` teklif kabulünden önce adresi gizle | [kod] | P1 | S |
 
 ### Faz B — Temel (2–6 hafta) · ölçüm, kalite güvencesi, yasal zemin
 **Mühendislik altyapısı**
@@ -56,9 +56,9 @@
 |---|---|---|---|
 | ✅ (lint engellemiyor) GitHub Actions CI: web tsc + lint + `npm test` + `next build`, mobil tsc + `expo export`, i18n eşitlik | [kod] | P0 | M |
 | Staging Supabase projesi + Vercel preview env'leri; migration iş akışına staging→prod onayı; secret'ları ayır | [kod][kurucu] | P0 | M |
-| Kökteki 109 eski kopya dosyayı sil (eski iyzico dahil); 74 lint hatasını kapat; Prettier, Renovate, LICENSE | [kod] | P1 | S |
-| API route testleri (vitest; ödeme, callback, iade, kazanç, çekim) + RLS testleri (pgTAP) + yerel Supabase CLI + seed | [kod] | P1 | L |
-| Oran sınırı (Upstash/Vercel WAF), CSP/HSTS başlıkları | [kod] | P1 | S |
+| ✅ (Prettier/Renovate/LICENSE hariç) Kökteki 109 eski kopya dosyayı sil (eski iyzico dahil); 74 lint hatasını kapat; Prettier, Renovate, LICENSE | [kod] | P1 | S |
+| ✅ (route testleri + SQL testleri; yerel Supabase CLI/seed yok) API route testleri (vitest; ödeme, callback, iade, kazanç, çekim) + RLS testleri (pgTAP) + yerel Supabase CLI + seed | [kod] | P1 | L |
+| ✅ (CSP/HSTS; CSP kaynak yönergeleri report-only, dağıtık oran sınırı yok) Oran sınırı (Upstash/Vercel WAF), CSP/HSTS başlıkları | [kod] | P1 | S |
 
 **Ölçüm**
 | Madde | Etiket | Öncelik | Efor |
@@ -71,18 +71,18 @@
 |---|---|---|---|
 | Ön bilgilendirme formu + mesafeli satış sözleşmesi: sepette onay kutusu, sipariş anında metin kaydı, e-posta | [avukat][kod] | P0 | M |
 | Kullanım Koşullarını baştan yaz (FM, yasaklı ürün, ayıplı mal, sorumluluk); gizlilik metnindeki `[ŞİRKET ÜNVANI]` vb. yer tutucular | [avukat] | P0 | M |
-| Lisans modeli (K6): yüklemede telif/hak beyanı, kaynak/atıf alanı, CC-NC engeli; lisansı sunucuda uygula (adet sınırı/ticari fiyat) + test; siparişe lisans kanıtı (no + e-posta) | [kod][avukat] | P0 | M |
-| Bildirim-kaldırma: şikâyet formu, admin kuyruğu, itiraz, tekrar ihlal politikası | [kod][avukat] | P0 | M |
+| ✅ (beyan + kaynak + NC engeli; lisans türleri K6'yı bekliyor) Lisans modeli (K6): yüklemede telif/hak beyanı, kaynak/atıf alanı, CC-NC engeli; lisansı sunucuda uygula (adet sınırı/ticari fiyat) + test; siparişe lisans kanıtı (no + e-posta) | [kod][avukat] | P0 | M |
+| ✅ (form, kuyruk, tekrar ihlal sayısı; itiraz akışı ve politika metni avukatla) Bildirim-kaldırma: şikâyet formu, admin kuyruğu, itiraz, tekrar ihlal politikası | [kod][avukat] | P0 | M |
 | Yasaklı ürün listesi (silah parçası vb.) + yükleme moderasyonu | [kurucu][kod] | P0 | S |
 | KVKK: yurt dışı aktarım standart sözleşmesi + Kurul bildirimi (Supabase/Vercel/Resend), İYS | [avukat][kurucu] | P0 | S |
 
 **Operasyon**
 | Madde | Etiket | Öncelik | Efor |
 |---|---|---|---|
-| Yazıcıya teklif bildirimi (e-posta; sonra push/WhatsApp) + süre dolmadan 30 dk hatırlatma | [kod] | P0 | M |
+| ✅ (e-posta; hatırlatma K3'ü bekliyor) Yazıcıya teklif bildirimi (e-posta; sonra push/WhatsApp) + süre dolmadan 30 dk hatırlatma | [kod] | P0 | M |
 | Otomatik teslim onayı (kargo + 7 gün) + "Sorun bildir" (fotoğraflı) + admin anlaşmazlık/iade kuyruğu | [kod] | P1 | M |
 | Gecikme izleme: `ship_by` aşan partiler için admin uyarısı + alıcı bilgilendirme | [kod] | P1 | M |
-| Kurumsal fatura alanları (ünvan/VKN/vergi dairesi) + havale/EFT/proforma | [kod] | P1 | M |
+| ✅ (alanlar + VKN/TCKN doğrulaması; havale/proforma yok) Kurumsal fatura alanları (ünvan/VKN/vergi dairesi) + havale/EFT/proforma | [kod] | P1 | M |
 
 ### Faz C — Ürün-pazar uyumu (1–3 ay) · ana sayfanın vaadini gerçekleştir
 | Madde | Etiket | Öncelik | Efor |

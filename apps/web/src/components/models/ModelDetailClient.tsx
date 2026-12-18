@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import {
-  Star, Heart, Share2,
+  Star, Heart, Share2, Flag,
   ChevronRight, Shield, Truck, Award,
   AlertCircle, User, Box, Image as ImageIcon,
   ShoppingCart, CheckCircle2, Camera, ChevronDown
@@ -372,6 +372,10 @@ export function ModelDetailClient({ modelId }: { modelId: string }) {
                 className="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] transition-colors">
                 <Share2 size={14} />
               </button>
+              <a href={`/${locale}/report?model=${modelId}`} aria-label={t("report")} title={t("report")}
+                className="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] transition-colors">
+                <Flag size={14} />
+              </a>
             </div>
           </div>
 

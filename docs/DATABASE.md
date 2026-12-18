@@ -7,16 +7,17 @@
 |---|---|
 | `profiles` (auth.users ile 1-1) | `role` (buyer/designer/printer_partner/admin), `is_partner_approved`, `wallet_balance`*, `phone`*, `full_name`, `username` (UNIQUE), `avatar_url`, `bio`, `city`, `region`, `onboarding_done`, `shop_*` (yazıcı dükkânı). *İstemciden **okunamaz** (012) |
 | `categories` | kategori adları (tr/en) |
-| `models` | `designer_id`, `title`/`title_en`, `base_price`, `is_free`, `weight_grams`, `is_published` (admin onayı), `file_url` (özel bucket), `thumbnail_url`, `rotation_x/y/z` (radyan), sayaçlar (`print_count`, `view_count`, puan), `showcase_photo_id`/`showcase_photo_path`/`showcase_thumb_path` (vitrin; 008) |
+| `models` | `designer_id`, `title`/`title_en`, `base_price`, `is_free`, `weight_grams`, `is_published` (admin onayı), `file_url` (özel bucket), `thumbnail_url`, `rotation_x/y/z` (radyan), sayaçlar (`print_count`, `view_count`, puan), `showcase_photo_id`/`showcase_photo_path`/`showcase_thumb_path` (vitrin; 008), kaynak beyanı (019): `source_type` (original/licensed/remix), `source_url`, `source_license` (NC/ND yok), `rights_declared_at` (sunucu saati; tarayıcıdan eklenen modelde zorunlu) |
 | `model_images` | ek görseller (panelden oluşturulmuş; migration yok) |
 | `model_ratings` | `user_id`, `model_id`, puan/yorum; ekleme için **satın alma şartı** (sipariş `shipped/delivered`) |
-| `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at` |
+| `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at`, fatura (020): `billing_type` (individual/corporate), `billing_company`, `billing_tax_id` (VKN/TCKN), `billing_tax_office` — yasal saklama gereği PII temizliğinde **silinmez** |
 | `order_items` | `order_id`, `model_id` (model silinince NULL), `model_title`, `material`, `color_name/hex`, `scale_percent`, `infill`, `model_price` (tasarımcı kazancının dayanağı), `print_cost`, `item_total` |
 | `print_jobs` | `order_id` + `batch_no` (UNIQUE birlikte, 015; standart sipariş tek iş, `batch_no`=0), `printer_id`, `status`, `region`, `claimed_at`, `printed_at`, `deadline`, `printer_notes`, **`photos_required`**; parti (015): `order_item_id`, `quantity`, `plates`, `offered_to`, `offer_expires_at`, `declined_by[]`, `ship_by`, `tracking_number`, `cargo_company`, `shipped_at` |
 | `print_photos` | `order_item_id`, `print_job_id`, `model_id`, `printer_id`, `photo_path`, `thumb_path`, `status` (pending/approved), sipariş bilgisi kopyası (`material`, `color_name`, `scale_percent`) |
 | `wallet_transactions` | `user_id`, `type` (`earn`/`spend`/`refund`/`admin_adjustment`), `amount` (pozitif), `description`, `ref_order_id` |
 | `withdrawal_requests` | `user_id`, `amount`, `iban`, `full_name`, `status` (pending/approved/rejected/paid), `admin_note`, **`balance_held`** |
 | `addresses` | kayıtlı adresler (kullanıcıya özel) |
+| `takedown_requests` (019) | hak sahibi şikâyeti: `model_id`, `model_title`/`designer_id` kopyası, bildiren bilgileri, `reason`, `original_url`, `description`, `sworn`, `status` (open/removed/rejected), `admin_note`, `resolved_*`. **Yalnız service-role** (RLS açık, politika/yetki yok) |
 | `printer_machines` (014) | `printer_id`, `bed_x/y/z_mm`, `machine_count`, `materials[]`, `daily_hours`, `throughput_g_per_hour`, `is_active`, `verified` (yalnız admin). Toplu sipariş planlamasının kapasite kaynağı |
 
 **Durumlar:** `orders.status`: `pending, paid, in_print, printed, shipped, delivered, cancelled, refunded`. `print_jobs.status`: `offered` (015, partinin planlanan yazıcıya teklifi), `available, claimed, printing, done, failed`. `orders.order_type`: `standard` | `scheduled` (015: `delivery_days`, `due_at`, `rush_rate`, `parcels`, `plan`). Ödemesi alınmış sipariş = `paid_at` dolu (mobil listeler yalnız bunları gösterir).
@@ -51,10 +52,12 @@
 | `payout_order_delivery(order, buyer, credits)` | **yalnız service_role** | 016: `shipped→delivered` + tüm kazançlar **tek işlemde**; `payout_key` tekil → aynı kazanç iki kez yazılamaz |
 | `wallet_reconciliation()` | **yalnız service_role** | 016: bakiye ile hareketlerin işaretli toplamı (fark → incele; `security_audit.sql` SORGU 5) |
 | `admin_order_stats()` | **yalnız service_role** | 017: admin özet metrikleri TÜM siparişlerden (GMV = ödenmiş, iptal/iade edilmemiş) |
+| `resolve_takedown(id, action, note, admin)` | **yalnız service_role** | 019: şikâyet kararı tek işlemde; `remove` → model yayından iner; tasarımcının kaldırılmış şikâyet sayısını döner |
 | `request_withdrawal(...)` / `resolve_withdrawal(...)` | **yalnız service_role** | çekim talebi (bakiye düşer) / sonuçlandır (reddedilirse iade) |
 | `account_deletion_report(uid)` / `account_deletion_prepare(uid, days)` | **yalnız service_role** | hesap silme engelleri+etki / tek işlemde hazırlık |
 | `my_profile_private()` | authenticated | kullanıcının **kendi** telefonu ve bakiyesi |
 | `protect_profile_columns`, `protect_model_columns`, `protect_rating_columns`, `protect_model_delete` | tetikleyici | bkz. §2 katman 3 |
+| `protect_model_rights` | tetikleyici | 019: tarayıcıdan eklenen modelde kaynak beyanı zorunlu; beyan zamanı sunucu saati, sonradan değiştirilemez |
 | `clear_showcase_if_unavailable` | tetikleyici | vitrin fotoğrafı onaydan çıkar/silinirse model kopyalarını temizler |
 
 > **Kural:** SECURITY DEFINER fonksiyon yazarsan hemen `REVOKE ALL … FROM PUBLIC, anon, authenticated` + gerekli role `GRANT EXECUTE`. Supabase varsayılanı fonksiyonları herkese açar.
@@ -78,6 +81,8 @@
 | 016 | teslim onayı + kazanç dağıtımı tek işlemde: `payout_order_delivery()`, `wallet_transactions.payout_key` + tekil indeks, `wallet_reconciliation()` | **önce DB**, sonra kod (yeni `confirm-delivery` fonksiyonu çağırır; eski kod 016'dan etkilenmez) |
 | 017 | `admin_order_stats()` (admin özet metrikleri) | **önce DB**, sonra kod (eski kod etkilenmez; DB'siz yeni kodda admin metrikleri 0 görünür, hata loglanır) |
 | 018 | `model-files` bucket'ı **private** + bilinen "herkes okur" politikalarını kaldırır | **önce KOD** (görüntüleyici imzalı adrese geçmiş olmalı), **sonra 018**. Ters sırada eski sürümde 3D görüntüleyici dosyayı yükleyemez |
+| 019 | yüklemede kaynak/hak beyanı (`models.source_*`, `rights_declared_at` + `protect_model_rights`) + `takedown_requests` + `resolve_takedown()` | **önce DB, HEMEN ardından kod.** 019'dan sonra eski yükleme formu beyansız insert yapar → reddedilir (yükleme hatası); yeni kod 019'suz çalışırsa insert bilinmeyen kolon hatası verir. İkisini art arda yapın |
+| 020 | kurumsal fatura kolonları (`orders.billing_*` + CHECK) | **önce DB**, sonra kod (yeni `payment/init` her siparişte `billing_type` yazar; 020'siz yeni kod sipariş oluşturamaz) |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları

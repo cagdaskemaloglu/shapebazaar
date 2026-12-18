@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadModelFile, uploadThumbnail, uploadModelImage } from "@/lib/storage";
-import { createModel } from "@/lib/models";
+import { createModel, SOURCE_LICENSES, type SourceLicense } from "@/lib/models";
 import { useDropzone } from "react-dropzone";
 import {
   Upload, CheckCircle, AlertCircle, FileBox,
@@ -21,6 +21,8 @@ interface ModelMeta {
   license: "standard" | "multi_print" | "open";
   basePrice: string; isFree: boolean;
   weightGrams: string; dimensionX: string; dimensionY: string; dimensionZ: string;
+  sourceType: "original" | "licensed" | "remix" | ""; sourceUrl: string; sourceLicense: SourceLicense | "";
+  rightsAccepted: boolean;
 }
 interface Rotation { x: number; y: number; z: number }
 
@@ -75,6 +77,7 @@ export function UploadPageClient() {
     title: "", titleEn: "", description: "", descriptionEn: "", category: "" as number | "", tags: "",
     license: "standard", basePrice: "", isFree: false,
     weightGrams: "", dimensionX: "", dimensionY: "", dimensionZ: "",
+    sourceType: "", sourceUrl: "", sourceLicense: "", rightsAccepted: false,
   });
 
   /* ── 3D file dropzone ── */
@@ -135,6 +138,9 @@ export function UploadPageClient() {
     (!meta.description.trim() || !meta.descriptionEn.trim()) && t("descTr"),
     !meta.category && t("category"),
     !(meta.isFree || parseFloat(meta.basePrice) > 0) && t("priceLabel"),
+    !meta.sourceType && t("sourceTitle"),
+    meta.sourceType && meta.sourceType !== "original" && (!/^https?:\/\/\S+$/i.test(meta.sourceUrl.trim()) || !meta.sourceLicense) && t("sourceUrl"),
+    !meta.rightsAccepted && t("rightsShort"),
   ].filter((x): x is string => typeof x === "string"); // ağırlık isteğe bağlı: sunucu dosyadan hesaplar (014)
   function rotateAxis(axis: "x" | "y" | "z", delta: number) {
     setRotation((r) => ({ ...r, [axis]: r[axis] + delta }));
@@ -197,6 +203,10 @@ export function UploadPageClient() {
         rotation_x:   rotation.x,
         rotation_y:   rotation.y,
         rotation_z:   rotation.z,
+        source_type:  meta.sourceType as "original" | "licensed" | "remix",
+        source_url:   meta.sourceType === "original" ? null : meta.sourceUrl.trim(),
+        source_license: meta.sourceType === "original" ? null : (meta.sourceLicense || null),
+        rights_declared_at: new Date().toISOString(), // sunucu kendi saatiyle değiştirir (019)
         ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
       });
 
@@ -258,7 +268,7 @@ export function UploadPageClient() {
                 setUploadDone(false); setFile(null);
                 setRotation({ x:0,y:0,z:0 }); setPhotos([]);
                 thumbnailDataUrlRef.current = null;
-                setMeta({ title:"",titleEn:"",description:"",descriptionEn:"",category:"" as number|"",tags:"",license:"standard",basePrice:"",isFree:false,weightGrams:"",dimensionX:"",dimensionY:"",dimensionZ:"" });
+                setMeta({ title:"",titleEn:"",description:"",descriptionEn:"",category:"" as number|"",tags:"",license:"standard",basePrice:"",isFree:false,weightGrams:"",dimensionX:"",dimensionY:"",dimensionZ:"",sourceType:"",sourceUrl:"",sourceLicense:"",rightsAccepted:false });
               }}
               className="px-5 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-medium hover:bg-[#e85e2a] transition-colors"
             >
@@ -556,6 +566,45 @@ export function UploadPageClient() {
                   </div>
                 </div>
               )}
+          </section>
+
+          <section className="flex flex-col gap-4">
+            <SectionHead n="04" title={t("sourceTitle")} sub={t("sourceSub")} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(["original", "licensed", "remix"] as const).map((st) => (
+                <button key={st} type="button" onClick={() => updateMeta("sourceType", st)}
+                  className={cn("p-3 rounded-xl border text-left transition-all",
+                    meta.sourceType === st ? "border-[#FF6B35] bg-[rgba(255,107,53,0.06)]" : "border-[var(--border)] hover:border-[var(--border-strong)]"
+                  )}>
+                  <div className="text-sm font-medium text-[var(--text-primary)]">{t(`source.${st}`)}</div>
+                  <div className="text-xs text-[var(--text-tertiary)] mt-0.5">{t(`source.${st}Desc`)}</div>
+                </button>
+              ))}
+            </div>
+            {meta.sourceType && meta.sourceType !== "original" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-[var(--text-tertiary)] block mb-1">{t("sourceUrl")}</label>
+                  <input type="url" inputMode="url" placeholder="https://" value={meta.sourceUrl} maxLength={500}
+                    onChange={(e) => updateMeta("sourceUrl", e.target.value)}
+                    className="w-full h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors" />
+                </div>
+                <div>
+                  <label className="text-xs text-[var(--text-tertiary)] block mb-1">{t("sourceLicense")}</label>
+                  <select value={meta.sourceLicense} onChange={(e) => updateMeta("sourceLicense", e.target.value)}
+                    className="w-full h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors">
+                    <option value="">—</option>
+                    {SOURCE_LICENSES.map((l) => <option key={l} value={l}>{t(`sourceLicenses.${l}`)}</option>)}
+                  </select>
+                </div>
+                <p className="sm:col-span-2 text-xs text-[var(--text-tertiary)]">{t("sourceNcNote")}</p>
+              </div>
+            )}
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" checked={meta.rightsAccepted}
+                onChange={(e) => updateMeta("rightsAccepted", e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#FF6B35] shrink-0" />
+              <span className="text-sm text-[var(--text-secondary)] leading-relaxed">{t("rightsDeclaration")}</span>
+            </label>
           </section>
 
           <section className="flex flex-col gap-4 pt-6 border-t border-[var(--border)]">
