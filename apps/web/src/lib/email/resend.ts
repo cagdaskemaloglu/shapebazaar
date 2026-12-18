@@ -185,3 +185,32 @@ export async function sendPrintOffer({
     `,
   });
 }
+
+/** Gecikme bildirimi (ön bilgilendirme 5. madde): sipariş vaat edilen sürede kargoya verilemedi; iptal hakkı */
+export async function sendOrderDelayNotice({
+  to, buyerName, orderId, locale = "tr",
+}: { to: string; buyerName: string; orderId: string; locale?: string }) {
+  const isTR = locale === "tr";
+  const shortId = orderId.slice(0, 8).toUpperCase();
+  const url = `https://shapebazaar.com/${locale}/orders/${orderId}`;
+  return resend.emails.send({
+    from: FROM, to,
+    subject: subj(isTR ? `Siparişiniz gecikiyor — #${shortId}` : `Your order is delayed — #${shortId}`),
+    html: `
+      <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
+        <h1 style="font-size:20px;font-weight:500;color:#0F172A;margin-bottom:8px">${isTR ? "Siparişiniz gecikiyor" : "Your order is delayed"}</h1>
+        <p style="color:#475569;font-size:14px;line-height:1.6">${isTR ? `Merhaba ${escapeHtml(buyerName)},` : `Hello ${escapeHtml(buyerName)},`}</p>
+        <p style="color:#475569;font-size:14px;line-height:1.6">
+          ${isTR
+            ? `#${shortId} numaralı siparişiniz vaat ettiğimiz sürede kargoya verilemedi. Üretimi hızlandırmak için yazıcı ortağımızla çalışıyoruz. Beklemek istemezseniz bu e-postayı yanıtlayarak ya da hello@shapebazaar.com adresine yazarak siparişi iptal edebilirsiniz; ödemeniz en geç 14 gün içinde iade edilir.`
+            : `Order #${shortId} could not be shipped within the promised time. We are working with our print partner to speed up production. If you prefer not to wait, you can cancel the order by replying to this e-mail or writing to hello@shapebazaar.com; your payment will be refunded within 14 days at the latest.`}
+        </p>
+        <a href="${url}" style="display:inline-block;margin-top:16px;background:#FF6B35;color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:500">
+          ${isTR ? "Siparişi görüntüle →" : "View order →"}
+        </a>
+        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · shapebazaar.com</p>
+      </div>
+    `,
+    replyTo: "hello@shapebazaar.com",
+  });
+}

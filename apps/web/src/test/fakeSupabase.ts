@@ -42,6 +42,10 @@ export function createFakeSupabase(tables: Record<string, Row[]>, opts: FakeOpti
       neq(c: string, v: unknown) { filters.push((r) => r[c] !== v); return b; },
       in(c: string, v: unknown[]) { filters.push((r) => v.includes(r[c])); return b; },
       is(c: string, v: unknown) { filters.push((r) => (r[c] ?? null) === v); return b; },
+      not(c: string, op: string, v: unknown) {
+        if (op !== "is") throw new Error(`fake: not(${op}) desteklenmiyor`);
+        filters.push((r) => (r[c] ?? null) !== v); return b;
+      },
       lt(c: string, v: string | number) { filters.push((r) => r[c] != null && (r[c] as string | number) < v); return b; },
       gt(c: string, v: string | number) { filters.push((r) => r[c] != null && (r[c] as string | number) > v); return b; },
       lte(c: string, v: string | number) { filters.push((r) => r[c] != null && (r[c] as string | number) <= v); return b; },
