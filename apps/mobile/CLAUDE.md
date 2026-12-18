@@ -72,10 +72,12 @@ Bir jest alanı (3D viewer gibi) bir `ScrollView` içindeyse:
   toplamaya eklemeyin, bir önceki değerden farkını (delta) alın
   (`onPanResponderGrant`'te sıfırlayıp izleyin).
 
-### 5. `models.file_url` tam URL değil, storage path'tir
-Supabase Storage'dan bir model dosyasını çekmeden önce MUTLAKA
-`getModelPublicUrl(supabase, model.file_url)` (`@shapebazaar/shared`) ile
-tam URL'e çevirin. Ham path'i doğrudan `fetch()`'e vermek 404 verir.
+### 5. Model dosyası: herkese açık adres YOK, imzalı adres var
+`models.file_url` tam URL değil, storage path'tir ve `model-files` bucket'ı **özeldir** (018).
+Görüntüleyiciye dosyayı vermek için `fetchModelViewUrl(id, { baseUrl: WEB_BASE_URL, accessToken })`
+(`@shapebazaar/shared`) ile sunucudan 10 dakikalık imzalı adres alın (`GET /api/models/view-url`).
+`getPublicUrl` / eski `getModelPublicUrl` kullanmayın — private bucket'ta 404 verir. Örnek: `app/(tabs)/models/[id].tsx`
+(adres gelene kadar görüntüleyici yerine yükleniyor kutusu).
 
 ## Stil ve bileşen kuralları
 - NativeWind kullan (Tailwind sınıfları), web'deki renk token'larıyla birebir

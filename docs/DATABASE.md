@@ -47,7 +47,10 @@
 | `is_admin()` | SECURITY DEFINER | politikalarda admin kontrolü |
 | `handle_new_user` | tetikleyici | kayıtta `profiles` satırı |
 | rating/view fonksiyonları | SECURITY DEFINER | puan ortalaması, görüntülenme sayacı |
-| `increment_wallet(uid, amount)` | **yalnız service_role** | cüzdan bakiyesi artır (teslim onayı) |
+| `increment_wallet(uid, amount)` | **yalnız service_role** | cüzdan bakiyesi artır (eski; teslim onayı artık `payout_order_delivery` kullanır) |
+| `payout_order_delivery(order, buyer, credits)` | **yalnız service_role** | 016: `shipped→delivered` + tüm kazançlar **tek işlemde**; `payout_key` tekil → aynı kazanç iki kez yazılamaz |
+| `wallet_reconciliation()` | **yalnız service_role** | 016: bakiye ile hareketlerin işaretli toplamı (fark → incele; `security_audit.sql` SORGU 5) |
+| `admin_order_stats()` | **yalnız service_role** | 017: admin özet metrikleri TÜM siparişlerden (GMV = ödenmiş, iptal/iade edilmemiş) |
 | `request_withdrawal(...)` / `resolve_withdrawal(...)` | **yalnız service_role** | çekim talebi (bakiye düşer) / sonuçlandır (reddedilirse iade) |
 | `account_deletion_report(uid)` / `account_deletion_prepare(uid, days)` | **yalnız service_role** | hesap silme engelleri+etki / tek işlemde hazırlık |
 | `my_profile_private()` | authenticated | kullanıcının **kendi** telefonu ve bakiyesi |
@@ -57,7 +60,7 @@
 > **Kural:** SECURITY DEFINER fonksiyon yazarsan hemen `REVOKE ALL … FROM PUBLIC, anon, authenticated` + gerekli role `GRANT EXECUTE`. Supabase varsayılanı fonksiyonları herkese açar.
 
 ## 4. Storage
-`model-files` (özel), `model-thumbnails`, `model-images`, `avatars` (kullanıcı kendi klasörüne yazar), `print-photos` (herkese açık okuma; yazma yalnız service-role; yalnız `image/jpeg`, ≤3 MB).
+`model-files` (**özel**; 018 canlıdaki public sapmasını düzeltir — görüntüleyici `GET /api/models/view-url` ile 10 dk'lık imzalı adres alır, yazıcı `partner/download` ile; herkese açık adres `getPublicUrl` kullanılmaz), `model-thumbnails`, `model-images`, `avatars` (kullanıcı kendi klasörüne yazar), `print-photos` (herkese açık okuma; yazma yalnız service-role; yalnız `image/jpeg`, ≤3 MB).
 
 ## 5. Migration'lar ve DEPLOY SIRASI
 | No | İçerik | Kodla ilişkisi / sıra |
@@ -72,6 +75,9 @@
 | 013 | `order_items.quantity` (1..1000) + `discount_rate` (adet / toplu sipariş temeli) | **önce DB**, sonra kod (yeni `payment/init` ve `confirm-delivery` bu kolonları kullanır; migration tek başına zararsız, varsayılan 1) |
 | 014 | model geometrisi (`bbox_*_mm`, `volume_cm3`, `est_weight_grams`, `geometry_*`; kullanıcı yazamaz, `weight_grams` tahminin 0,6–2 katına sıkıştırılır) + `printer_machines` (RLS: yazıcı kendi satırları, `verified` yalnız admin) | **önce DB**, sonra kod (geometri/teklif API'leri, yazıcı paneli). Sonra admin › Katalog › "Eksik model geometrilerini hesapla" |
 | 015 | teslim tarihli sipariş (`orders.order_type/delivery_days/due_at/rush_rate/parcels/plan`) + siparişin yazıcı **partilerine** bölünmesi (`print_jobs` UNIQUE(`order_id`,`batch_no`), `offered` durumu, parti kargo kolonları) + tetikleyici: yazıcı tarayıcıdan yalnız `available→claimed`, `claimed→printing` yapabilir | **önce DB, HEMEN ardından kod.** Arada gelen PayTR bildiriminde eski kod `onConflict: order_id` hatası verir → 500 döner, PayTR yeniden dener (sipariş kaybolmaz). Eski kod kargolamayı service-role ile yaptığından tetikleyiciden etkilenmez |
+| 016 | teslim onayı + kazanç dağıtımı tek işlemde: `payout_order_delivery()`, `wallet_transactions.payout_key` + tekil indeks, `wallet_reconciliation()` | **önce DB**, sonra kod (yeni `confirm-delivery` fonksiyonu çağırır; eski kod 016'dan etkilenmez) |
+| 017 | `admin_order_stats()` (admin özet metrikleri) | **önce DB**, sonra kod (eski kod etkilenmez; DB'siz yeni kodda admin metrikleri 0 görünür, hata loglanır) |
+| 018 | `model-files` bucket'ı **private** + bilinen "herkes okur" politikalarını kaldırır | **önce KOD** (görüntüleyici imzalı adrese geçmiş olmalı), **sonra 018**. Ters sırada eski sürümde 3D görüntüleyici dosyayı yükleyemez |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları
@@ -81,5 +87,5 @@
 - Canlı şema sapmış olabilir → `jsonb_populate_record`/dinamik kolon listesi gibi **kolon adına bağımlı olmayan** yaklaşımlar tercih et; varlığını varsaydığın kolonu `ADD COLUMN IF NOT EXISTS` ile garantiye al.
 - İstemci kodunda `profiles` yeni kolon okuyacaksa `GRANT SELECT (kolon)` ekle (012 sonrası varsayılan kapalı).
 - Uygulamadan sonra `security_audit.sql` (ve ilgili `*_check.sql`) çalıştır.
-- Migration'ı **önce temiz bir PostgreSQL'de** (ya da staging projede) iki kez çalıştırıp dene.
+- Migration'ı **önce temiz bir PostgreSQL'de** iki kez çalıştırıp dene: `bash supabase/tests/run.sh` (geçici PG16 açar, Supabase taklidi `supabase/tests/supabase_stub.sql` + tüm migration'lar; 008+ iki kez; `*.test.sql` senaryoları + `security_audit.sql` SORGU 1'in hepsi `true`). Yeni migration'a `supabase/tests/NNN_*.test.sql` ekle. CI her push'ta çalıştırır.
 - **CI:** GitHub Actions `supabase db push` kullanır; geçmiş (`supabase_migrations`) elle uygulananları bilmez → ilk çalıştırmadan önce `supabase migration repair --status applied …`.

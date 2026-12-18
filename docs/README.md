@@ -13,3 +13,4 @@ Başlangıç noktası: kökteki `CLAUDE.md`. Güncel durum: `ROADMAP.md`.
 | Mağazaya çıkış için ne gerekli? | `FAZ8-STORE-HAZIRLIK.md` |
 | Mobil uygulama kararları/kuralları | `mobile/ARCHITECTURE.md`, `../apps/mobile/CLAUDE.md` |
 | Toplu sipariş odağına geçiş planı ve açık kararlar | `TOPLU-SIPARIS-PLANI.md` |
+| Yatırım alabilir startup planı: açık kararlar, Faz A–F yapılacaklar | `STARTUP-PLANI.md` |

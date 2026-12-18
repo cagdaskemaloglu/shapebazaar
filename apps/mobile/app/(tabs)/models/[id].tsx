@@ -8,11 +8,12 @@ import {
   calcPrintCost, priceLine, normalizeQuantity, SCALE_FACTOR, INFILL_FACTOR,
   VOLUME_DISCOUNT_TIERS, MAX_QUANTITY, SHIPPING_COST_TL,
   MATERIALS, COLORS, SCALES, INFILLS, INFILL_LABEL_KEY,
-  getModelPublicUrl, fetchModelPrintPhotos,
+  fetchModelViewUrl, fetchModelPrintPhotos,
   type Model, type ModelRating, type PrintPhoto,
   resolveWeightGrams,
 } from "@shapebazaar/shared";
 import { supabase } from "../../../lib/supabase";
+import { WEB_BASE_URL } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth/AuthProvider";
 import { useCartStore, buildCartItem } from "../../../lib/cart";
 import { ModelViewer3D } from "../../../components/ModelViewer3D";
@@ -63,6 +64,9 @@ function ModelDetailScreen({ id }: { id: string }) {
   const [ratingError, setRatingError] = useState("");
   const [viewerActive, setViewerActive] = useState(false);
   const [printPhotos, setPrintPhotos] = useState<PrintPhoto[]>([]);
+  /** Görüntüleyici için kısa süreli imzalı adres (model dosyaları özel bucket'ta). */
+  const [viewUrl, setViewUrl] = useState<string | null>(null);
+  const [viewUrlFailed, setViewUrlFailed] = useState(false);
 
   const loadRatings = useCallback(async () => {
     if (!id) return;
@@ -84,6 +88,23 @@ function ModelDetailScreen({ id }: { id: string }) {
     // Yazıcı ortaklarının bastığı gerçek ürün fotoğrafları (sadece admin onaylıları; hata olursa bölüm gizli kalır)
     fetchModelPrintPhotos(supabase, id).then(setPrintPhotos).catch((e) => console.warn("[print photos]", e));
   }, [id, loadRatings]);
+
+  useEffect(() => {
+    if (!model?.file_url) return;
+    const ctrl = new AbortController();
+    setViewUrl(null);
+    setViewUrlFailed(false);
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      try {
+        const url = await fetchModelViewUrl(id, { baseUrl: WEB_BASE_URL, accessToken: session?.access_token, signal: ctrl.signal });
+        setViewUrl(url);
+      } catch (e) {
+        if (!ctrl.signal.aborted) { console.warn("[viewer] dosya adresi alınamadı", e); setViewUrlFailed(true); }
+      }
+    })();
+    return () => ctrl.abort();
+  }, [id, model?.file_url]);
 
   useEffect(() => {
     if (!id || !user) return;
@@ -169,8 +190,9 @@ function ModelDetailScreen({ id }: { id: string }) {
         </View>
 
         <View className="px-4">
+          {viewUrl ? (
           <ModelViewer3D
-            fileUrl={model.file_url ? getModelPublicUrl(supabase, model.file_url) : ""}
+            fileUrl={viewUrl}
             fileFormat={model.file_format}
             rotation={{
               x: model.rotation_x ?? 0,
@@ -180,6 +202,18 @@ function ModelDetailScreen({ id }: { id: string }) {
             colorHex={COLORS[colorIdx].hex}
             onInteractionChange={setViewerActive}
           />
+          ) : (
+            <View className="w-full aspect-square bg-brand-light rounded-2xl items-center justify-center px-6">
+              {viewUrlFailed || !model.file_url ? (
+                <Text className="text-sm text-slate-500 text-center">{t("modelDetail.viewerError")}</Text>
+              ) : (
+                <>
+                  <ActivityIndicator color="#FF6B35" />
+                  <Text className="text-xs text-slate-400 mt-2">{t("modelDetail.loadingModel")}</Text>
+                </>
+              )}
+            </View>
+          )}
         </View>
 
         <View className="px-4 mt-5">

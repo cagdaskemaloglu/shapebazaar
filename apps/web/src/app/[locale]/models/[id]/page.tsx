@@ -1,3 +1,4 @@
+import { formatTRY } from "@shapebazaar/shared";
 import type { Metadata } from "next";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -30,8 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = model.description
     ? model.description.slice(0, 155)
     : locale === "tr"
-      ? `${model.title} — ShapeBazaar'da ${model.is_free ? "ücretsiz" : `₺${model.base_price}`} fiyatıyla ${model.file_format.toUpperCase()} formatında 3D baskı modeli. Tasarımcı: ${designerName}`
-      : `${model.title} — ${model.is_free ? "Free" : `$${(model.base_price / 32).toFixed(2)}`} 3D print model in ${model.file_format.toUpperCase()} format on ShapeBazaar. Designer: ${designerName}`;
+      ? `${model.title} — ShapeBazaar'da ${model.is_free ? "ücretsiz" : formatTRY(model.base_price, "tr")} fiyatıyla ${model.file_format.toUpperCase()} formatında 3D baskı modeli. Tasarımcı: ${designerName}`
+      : `${model.title} — ${model.is_free ? "Free" : formatTRY(model.base_price, "en")} 3D print model in ${model.file_format.toUpperCase()} format on ShapeBazaar. Designer: ${designerName}`;
 
   const url = `https://www.shapebazaar.com/${locale}/models/${id}`;
 

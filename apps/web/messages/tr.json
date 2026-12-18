@@ -9,7 +9,7 @@
     "profileMenu": "Profil menüsü"
   },
   "hero": {
-    "badge": "Print Farm Network — Türkiye",
+    "badge": "Küresel modeller · yerel üretim",
     "title": "Dijital tasarımlar",
     "titleHighlight": "gerçek ürünlere dönüşür",
     "subtitle": "ShapeBazaar, dijital tasarımların gerçek ürünlere dönüştüğü yerdir. Tasarımcılar, üreticiler ve kullanıcılar tek platformda buluşur.",
@@ -46,13 +46,13 @@
     "title": "Nasıl çalışır?",
     "subtitle": "4 adımda fikrinden ürüne",
     "step1Title": "Model seç",
-    "step1Desc": "Binlerce 3D model arasından filtrele veya kendi STL/OBJ/3MF dosyanı yükle.",
+    "step1Desc": "Lisanslı 3D modeller arasından kategoriye, fiyata ve puana göre filtreleyerek seç.",
     "step2Title": "Yapılandır",
-    "step2Desc": "Boyut, renk ve malzeme seçimini yap. Anlık fiyat gör.",
+    "step2Desc": "Malzeme, renk, ölçek ve adedi seç. Adet indirimiyle birlikte fiyatı anında gör.",
     "step3Title": "Öde ve gönder",
-    "step3Desc": "Güvenli PayTR ödeme. En yakın yazıcı ortağı siparişini hemen alır.",
+    "step3Desc": "Güvenli PayTR ödemesi. Sipariş, teslim süresine yetişecek yerel yazıcı ortaklarına dağıtılır.",
     "step4Title": "Teslim al",
-    "step4Desc": "3–5 iş gününde kapına gelir. Sipariş durumunu anlık takip et.",
+    "step4Desc": "Fotoğraflı kalite kontrolünden geçen ürün kargoyla gelir; teslim tarihli siparişte seçtiğin gün. Durumu anlık takip et.",
     "ctaTitle": "Başlamaya hazır mısın?",
     "ctaSubtitle": "Tasarımını yükle veya topluluğumuzdaki modelleri keşfet",
     "uploadCta": "Tasarım Yükle",
@@ -156,7 +156,8 @@
     "privacy": "Gizlilik Politikası",
     "terms": "Kullanım Koşulları",
     "cookies": "Çerez Politikası",
-    "rights": "Tüm hakları saklıdır."
+    "rights": "Tüm hakları saklıdır.",
+    "brandLine": "Küresel modeller · yerel üretim"
   },
   "auth": {
     "loginTitle": "Hesabına giriş yap",
@@ -612,8 +613,8 @@
     "title": "Admin Paneli",
     "totalUsers": "Kullanıcı",
     "pendingModels": "Bekleyen model",
-    "totalOrders": "Toplam sipariş",
-    "totalRevenue": "Toplam gelir",
+    "totalOrders": "Ödenmiş sipariş",
+    "totalRevenue": "Brüt satış (GMV)",
     "modelApproval": "Model Onayı",
     "partnerApps": "Ortak Başvuruları",
     "orders": "Siparişler",
@@ -674,7 +675,14 @@
       "approved": "Onaylandı",
       "rejected": "Reddedildi",
       "paid": "Ödendi"
-    }
+    },
+    "gmv30d": "Son 30 gün GMV",
+    "orders30d": "Son 30 gün sipariş",
+    "repeatBuyers": "Tekrar eden alıcı",
+    "refundedAmount": "İade / iptal tutarı",
+    "ordersLoaded": "{loaded} / {total} sipariş yüklendi (arama ve filtre yüklenenlerde çalışır)",
+    "loadMore": "Daha fazla yükle",
+    "loadingMore": "Yükleniyor…"
   },
   "rating": {
     "title": "Değerlendirmeler",
@@ -861,11 +869,18 @@
     },
     "buttons": {
       "pay": "Güvenli Öde →",
-      "paying": "Yönlendiriliyor…"
+      "paying": "Yönlendiriliyor…",
+      "signIn": "Giriş yap"
     },
     "errors": {
       "connection": "Bağlantı hatası. Lütfen tekrar deneyin.",
-      "noPaymentUrl": "Ödeme sayfası alınamadı. Lütfen tekrar deneyin."
+      "noPaymentUrl": "Ödeme sayfası alınamadı. Lütfen tekrar deneyin.",
+      "signIn": "Ödeme için giriş yapmalısınız. Sepetiniz korunur; giriş yaptıktan sonra buradan devam edebilirsiniz.",
+      "priceChanged": "Sepetteki fiyatlar güncellendi. Lütfen yeni toplamı kontrol edip tekrar deneyin.",
+      "deliveryChanged": "Seçtiğiniz teslim süresi artık yetişmiyor. Lütfen teslim süresini yeniden seçin.",
+      "provider": "Ödeme sistemine şu an ulaşılamıyor. Lütfen birkaç dakika sonra tekrar deneyin.",
+      "invalidCart": "Sepetteki bir ürün artık satışta değil ya da geçersiz. Lütfen sepetinizi kontrol edin.",
+      "generic": "Bir hata oluştu. Lütfen tekrar deneyin."
     },
     "quantity": {
       "label": "Adet",
@@ -909,6 +924,7 @@
     "formSending": "Gönderiliyor...",
     "formSuccess": "Mesaj başarıyla gönderildi! Teşekkür ederiz.",
     "formError": "Bir hata oluştu. Lütfen tekrar deneyin.",
+    "formRateLimited": "Çok fazla mesaj gönderildi. Lütfen biraz sonra tekrar deneyin.",
     "infoTitle": "İletişim Bilgileri",
     "email": "E-posta",
     "phone": "Telefon",

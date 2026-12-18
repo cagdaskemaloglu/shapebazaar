@@ -9,7 +9,7 @@
     "profileMenu": "Profile menu"
   },
   "hero": {
-    "badge": "Print Farm Network — Turkey",
+    "badge": "Global models · local production",
     "title": "Digital designs",
     "titleHighlight": "become real products",
     "subtitle": "ShapeBazaar is where digital designs become real products. Designers, manufacturers and users meet on one platform.",
@@ -46,13 +46,13 @@
     "title": "How it works",
     "subtitle": "4 steps from idea to product",
     "step1Title": "Pick a model",
-    "step1Desc": "Browse from thousands of 3D models or upload your own STL/OBJ/3MF file.",
+    "step1Desc": "Choose from licensed 3D models, filtering by category, price and rating.",
     "step2Title": "Configure",
-    "step2Desc": "Choose size, color, and material. See the price instantly.",
+    "step2Desc": "Pick material, color, scale and quantity. See the price instantly, volume discount included.",
     "step3Title": "Pay & send",
-    "step3Desc": "Secure PayTR payment. Your nearest print partner gets the order immediately.",
+    "step3Desc": "Secure PayTR payment. Your order is distributed to local print partners who can meet the delivery time.",
     "step4Title": "Receive",
-    "step4Desc": "Delivered to your door in 3–5 business days. Track your order in real-time.",
+    "step4Desc": "After a photo quality check your items ship to you — on the day you chose for dated orders. Track the status in real time.",
     "ctaTitle": "Ready to get started?",
     "ctaSubtitle": "Upload your design or explore models from our community",
     "uploadCta": "Upload Design",
@@ -109,7 +109,8 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "cookies": "Cookie Policy",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "brandLine": "Global models · local production"
   },
   "auth": {
     "loginTitle": "Sign in to your account",
@@ -462,8 +463,8 @@
     "title": "Admin Panel",
     "totalUsers": "Users",
     "pendingModels": "Pending models",
-    "totalOrders": "Total orders",
-    "totalRevenue": "Total revenue",
+    "totalOrders": "Paid orders",
+    "totalRevenue": "Gross sales (GMV)",
     "modelApproval": "Model Approval",
     "partnerApps": "Partner Applications",
     "orders": "Orders",
@@ -524,7 +525,14 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "paid": "Paid"
-    }
+    },
+    "gmv30d": "GMV, last 30 days",
+    "orders30d": "Orders, last 30 days",
+    "repeatBuyers": "Repeat buyers",
+    "refundedAmount": "Refunded / cancelled",
+    "ordersLoaded": "{loaded} of {total} orders loaded (search and filters apply to loaded orders)",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…"
   },
   "rating": {
     "title": "Reviews",
@@ -600,6 +608,7 @@
     "formSending": "Sending...",
     "formSuccess": "Message sent successfully! Thank you.",
     "formError": "An error occurred. Please try again.",
+    "formRateLimited": "Too many messages sent. Please try again in a few minutes.",
     "infoTitle": "Contact Information",
     "email": "Email",
     "phone": "Phone",
@@ -767,11 +776,18 @@
     },
     "buttons": {
       "pay": "Pay Securely →",
-      "paying": "Redirecting…"
+      "paying": "Redirecting…",
+      "signIn": "Sign in"
     },
     "errors": {
       "connection": "Connection error. Please try again.",
-      "noPaymentUrl": "Could not get the payment page. Please try again."
+      "noPaymentUrl": "Could not get the payment page. Please try again.",
+      "signIn": "Please sign in to pay. Your cart is saved; you can continue here after signing in.",
+      "priceChanged": "Prices in your cart have changed. Please check the new total and try again.",
+      "deliveryChanged": "The delivery time you chose is no longer achievable. Please choose the delivery time again.",
+      "provider": "The payment system is unavailable right now. Please try again in a few minutes.",
+      "invalidCart": "An item in your cart is no longer available or is invalid. Please check your cart.",
+      "generic": "Something went wrong. Please try again."
     },
     "quantity": {
       "label": "Quantity",

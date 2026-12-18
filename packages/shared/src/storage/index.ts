@@ -1,28 +1,47 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 /**
- * `models.file_url` veritabanında TAM URL değil, sadece storage path olarak
- * tutuluyor (örn. "userId/modelId.3mf") — bu yüzden model dosyasını fetch
- * etmeden önce mutlaka bu fonksiyondan geçirilmeli. Aksi halde mobile'da
- * (ve web'de) "file not found" / 404 hatası alınır — bu tam olarak Faz 3
- * testinde karşılaşılan hatanın sebebiydi.
+ * Model dosyaları (`model-files` bucket'ı) ÖZELDİR: lisanslı/ücretli orijinal dosya herkese açık bir
+ * adresle verilmez. `models.file_url` tam URL değil, storage path'idir ("designerId/modelId.stl").
+ *
+ * - Görüntüleyici (web/mobil) dosyayı sunucudan aldığı kısa süreli imzalı adresle yükler:
+ *   `GET /api/models/view-url?id=<modelId>` → `fetchModelViewUrl()`.
+ * - Yazıcı, baskı için `api/partner/download` üzerinden ayrı bir imzalı adres alır.
+ * - Kim görebilir kuralı tek yerde: `canViewModelFile()`.
  */
-export function getModelPublicUrl(supabase: SupabaseClient, path: string): string {
-  const { data } = supabase.storage.from("model-files").getPublicUrl(path);
-  return data.publicUrl;
+
+/** Görüntüleyici adresinin geçerlilik süresi (saniye). Kısa tutulur; sayfa yenilenince yenisi alınır. */
+export const MODEL_VIEW_URL_TTL_SECONDS = 600;
+
+export interface ModelFileAccessInput {
+  isPublished: boolean;
+  designerId: string | null;
+  userId: string | null;
+  isAdmin: boolean;
 }
 
-/** Bazı modellerde dosya herkese açık olmayabilir (private bucket senaryosu) —
- *  o durumda süreli imzalı bir URL gerekir. Şu an model-files bucket'ı public,
- *  ama ileride private'a geçilirse bu fonksiyon hazır olsun diye eklendi. */
-export async function getModelSignedUrl(
-  supabase: SupabaseClient,
-  path: string,
-  expiresIn = 3600
+/** Yayındaki model herkes için görüntülenebilir; yayında olmayanı yalnız sahibi ve admin görür. */
+export function canViewModelFile(input: ModelFileAccessInput): boolean {
+  if (input.isPublished) return true;
+  if (input.isAdmin) return true;
+  return !!input.userId && !!input.designerId && input.userId === input.designerId;
+}
+
+/**
+ * Görüntüleyici için imzalı adres ister. `baseUrl` web'de boş (aynı kaynak), mobilde site adresi.
+ * `accessToken` verilirse (mobil) yayında olmayan kendi modelini de görebilir.
+ */
+export async function fetchModelViewUrl(
+  modelId: string,
+  opts: { baseUrl?: string; accessToken?: string; signal?: AbortSignal } = {}
 ): Promise<string> {
-  const { data, error } = await supabase.storage
-    .from("model-files")
-    .createSignedUrl(path, expiresIn);
-  if (error) throw error;
-  return data.signedUrl;
+  const headers: Record<string, string> = {};
+  if (opts.accessToken) headers.Authorization = `Bearer ${opts.accessToken}`;
+  const res = await fetch(`${opts.baseUrl ?? ""}/api/models/view-url?id=${encodeURIComponent(modelId)}`, {
+    headers,
+    signal: opts.signal,
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`view-url ${res.status}`);
+  const data = (await res.json()) as { url?: string };
+  if (!data.url) throw new Error("view-url: empty");
+  return data.url;
 }

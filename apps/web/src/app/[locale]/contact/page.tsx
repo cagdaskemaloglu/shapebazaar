@@ -17,6 +17,7 @@ export default function ContactPage() {
     phone: "",
     subject: "",
     message: "",
+    website: "", // bal küpü (gizli alan; botlar doldurur)
   });
 
   const handleChange = (
@@ -44,7 +45,9 @@ export default function ContactPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to send message");
+        const data = await response.json().catch(() => ({}));
+        setError(data?.code === "RATE_LIMITED" ? t("formRateLimited") : t("formError"));
+        return;
       }
 
       setSubmitted(true);
@@ -54,6 +57,7 @@ export default function ContactPage() {
         phone: "",
         subject: "",
         message: "",
+        website: "",
       });
 
       // Reset success message after 5 seconds
@@ -157,6 +161,12 @@ export default function ContactPage() {
                   {error}
                 </div>
               )}
+
+              {/* Bal küpü: ekranda ve ekran okuyucuda görünmez; yalnız botlar doldurur */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="website">Website</label>
+                <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={formData.website} onChange={handleChange} />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
                 {/* Name */}

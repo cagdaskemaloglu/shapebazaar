@@ -1,0 +1,66 @@
+name: CI
+
+# Her push ve PR'da: paylaşılan testler, i18n eşitliği, web tip denetimi + derleme, mobil tip denetimi,
+# SQL migration'ları + veritabanı testleri (geçici PostgreSQL'de; canlı veritabanına DOKUNMAZ).
+# Hiçbir gizli anahtar kullanmaz: web derlemesi sahte Supabase değerleriyle yapılır.
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Paylaşılan testler (fiyat, kazanç, planlayıcı, erişim kuralları)
+        run: npm test
+
+      - name: i18n anahtar eşitliği (TR ↔ EN)
+        run: node scripts/check-i18n.mjs
+
+      - name: Web tip denetimi
+        working-directory: apps/web
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Web derleme (next build)
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
+
+      - name: Mobil tip denetimi
+        working-directory: apps/mobile
+        run: npx tsc --noEmit -p tsconfig.json
+
+      # Lint borcu var (eski dosyalarda ~70 hata, docs/STARTUP-PLANI.md Faz B). Kapanana kadar engellemez.
+      - name: Web lint (bilgi amaçlı)
+        working-directory: apps/web
+        continue-on-error: true
+        run: npm run lint
+
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 16 ikilileri
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/pg_ctl ]; then sudo apt-get update && sudo apt-get install -y postgresql-16; fi
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Migration'lar (iki kez) + SQL testleri + güvenlik denetimi
+        run: bash supabase/tests/run.sh

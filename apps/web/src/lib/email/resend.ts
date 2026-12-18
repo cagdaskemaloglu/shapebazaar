@@ -1,3 +1,4 @@
+import { formatTRY } from "@shapebazaar/shared";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY ?? "re_placeholder");
@@ -28,13 +29,13 @@ export async function sendOrderConfirmation({
           </div>
           <div style="display:flex;justify-content:space-between">
             <span style="color:#64748B;font-size:13px">${isTR ? "Toplam" : "Total"}</span>
-            <span style="font-size:13px;font-weight:500;color:#FF6B35">${isTR ? `₺${totalAmount.toFixed(0)}` : `$${(totalAmount / 32).toFixed(2)}`}</span>
+            <span style="font-size:13px;font-weight:500;color:#FF6B35">${formatTRY(totalAmount, isTR ? "tr" : "en")}</span>
           </div>
         </div>
         <a href="${trackingUrl}" style="display:inline-block;margin-top:16px;background:#FF6B35;color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:500">
           ${isTR ? "Siparişimi Takip Et →" : "Track My Order →"}
         </a>
-        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · Print Farm Network</p>
+        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · shapebazaar.com</p>
       </div>
     `,
   });
@@ -69,7 +70,7 @@ export async function sendShippingNotification({
         <a href="${trackingUrl}" style="display:inline-block;margin-top:16px;background:#FF6B35;color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:500">
           ${isTR ? "Siparişimi Takip Et →" : "Track My Order →"}
         </a>
-        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · Print Farm Network</p>
+        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · shapebazaar.com</p>
       </div>
     `,
   });
@@ -96,7 +97,7 @@ export async function sendPartnerApproval({
         <a href="${partnerUrl}" style="display:inline-block;margin-top:16px;background:#10B981;color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:500">
           ${isTR ? "Sipariş Havuzuna Git →" : "Go to Order Pool →"}
         </a>
-        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · Print Farm Network</p>
+        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · shapebazaar.com</p>
       </div>
     `,
   });
@@ -124,7 +125,7 @@ export async function sendModelApproval({
         <a href="${modelUrl}" style="display:inline-block;margin-top:16px;background:#FF6B35;color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:500">
           ${isTR ? "Modeli Görüntüle →" : "View Model →"}
         </a>
-        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · Print Farm Network</p>
+        <p style="color:#94A3B8;font-size:12px;margin-top:32px">ShapeBazaar · shapebazaar.com</p>
       </div>
     `,
   });

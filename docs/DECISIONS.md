@@ -93,3 +93,12 @@
 - **Formlar tek sayfa (kullanıcı tercihi):** web sepet çekmecesi (ürünler → teslim süresi → adres → tek "Güvenli Öde"), model yükleme (01 Dosya · 02 Detaylar · 03 Lisans ve fiyat; ayrı önizleme adımı yok, eksik zorunlu alanlar düğmenin üstünde listelenir) ve yazıcı ortağı başvurusu (tanıtım + form aynı ekranda) adımsız. Sepette teklif artık "ödeme adımına geçişte" değil, sepet/şehir değişince (500 ms bekleyerek) yenilenir. Mobil sepet zaten tek sayfaydı. Kullanılmayan adım metinleri çeviri dosyalarından silindi; başvuru sayfasındaki sabit metinler çeviriye taşındı.
 - **`.expo/` klasörleri git'ten çıkarıldı:** Expo kayıt dosyasına bir Supabase gizli anahtarı düşmüştü; GitHub push koruması yakaladı, anahtar hiçbir commit'te yayımlanmadı.
 - **Fotoğraf görüntüleyici:** kapanıştan sonraki 600 ms içinde gelen açma istekleri yok sayılır (✕ dokunuşunun alttaki küçük resme geçip görüntüleyiciyi yeniden açması).
+
+## Faz A sprinti (Aralık 2026) — ayrıntı: `STARTUP-PLANI.md`
+- **Model dosyaları özel; görüntüleyici imzalı adresle.** Lisanslı katalog vaadi, ücretli dosyanın herkese açık bir adreste durmasıyla bağdaşmaz. Ara çözüm olarak 10 dakikalık imzalı adres seçildi (bugün çalışan görüntüleyiciyi değiştirmeden); kalıcı çözüm sunucuda üretilen hafif/filigranlı önizleme (Faz E).
+- **Kazanç dağıtımı tek veritabanı işleminde.** Tutar hesabı TypeScript'te kalır (`earnings.ts`, testli, istemci–sunucu ortak); yazma ve durum geçişi SQL fonksiyonunda. Her kazancın `payout_key`'i (`print:<parti>`, `ship:<parti>`, `design:<kalem>`) tekildir.
+- **Fiyatlar her dilde ₺.** Tahsilat TL olduğu için İngilizce sayfada sabit kurla $ göstermek yanıltıcıydı (e-postada farklı, sayfada farklı kur vardı). Çoklu para birimi gerçek bir modelle (Faz E) gelecek.
+- **Admin "toplam gelir" yerine "Brüt satış (GMV)".** Platformun geliri komisyondur; GMV = ödenmiş ve iptal/iade edilmemiş siparişlerin toplamı, tüm tablodan.
+- **İletişim formu otomatik yanıt göndermez.** Formdaki adres doğrulanmadığı için otomatik yanıt, alan adımızdan isteğe bağlı adrese e-posta göndermeye dönüşüyordu.
+- **CI'da lint şimdilik engellemez** (eski dosyalarda ~70 hata); yeni/değişen dosyalar lint temiz tutulur. Borç Faz B'de kapanınca engelleyici yapılacak.
+- **Teklif süresi (2 saat) ile günlük cron uyuşmazlığı bu sprintte çözülmedi:** Vercel Pro (saatlik cron) mı, Supabase `pg_cron` mu kararı kurucuda (STARTUP-PLANI K3).
