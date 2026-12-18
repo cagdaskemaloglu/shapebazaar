@@ -158,7 +158,9 @@
     "cookies": "Çerez Politikası",
     "rights": "Tüm hakları saklıdır.",
     "brandLine": "Küresel modeller · yerel üretim",
-    "report": "Telif / şikâyet bildirimi"
+    "report": "Telif / şikâyet bildirimi",
+    "distanceSales": "Mesafeli Satış Sözleşmesi",
+    "prohibited": "Yasaklı ürünler"
   },
   "auth": {
     "loginTitle": "Hesabına giriş yap",
@@ -391,7 +393,7 @@
       "permission": "Hak sahibinden yazılı izin"
     },
     "sourceNcNote": "Ticari olmayan (NC) ya da türetilemez (ND) lisanslı modeller platformda satılamaz.",
-    "rightsDeclaration": "Bu modeli satma ve bastırma hakkına sahip olduğumu, verdiğim kaynak bilgisinin doğru olduğunu beyan ederim. Hak ihlali bildirimi gelirse model yayından kaldırılabilir.",
+    "rightsDeclaration": "Bu modeli satma ve bastırma hakkına sahip olduğumu, verdiğim kaynak bilgisinin doğru olduğunu ve modelin <link>yasaklı ürünler</link> arasında olmadığını beyan ederim. Hak ihlali ya da yasaklı ürün bildirimi gelirse model yayından kaldırılabilir.",
     "rightsShort": "Hak beyanı"
   },
   "dashboard": {
@@ -498,7 +500,8 @@
     "in_print": "Baskıda",
     "shipped": "Kargoda",
     "delivered": "Teslim Edildi",
-    "cancelled": "İptal"
+    "cancelled": "İptal",
+    "refunded": "İade Edildi"
   },
   "orderTracking": {
     "title": "Sipariş Takibi",
@@ -528,7 +531,8 @@
     "confirmDeliveryTitle": "Siparişi Teslim Aldınız mı?",
     "confirmDeliveryDesc": "Ürünü teslim aldıysanız onaylayın — bu, yazıcı ortağına ve tasarımcıya kazançlarının aktarılmasını sağlar.",
     "confirmDeliveryButton": "Teslim Aldım, Onayla",
-    "deliveredConfirmed": "Teslimatı onayladınız. Teşekkürler!"
+    "deliveredConfirmed": "Teslimatı onayladınız. Teşekkürler!",
+    "autoConfirmNote": "Teslim Aldım'a basmazsanız ve sorun bildirmezseniz sipariş {date} tarihinde otomatik olarak teslim alınmış sayılır."
   },
   "partner": {
     "machinesTab": "Makinelerim",
@@ -545,6 +549,13 @@
       "decline": "Reddet",
       "gone": "Bu teklif artık geçerli değil.",
       "expired": "Teklifin süresi doldu.",
+      "failed": "İşlem yapılamadı. Lütfen tekrar deneyin."
+    },
+    "jobErrors": {
+      "taken": "Bu iş az önce başka bir yazıcı tarafından alındı.",
+      "region": "Bu iş sizin bölgenizde değil.",
+      "orderClosed": "Bu sipariş iptal edilmiş.",
+      "expired": "Üstlenme süresi doldu; iş havuza dönüyor.",
       "failed": "İşlem yapılamadı. Lütfen tekrar deneyin."
     },
     "pageTitle": "Yazıcı Ortağı Ol",
@@ -708,7 +719,34 @@
     "loadMore": "Daha fazla yükle",
     "loadingMore": "Yükleniyor…",
     "takedownsTab": "Şikâyetler",
-    "billingCorporate": "Kurumsal fatura"
+    "billingCorporate": "Kurumsal fatura",
+    "disputesTab": "Sorunlar",
+    "reviewChecklistTitle": "Onaylamadan önce:",
+    "reviewChecklist": "model <link>yasaklı ürünler</link> arasında değil · kaynak ve lisans uygun (lisanslı/remix ise kaynak adresini açın) · başlık, açıklama ve görseller modeli doğru anlatıyor.",
+    "sourceMissing": "Kaynak beyanı yok (019 öncesi)",
+    "sourceLink": "kaynak",
+    "marketplace": {
+      "title": "Pazaryeri metrikleri (son {days} gün)",
+      "unavailable": "Pazaryeri metrikleri yüklenemedi (veritabanı fonksiyonu eksik olabilir: migration 026).",
+      "deliveredGmv": "Teslim edilen ciro",
+      "deliveredOrders": "{count} teslim edilen sipariş",
+      "platformNet": "Platform payı",
+      "payouts": "Tasarımcı ve yazıcılara {amount} dağıtıldı",
+      "takeRate": "Komisyon oranı (take rate)",
+      "takeRateHint": "Platform payı ÷ teslim edilen ciro",
+      "onTime": "Zamanında kargo",
+      "onTimeHint": "{shipped} kargodan {onTime} tanesi vaadinde",
+      "disputeRate": "Sorun bildirme oranı",
+      "disputeHint": "Şu an {open} açık bildirim",
+      "autoConfirmed": "Otomatik teslim onayı",
+      "autoConfirmedHint": "{auto} otomatik · {buyer} alıcı onayı",
+      "printersTitle": "Yazıcı performansı",
+      "noPrinters": "Bu dönemde kargolanan iş yok.",
+      "colPrinter": "Yazıcı",
+      "colJobs": "İş",
+      "colAvgHours": "Üstlenme→kargo (saat)",
+      "colOnTime": "Hedefte kargo"
+    }
   },
   "rating": {
     "title": "Değerlendirmeler",
@@ -943,6 +981,11 @@
       "taxOffice": "Vergi dairesi",
       "taxIdInvalid": "Vergi numarası geçersiz görünüyor. 10 haneli VKN ya da 11 haneli TCKN girin.",
       "invalid": "Kurumsal fatura bilgilerini kontrol edin: ünvan, geçerli bir VKN/TCKN ve vergi dairesi gerekli."
+    },
+    "legal": {
+      "accept": "<link>Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi</link>'ni okudum, onaylıyorum.",
+      "required": "Ödemeye geçmek için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi'ni onaylayın.",
+      "changed": "Sözleşme metni güncellendi. Lütfen sayfayı yenileyip metni yeniden onaylayın."
     }
   },
   "contact": {
@@ -1321,5 +1364,181 @@
       "prohibited": "Yasaklı ürün",
       "other": "Diğer"
     }
+  },
+  "distanceSales": {
+    "metaTitle": "Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi",
+    "title": "Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi",
+    "version": "Sürüm: {version}",
+    "intro": "Bu metin, ShapeBazaar üzerinden verdiğiniz baskı siparişlerine uygulanır. Siparişe özgü bilgiler (ürün, seçenekler, adet, toplam tutar, teslim süresi ve teslimat adresi) ödeme öncesinde sepette gösterilir ve sipariş onay e-postasında size iletilir; bu bilgiler bu metnin parçasıdır.",
+    "preInfoTitle": "Ön Bilgilendirme Formu",
+    "contractTitle": "Mesafeli Satış Sözleşmesi",
+    "preInfo": {
+      "s1": {
+        "title": "1. Satıcı",
+        "body": "Ünvan: [ŞİRKET ÜNVANI]\nAdres: [ŞİRKET ADRESİ]\nMERSİS / Vergi No: [NUMARA]\nTelefon: [TELEFON]\nE-posta: hello@shapebazaar.com\nSiparişinizi, teslimat bölgenizdeki onaylı bir yazıcı ortağımız ShapeBazaar adına üretir ve kargolar. Sipariş, ödeme, teslimat ve şikâyetlerde muhatabınız ShapeBazaar'dır."
+      },
+      "s2": {
+        "title": "2. Ürünün temel nitelikleri",
+        "body": "Ürün; sepette seçtiğiniz model, malzeme, renk, ölçek, doluluk oranı ve adede göre 3D yazıcıyla sizin için üretilir. Katman izleri ile küçük ölçü ve renk farklılıkları 3D baskı tekniğinin doğasından kaynaklanır; ürünün kullanımını etkilemedikçe ayıp sayılmaz. Ürün sayfasındaki onaylı baskı fotoğrafları gerçek baskılardan örnektir."
+      },
+      "s3": {
+        "title": "3. Fiyat",
+        "body": "Sepette ve ödeme ekranında gösterilen toplam tutar ödeyeceğiniz nihai tutardır; kargo ücreti ve varsa hızlı teslim farkı bu tutara dahildir ve ayrıca gösterilir. Ödemeden sonra ek ücret istenmez."
+      },
+      "s4": {
+        "title": "4. Ödeme",
+        "body": "Ödeme, PayTR güvenli ödeme altyapısı üzerinden banka veya kredi kartıyla alınır. Kart bilgileriniz ShapeBazaar tarafından görülmez ve saklanmaz."
+      },
+      "s5": {
+        "title": "5. Teslimat",
+        "body": "Ürün, sepette gösterilen teslim süresi içinde ve her durumda siparişin kurulmasından itibaren en geç 30 gün içinde, belirttiğiniz adrese kargoyla teslim edilir. Bu süre aşılacaksa size bilgi verilir; dilerseniz siparişi iptal edebilirsiniz ve ödemeniz en geç 14 gün içinde iade edilir."
+      },
+      "s6": {
+        "title": "6. Cayma hakkı",
+        "body": "Ürünler siparişiniz üzerine, seçtiğiniz malzeme, renk, ölçek ve doluluk oranıyla size özel üretildiğinden Mesafeli Sözleşmeler Yönetmeliği'nin 15. maddesinin (ç) bendi uyarınca cayma hakkı kapsamı dışındadır. Üretime başlanmadan önce hello@shapebazaar.com adresine yazarak siparişinizi iptal edebilirsiniz; bu durumda ödemeniz iade edilir. Ayıplı mal haklarınız saklıdır."
+      },
+      "s7": {
+        "title": "7. Ayıplı ürün",
+        "body": "Ürün ayıplı çıkarsa 6502 sayılı Tüketicinin Korunması Hakkında Kanun'un 11. maddesindeki haklarınızı (sözleşmeden dönme, bedel indirimi, ücretsiz onarım veya ayıpsız benzeriyle değiştirme) kullanabilirsiniz. Sipariş sayfanızdaki \"Sorun bildir\" bölümünden fotoğrafla ya da hello@shapebazaar.com adresinden bize ulaşın. Kargoya verilmesinden itibaren 7 gün içinde \"Teslim Aldım\" demez ya da sorun bildirmezseniz sipariş teslim alınmış sayılır; yasal ayıp bildirim süreleriniz bundan etkilenmez."
+      },
+      "s8": {
+        "title": "8. Şikâyet ve uyuşmazlık",
+        "body": "Şikâyetlerinizi hello@shapebazaar.com adresine iletebilirsiniz. Uyuşmazlıklarda, her yıl belirlenen parasal sınırlar içinde yerleşim yerinizdeki veya işlemin yapıldığı yerdeki tüketici hakem heyetine, bu sınırları aşan durumlarda tüketici mahkemesine başvurabilirsiniz."
+      },
+      "s9": {
+        "title": "9. Kişisel veriler",
+        "body": "Siparişiniz için verdiğiniz bilgiler Gizlilik Politikası'na uygun olarak işlenir. Teslimat adresiniz yalnız siparişinizi üstlenen yazıcı ortağıyla paylaşılır."
+      }
+    },
+    "contract": {
+      "s1": {
+        "title": "Madde 1 — Taraflar",
+        "body": "Satıcı: Ön Bilgilendirme Formu'nun 1. maddesinde bilgileri yer alan ShapeBazaar.\nAlıcı: Siparişi veren ve sipariş sırasında adı, teslimat adresi ve e-posta adresi alınan kişi."
+      },
+      "s2": {
+        "title": "Madde 2 — Konu",
+        "body": "Bu sözleşme, Alıcı'nın shapebazaar.com veya ShapeBazaar mobil uygulaması üzerinden elektronik ortamda sipariş verdiği ürünün satışına ve teslimine ilişkin tarafların hak ve yükümlülüklerini, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne uygun olarak düzenler."
+      },
+      "s3": {
+        "title": "Madde 3 — Ürün, fiyat ve teslimat",
+        "body": "Ürünün nitelikleri, adedi, toplam fiyatı, teslim süresi ve teslimat adresi ödeme öncesinde sepette gösterilen ve sipariş onay e-postasında yer alan bilgilerdir. Teslimat ve ödeme koşulları Ön Bilgilendirme Formu'nda yer alır."
+      },
+      "s4": {
+        "title": "Madde 4 — Sözleşmenin kurulması",
+        "body": "Alıcı, ödeme öncesinde onay kutusunu işaretleyerek Ön Bilgilendirme Formu'nu ve bu sözleşmeyi okuduğunu ve kabul ettiğini beyan eder; onaylanan metnin sürümü ve onay zamanı siparişle birlikte kaydedilir. Sözleşme, ödemenin onaylanmasıyla kurulur ve sipariş onay e-postasıyla Alıcı'ya iletilir."
+      },
+      "s5": {
+        "title": "Madde 5 — Satıcının yükümlülükleri",
+        "body": "Satıcı, ürünü siparişte belirtilen niteliklere uygun olarak ürettirmek, ambalajlamak ve teslim süresi içinde kargoya vermekle; teslimatın gecikeceğini öğrendiğinde Alıcı'yı bilgilendirmekle yükümlüdür."
+      },
+      "s6": {
+        "title": "Madde 6 — Alıcının yükümlülükleri",
+        "body": "Alıcı, sipariş sırasında doğru ve eksiksiz teslimat bilgisi vermekle, ürünü teslim aldığında kontrol etmekle ve ayıp durumunda Satıcı'ya makul süre içinde bildirmekle yükümlüdür."
+      },
+      "s7": {
+        "title": "Madde 7 — Cayma, ayıp ve uyuşmazlık",
+        "body": "Cayma hakkı, ayıplı ürün ve uyuşmazlık çözümüne ilişkin hükümler Ön Bilgilendirme Formu'nun 6, 7 ve 8. maddelerinde yer alır ve bu sözleşmenin parçasıdır."
+      }
+    },
+    "privacyLink": "Gizlilik Politikası"
+  },
+  "dispute": {
+    "title": "Sorun bildir",
+    "desc": "Ürün hasarlı, yanlış ya da kargo elinize ulaşmadıysa bize fotoğrafla bildirin. Bildiriminiz incelenirken sipariş otomatik olarak teslim alınmış sayılmaz.",
+    "open": "Sorun bildir",
+    "reason": "Neden",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Ne oldu? (en az 10 karakter)",
+    "photos": "Fotoğraflar (isteğe bağlı, en çok {max}; JPG, PNG ya da WebP, her biri en çok 5 MB)",
+    "submit": "Gönder",
+    "cancel": "Vazgeç",
+    "adminNote": "Ekibimizin notu",
+    "openHint": "Bildiriminizi inceliyoruz; size e-postayla döneceğiz.",
+    "reasons": {
+      "damaged": "Hasarlı / kırık geldi",
+      "wrong_item": "Yanlış ürün ya da seçenek",
+      "quality": "Baskı kalitesi kötü",
+      "not_received": "Kargo elime ulaşmadı",
+      "other": "Diğer"
+    },
+    "statusLabels": {
+      "open": "İnceleniyor",
+      "resolved": "Çözüldü",
+      "rejected": "Reddedildi"
+    },
+    "errors": {
+      "INVALID_REASON": "Bir neden seçin.",
+      "INVALID_DESCRIPTION": "Açıklama 10–2000 karakter olmalı.",
+      "TOO_MANY_PHOTOS": "En çok 4 fotoğraf ekleyebilirsiniz.",
+      "INVALID_PHOTO_TYPE": "Yalnız JPG, PNG ya da WebP fotoğraf.",
+      "PHOTO_TOO_LARGE": "Her fotoğraf en çok 5 MB olabilir.",
+      "DISPUTE_EXISTS": "Bu sipariş için açık bir bildiriminiz zaten var.",
+      "NOT_ALLOWED": "Bu sipariş için artık sorun bildirilemiyor; lütfen hello@shapebazaar.com adresine yazın.",
+      "RATE_LIMITED": "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin.",
+      "generic": "Bildirim gönderilemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "disputesAdmin": {
+    "hint": "Alıcıların sorun bildirimleri. Açık bildirim varken sipariş otomatik teslim alınmaz (kazanç dağıtılmaz). \"Çözüldü\" ya da \"Reddet\" yalnız bildirimi kapatır; para iadesi gerekiyorsa Siparişler sekmesindeki iade akışını kullanın.",
+    "empty": "Açık sorun bildirimi yok.",
+    "notePlaceholder": "Alıcıya görünecek not (ret için zorunlu)",
+    "resolve": "Çözüldü",
+    "reject": "Reddet",
+    "confirmResolve": "Bildirim çözüldü olarak kapatılsın mı?",
+    "confirmReject": "Bildirim reddedilsin mi? Sipariş kargodaysa otomatik teslim onayı yeniden mümkün olur.",
+    "done": "Kaydedildi.",
+    "failed": "İşlem başarısız",
+    "noteRequired": "Reddederken alıcıya bir not yazın.",
+    "recent": "Son kapananlar",
+    "refundPending": "İade bekliyor",
+    "statusLabels": {
+      "open": "İnceleniyor",
+      "resolved": "Çözüldü",
+      "rejected": "Reddedildi"
+    }
+  },
+  "prohibited": {
+    "title": "Yasaklı ürünler",
+    "intro": "ShapeBazaar'da aşağıdaki ürünlerin modelleri yüklenemez, satılamaz ve basılamaz. Model yüklerken bu listedeki bir ürün olmadığını beyan edersiniz; ekibimiz her modeli yayından önce inceler. Listeye aykırı model yayından kaldırılır, tekrarında hesap kapatılabilir.",
+    "items": {
+      "weapons": {
+        "title": "Silahlar ve silah parçaları",
+        "body": "Ateşli silahlar ve gövde, namlu, şarjör, tetik mekanizması, susturucu gibi parçaları; gerçeğiyle karıştırılabilecek silah replikaları; kesici ve delici silahlar."
+      },
+      "explosives": {
+        "title": "Patlayıcılar",
+        "body": "Patlayıcı, piroteknik ya da yanıcı düzeneklerin parçaları ve bunlara yönelik aparatlar."
+      },
+      "drugs": {
+        "title": "Uyuşturucu aparatları",
+        "body": "Uyuşturucu ya da uyarıcı madde kullanımına veya üretimine yönelik aparatlar."
+      },
+      "security": {
+        "title": "Güvenliği aşmaya yönelik araçlar",
+        "body": "Kilit, kelepçe ya da güvenlik sistemlerini açmaya veya aşmaya yönelik araçlar; size ait olmayan anahtarların kopyaları."
+      },
+      "counterfeit": {
+        "title": "Sahte ve resmî görünümlü ürünler",
+        "body": "Para, kimlik, plaka, resmî mühür, rozet ya da üniforma parçalarının sahteleri veya bunlarla karıştırılabilecek taklitleri."
+      },
+      "medical": {
+        "title": "Tıbbi iddia taşıyan ürünler",
+        "body": "Tıbbi cihaz, implant, protez ya da tedavi iddiası taşıyan ürünler."
+      },
+      "food": {
+        "title": "Gıdaya uygunluk iddiası",
+        "body": "Baskı malzemelerinin gıdayla temasa uygunluğu garanti edilmez; gıda, içecek ya da ağız temasına uygun olduğu iddiasıyla model sunulamaz."
+      },
+      "hate": {
+        "title": "Nefret, şiddet ve yetişkin içerik",
+        "body": "Nefreti, şiddeti ya da ayrımcılığı öven, müstehcen veya yetişkinlere yönelik içerik barındıran modeller."
+      },
+      "ip": {
+        "title": "Başkasının hakları",
+        "body": "Telif, marka ya da tasarım hakkını ihlal eden; izin verilmemiş lisanslı karakter veya logoları içeren modeller."
+      }
+    },
+    "outro": "Bu listede olmasa da yasaya aykırı her ürün yasaktır. Yasaklı bir model görürseniz bize bildirin.",
+    "reportLink": "Bir modeli bildir →"
   }
 }

@@ -5,7 +5,7 @@ import {
   getPaytrConfig, createPaytrToken, orderIdToOid, clientIp, PAYTR_PAYMENT_URL,
 } from "@/lib/paytr";
 import { SITE_URL } from "@/lib/siteUrl";
-import { PRICE_TOLERANCE_TL, normalizeTrPhone, parseBilling } from "@shapebazaar/shared";
+import { PRICE_TOLERANCE_TL, normalizeTrPhone, parseBilling, parseLegalAcceptance } from "@shapebazaar/shared";
 import { quoteCart } from "@/lib/planning";
 
 export async function POST(req: NextRequest) {
@@ -30,6 +30,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Fatura bilgisi eksik veya geçersiz", code: "INVALID_BILLING", field: billing.field }, { status: 400 });
     }
     const bill = billing.value;
+
+    // Mesafeli satış: ön bilgilendirme + sözleşme onayı ZORUNLU ve güncel sürümle (eski metinle onay → yeniden göster)
+    const legal = parseLegalAcceptance(body?.legal);
+    if (!legal.ok) {
+      return NextResponse.json({ error: "Sözleşme onayı gerekiyor", code: legal.code }, { status: 400 });
+    }
 
     const cfg = getPaytrConfig();
     if (!cfg) {
@@ -104,6 +110,8 @@ export async function POST(req: NextRequest) {
       due_at:         quote.deliveryDays ? new Date(Date.now() + quote.deliveryDays * 86400000).toISOString() : null,
       rush_rate:      quote.rushRate,
       parcels:        quote.parcels,
+      legal_version:     legal.version,
+      legal_accepted_at: new Date().toISOString(),
       // Bireysel siparişte fatura kolonları yazılmaz (DB varsayılanı 'individual'): 020 uygulanmadan deploy edilse bile
       // normal ödemeler çalışır; yalnız kurumsal sipariş 020'ye ihtiyaç duyar.
       ...(bill.type === "corporate"

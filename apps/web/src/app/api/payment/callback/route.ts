@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
         .update({ status: "paid", paid_at: new Date().toISOString() })
         .eq("id", order!.id)
         .eq("status", "pending")
-        .select("id, buyer_id, recipient_name, total_amount")
+        .select("id, buyer_id, recipient_name, total_amount, legal_version")
         .maybeSingle();
       if (error) { console.error("[paytr callback] paid güncellenemedi:", error); return new NextResponse("db error", { status: 500 }); }
       if (!updated) return OK(); // başka bir bildirim önce işledi
@@ -129,6 +129,7 @@ export async function POST(req: NextRequest) {
           orderId:     updated.id,
           totalAmount: updated.total_amount,
           locale:      buyerLocale,
+          legalVersion: updated.legal_version ?? null,
         }).catch(console.error);
       }
 

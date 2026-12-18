@@ -11,7 +11,7 @@
 | `models` | `designer_id`, `title`/`title_en`, `base_price`, `is_free`, `weight_grams`, `is_published` (admin onayı), `file_url` (özel bucket), `thumbnail_url`, `rotation_x/y/z` (radyan), sayaçlar (`print_count`, `view_count`, puan), `showcase_photo_id`/`showcase_photo_path`/`showcase_thumb_path` (vitrin; 008), kaynak beyanı (019): `source_type` (original/licensed/remix), `source_url`, `source_license` (NC/ND yok), `rights_declared_at` (sunucu saati; tarayıcıdan eklenen modelde zorunlu) |
 | `model_images` | ek görseller (panelden oluşturulmuş; migration yok) |
 | `model_ratings` | `user_id`, `model_id`, puan/yorum; ekleme için **satın alma şartı** (sipariş `shipped/delivered`) |
-| `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at`, fatura (020): `billing_type` (individual/corporate), `billing_company`, `billing_tax_id` (VKN/TCKN), `billing_tax_office` — yasal saklama gereği PII temizliğinde **silinmez** |
+| `orders` | `buyer_id`, `status`, `total_amount`, `shipping_cost`, `platform_fee`, teslimat alanları (`recipient_name`, `address_line1`, `city`, `district`, `phone`), `payment_id` (= PayTR `merchant_oid`), `paid_at`, `tracking_number`, `cargo_company`, `buyer_region`, `cancel_reason`, `refund_pending`, `pii_scrub_at`, `pii_scrubbed_at`, fatura (020): `billing_type` (individual/corporate), `billing_company`, `billing_tax_id` (VKN/TCKN), `billing_tax_office` — yasal saklama gereği PII temizliğinde **silinmez**; mesafeli satış onayı (023): `legal_version` + `legal_accepted_at` (ikisi birlikte); teslim (024): `shipped_at`, `delivered_at` (durum değişince tetikleyici damgalar), `delivery_confirmed_by` (buyer/auto); `delay_notified_at` (025, gecikme e-postası bir kez) |
 | `order_items` | `order_id`, `model_id` (model silinince NULL), `model_title`, `material`, `color_name/hex`, `scale_percent`, `infill`, `model_price` (tasarımcı kazancının dayanağı), `print_cost`, `item_total` |
 | `print_jobs` | `order_id` + `batch_no` (UNIQUE birlikte, 015; standart sipariş tek iş, `batch_no`=0), `printer_id`, `status`, `region`, `claimed_at`, `printed_at`, `deadline`, `printer_notes`, **`photos_required`**; parti (015): `order_item_id`, `quantity`, `plates`, `offered_to`, `offer_expires_at`, `declined_by[]`, `ship_by`, `tracking_number`, `cargo_company`, `shipped_at` |
 | `print_photos` | `order_item_id`, `print_job_id`, `model_id`, `printer_id`, `photo_path`, `thumb_path`, `status` (pending/approved), sipariş bilgisi kopyası (`material`, `color_name`, `scale_percent`) |
@@ -19,13 +19,14 @@
 | `withdrawal_requests` | `user_id`, `amount`, `iban`, `full_name`, `status` (pending/approved/rejected/paid), `admin_note`, **`balance_held`** |
 | `addresses` | kayıtlı adresler (kullanıcıya özel) |
 | `takedown_requests` (019) | hak sahibi şikâyeti: `model_id`, `model_title`/`designer_id` kopyası, bildiren bilgileri, `reason`, `original_url`, `description`, `sworn`, `status` (open/removed/rejected), `admin_note`, `resolved_*`. **Yalnız service-role** (RLS açık, politika/yetki yok) |
+| `order_disputes` (024) | alıcının sorun bildirimi: `order_id`, `buyer_id`, `reason` (damaged/wrong_item/quality/not_received/other), `description` (10–2000), `photo_paths[]` (≤4, `dispute-photos`), `status` (open/resolved/rejected), `admin_note`, `resolved_*`. Sipariş başına tek açık bildirim (kısmi tekil indeks). Alıcı yalnız **kendi** satırlarını okur; yazma yalnız service-role |
 | `printer_machines` (014) | `printer_id`, `bed_x/y/z_mm`, `machine_count`, `materials[]`, `daily_hours`, `throughput_g_per_hour`, `is_active`, `verified` (yalnız admin). Toplu sipariş planlamasının kapasite kaynağı |
 
 **Durumlar:** `orders.status`: `pending, paid, in_print, printed, shipped, delivered, cancelled, refunded`. `print_jobs.status`: `offered` (015, partinin planlanan yazıcıya teklifi), `available, claimed, printing, done, failed`. `orders.order_type`: `standard` | `scheduled` (015: `delivery_days`, `due_at`, `rush_rate`, `parcels`, `plan`). Ödemesi alınmış sipariş = `paid_at` dolu (mobil listeler yalnız bunları gösterir).
 
 ## 2. Yetki modeli (3 katman — hepsini birlikte düşün)
 1. **RLS politikaları** (satır düzeyi).
-2. **Kolon yetkileri** (`GRANT/REVOKE … (kolon)`): `print_jobs` UPDATE yalnız `status, printer_id, claimed_at, deadline`; `profiles` SELECT'te `phone` ve `wallet_balance` kapalı.
+2. **Kolon yetkileri** (`GRANT/REVOKE … (kolon)`): `profiles` SELECT'te `phone` ve `wallet_balance` kapalı. `print_jobs`'ta kullanıcının UPDATE yetkisi **yok** (021; önceden 008 `status, printer_id, claimed_at, deadline`'a izin veriyordu).
 3. **Tetikleyiciler** (`current_user IN ('anon','authenticated')` ise korur; service-role/cron/SQL Editor serbest): rol/bakiye/partner onayı, model yayın/sayaç/vitrin/sahiplik, puan taşıma, model silme.
 4. **Service-role** (Next.js API'leri): RLS'i aşar; hassas yazmaların tek yolu.
 
@@ -37,8 +38,9 @@
 | model_ratings | herkes | kendi + satın alma şartı | kendi (`user_id`/`model_id` sabit) | — |
 | orders | **yalnız kendi** | **YOK** | **YOK** | YOK |
 | order_items | alıcı (kendi siparişi), tasarımcı (kendi modeli) | **YOK** | YOK | YOK |
-| print_jobs | onaylı yazıcı: `available` + kendi | **YOK** | onaylı yazıcı (kolon kısıtlı) | YOK |
+| print_jobs | onaylı yazıcı: `available` + kendi | **YOK** | **YOK** (021; üstlen/baskıya al `api/partner/jobs/{claim,start-printing}`) | YOK |
 | print_photos | herkes: `approved`; yazıcı: kendi | **YOK** | YOK | YOK |
+| order_disputes | alıcı: kendi | **YOK** (`api/orders/dispute`) | YOK | YOK |
 | wallet_transactions | kendi | YOK | YOK | YOK |
 | withdrawal_requests | kendi; admin | **YOK** (RPC) | YOK | YOK |
 | addresses | kendi | kendi | kendi | kendi |
@@ -53,6 +55,8 @@
 | `payout_order_delivery(order, buyer, credits)` | **yalnız service_role** | 016: `shipped→delivered` + tüm kazançlar **tek işlemde**; `payout_key` tekil → aynı kazanç iki kez yazılamaz |
 | `wallet_reconciliation()` | **yalnız service_role** | 016: bakiye ile hareketlerin işaretli toplamı (fark → incele; `security_audit.sql` SORGU 5) |
 | `admin_order_stats()` | **yalnız service_role** | 017: admin özet metrikleri TÜM siparişlerden (GMV = ödenmiş, iptal/iade edilmemiş) |
+| `admin_marketplace_metrics(days)` | **yalnız service_role** | 026: son N gün (vars. 90) teslim cirosu, dağıtılan kazanç, platform payı/take rate, zamanında kargo, otomatik/alıcı onayı, sorun oranı, yazıcı başına performans |
+| `stamp_order_status_times` | tetikleyici | 024: `status` shipped/delivered olunca `shipped_at`/`delivered_at` damgalar (boşsa) |
 | `resolve_takedown(id, action, note, admin)` | **yalnız service_role** | 019: şikâyet kararı tek işlemde; `remove` → model yayından iner; tasarımcının kaldırılmış şikâyet sayısını döner |
 | `request_withdrawal(...)` / `resolve_withdrawal(...)` | **yalnız service_role** | çekim talebi (bakiye düşer) / sonuçlandır (reddedilirse iade) |
 | `account_deletion_report(uid)` / `account_deletion_prepare(uid, days)` | **yalnız service_role** | hesap silme engelleri+etki / tek işlemde hazırlık |
@@ -64,7 +68,7 @@
 > **Kural:** SECURITY DEFINER fonksiyon yazarsan hemen `REVOKE ALL … FROM PUBLIC, anon, authenticated` + gerekli role `GRANT EXECUTE`. Supabase varsayılanı fonksiyonları herkese açar.
 
 ## 4. Storage
-`model-files` (**özel**; 018 canlıdaki public sapmasını düzeltir — görüntüleyici `GET /api/models/view-url` ile 10 dk'lık imzalı adres alır, yazıcı `partner/download` ile; herkese açık adres `getPublicUrl` kullanılmaz), `model-thumbnails`, `model-images`, `avatars` (kullanıcı kendi klasörüne yazar), `print-photos` (herkese açık okuma; yazma yalnız service-role; yalnız `image/jpeg`, ≤3 MB).
+`model-files` (**özel**; 018 canlıdaki public sapmasını düzeltir — görüntüleyici `GET /api/models/view-url` ile 10 dk'lık imzalı adres alır, yazıcı `partner/download` ile; herkese açık adres `getPublicUrl` kullanılmaz), `model-thumbnails`, `model-images`, `avatars` (kullanıcı kendi klasörüne yazar), `print-photos` (herkese açık okuma; yazma yalnız service-role; yalnız `image/jpeg`, ≤3 MB), `dispute-photos` (024, **özel**; yazma/okuma yalnız service-role, admin imzalı adresle görür; jpeg/png/webp ≤5 MB). `model-files` yüklemesi 022'den beri yalnız kullanıcının **kendi klasörüne** (`{uid}/…`); UPDATE politikası yok.
 
 ## 5. Migration'lar ve DEPLOY SIRASI
 | No | İçerik | Kodla ilişkisi / sıra |
@@ -84,6 +88,15 @@
 | 018 | `model-files` bucket'ı **private** + bilinen "herkes okur" politikalarını kaldırır | **önce KOD** (görüntüleyici imzalı adrese geçmiş olmalı), **sonra 018**. Ters sırada eski sürümde 3D görüntüleyici dosyayı yükleyemez |
 | 019 | yüklemede kaynak/hak beyanı (`models.source_*`, `rights_declared_at` + `protect_model_rights`) + `takedown_requests` + `resolve_takedown()` | **önce DB, HEMEN ardından kod.** 019'dan sonra eski yükleme formu beyansız insert yapar → reddedilir (yükleme hatası); yeni kod 019'suz çalışırsa insert bilinmeyen kolon hatası verir. İkisini art arda yapın |
 | 020 | kurumsal fatura kolonları (`orders.billing_*` + CHECK) | **önce DB**, sonra kod. Yeni `payment/init` fatura kolonlarını yalnız kurumsal siparişte yazar → 020'siz deploy'da bireysel ödemeler çalışır, kurumsal sipariş 500 verir |
+| 021 | `print_jobs`: `authenticated`/`anon` UPDATE yetkisi (008 kolon yetkisi dahil) ve `printjobs_partner_update` + elle eklenmiş diğer UPDATE politikaları kaldırılır. Üstlenme/baskıya alma yalnız sunucu API'si: bölge = yazıcının bölgesi, `deadline` sunucuda (48 saat; parti işinde `ship_by` daha geçse o) | **önce KOD** (yazıcı paneli `POST /api/partner/jobs/claim` ve `start-printing`'i çağıran sürüm), **sonra 021**. Ters sırada eski panelin "Üstlen"/"Baskıya Al" düğmeleri yetki hatası alır (iş alınamaz, veri bozulmaz). Kod tek başına zararsız: 021'den önce de API service-role ile yazar |
+| 022 | `model-files`: canlıdaki gevşek `model_files_auth_upload` politikası kaldırılır; yükleme yalnız kendi klasörüne (`{uid}/…`), sahibi kendi dosyalarını okur | **bağımsız, kod öncesi uygulanabilir** (web yükleme zaten `{uid}/` altına yazıyor) |
+| 023 | `orders.legal_version` + `legal_accepted_at` (+ CHECK: ikisi birlikte) — mesafeli satış onayının kaydı | **önce DB**, sonra kod. Yeni `payment/init` bu kolonları her siparişte yazar → 023'süz deploy'da **tüm ödemeler 500** verir |
+| 024 | teslim zaman damgaları (`orders.shipped_at/delivered_at/delivery_confirmed_by` + tetikleyici + geriye dönük doldurma) + `order_disputes` + özel `dispute-photos` bucket'ı | **önce DB**, sonra kod. Sipariş takip sayfası `shipped_at`'i seçer, otomatik onay cron'u ve sorun bildir API'si yeni tablo/kolonlara bağlı |
+| 025 | `orders.delay_notified_at` + açık ödenmiş siparişler indeksi | **önce DB**, sonra kod (`cron/delay-monitor`) |
+| 026 | `admin_marketplace_metrics()` | **önce DB** (024'ten sonra), sonra kod. DB'siz yeni kodda admin raporlarında "metrikler yüklenemedi" görünür, gerisi çalışır |
+
+> **Faz B ikinci sprint deploy sırası:** 022 → 023 → 024 → 025 → 026 (canlıda) → kod deploy → **021** → `security_audit.sql`.
+
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları

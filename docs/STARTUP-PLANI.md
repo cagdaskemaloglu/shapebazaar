@@ -58,30 +58,30 @@
 | Staging Supabase projesi + Vercel preview env'leri; migration iş akışına staging→prod onayı; secret'ları ayır | [kod][kurucu] | P0 | M |
 | ✅ (Prettier/Renovate/LICENSE hariç) Kökteki 109 eski kopya dosyayı sil (eski iyzico dahil); 74 lint hatasını kapat; Prettier, Renovate, LICENSE | [kod] | P1 | S |
 | ✅ (route testleri + SQL testleri; yerel Supabase CLI/seed yok) API route testleri (vitest; ödeme, callback, iade, kazanç, çekim) + RLS testleri (pgTAP) + yerel Supabase CLI + seed | [kod] | P1 | L |
-| ✅ (CSP/HSTS; CSP kaynak yönergeleri report-only, dağıtık oran sınırı yok) Oran sınırı (Upstash/Vercel WAF), CSP/HSTS başlıkları | [kod] | P1 | S |
+| ✅ (CSP uygulanıyor + HSTS; dağıtık oran sınırı yok) Oran sınırı (Upstash/Vercel WAF), CSP/HSTS başlıkları | [kod] | P1 | S |
 
 **Ölçüm**
 | Madde | Etiket | Öncelik | Efor |
 |---|---|---|---|
 | Analitik (K4) + çerez/rıza bandı + huni olayları (web + mobil); UTM yakalama | [kod] | P0 | M |
-| Admin metrik paneli: GMV, take rate, kohortlar, likidite, zamanında teslim | [kod] | P0 | M |
+| ✅ (take rate, zamanında kargo, sorun oranı, otomatik onay, yazıcı performansı — son 90 gün, 026; kohort/likidite yok) Admin metrik paneli: GMV, take rate, kohortlar, likidite, zamanında teslim | [kod] | P0 | M |
 
 **Lisans ve yasal zemin (ürün tarafı)**
 | Madde | Etiket | Öncelik | Efor |
 |---|---|---|---|
-| Ön bilgilendirme formu + mesafeli satış sözleşmesi: sepette onay kutusu, sipariş anında metin kaydı, e-posta | [avukat][kod] | P0 | M |
+| ✅ (sayfa + web/mobil onay kutusu + sürüm/zaman kaydı (023) + e-postada sürüm; metin avukat onayı bekliyor) Ön bilgilendirme formu + mesafeli satış sözleşmesi: sepette onay kutusu, sipariş anında metin kaydı, e-posta | [avukat][kod] | P0 | M |
 | Kullanım Koşullarını baştan yaz (FM, yasaklı ürün, ayıplı mal, sorumluluk); gizlilik metnindeki `[ŞİRKET ÜNVANI]` vb. yer tutucular | [avukat] | P0 | M |
 | ✅ (beyan + kaynak + NC engeli; lisans türleri K6'yı bekliyor) Lisans modeli (K6): yüklemede telif/hak beyanı, kaynak/atıf alanı, CC-NC engeli; lisansı sunucuda uygula (adet sınırı/ticari fiyat) + test; siparişe lisans kanıtı (no + e-posta) | [kod][avukat] | P0 | M |
 | ✅ (form, kuyruk, tekrar ihlal sayısı; itiraz akışı ve politika metni avukatla) Bildirim-kaldırma: şikâyet formu, admin kuyruğu, itiraz, tekrar ihlal politikası | [kod][avukat] | P0 | M |
-| Yasaklı ürün listesi (silah parçası vb.) + yükleme moderasyonu | [kurucu][kod] | P0 | S |
+| ✅ (sayfa + yükleme beyanı + admin onay kontrol listesi; oyuncak/CE sorusu açık) Yasaklı ürün listesi (silah parçası vb.) + yükleme moderasyonu | [kurucu][kod] | P0 | S |
 | KVKK: yurt dışı aktarım standart sözleşmesi + Kurul bildirimi (Supabase/Vercel/Resend), İYS | [avukat][kurucu] | P0 | S |
 
 **Operasyon**
 | Madde | Etiket | Öncelik | Efor |
 |---|---|---|---|
 | ✅ (e-posta; hatırlatma K3'ü bekliyor) Yazıcıya teklif bildirimi (e-posta; sonra push/WhatsApp) + süre dolmadan 30 dk hatırlatma | [kod] | P0 | M |
-| Otomatik teslim onayı (kargo + 7 gün) + "Sorun bildir" (fotoğraflı) + admin anlaşmazlık/iade kuyruğu | [kod] | P1 | M |
-| Gecikme izleme: `ship_by` aşan partiler için admin uyarısı + alıcı bilgilendirme | [kod] | P1 | M |
+| ✅ (günlük cron, web formu, admin kuyruğu (024); mobil form yok, iade elle) Otomatik teslim onayı (kargo + 7 gün) + "Sorun bildir" (fotoğraflı) + admin anlaşmazlık/iade kuyruğu | [kod] | P1 | M |
+| ✅ (günlük cron, alıcıya tek e-posta + admin özeti (025)) Gecikme izleme: `ship_by` aşan partiler için admin uyarısı + alıcı bilgilendirme | [kod] | P1 | M |
 | ✅ (alanlar + VKN/TCKN doğrulaması; havale/proforma yok) Kurumsal fatura alanları (ünvan/VKN/vergi dairesi) + havale/EFT/proforma | [kod] | P1 | M |
 
 ### Faz C — Ürün-pazar uyumu (1–3 ay) · ana sayfanın vaadini gerçekleştir

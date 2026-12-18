@@ -7,6 +7,14 @@
     {
       "path": "/api/cron/scrub-order-pii",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/auto-confirm-delivery",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/delay-monitor",
+      "schedule": "0 5 * * *"
     }
   ]
 }

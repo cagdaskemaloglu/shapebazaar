@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isCronRequest } from "@/lib/cronAuth";
 import { reassignOffer } from "@/lib/offers";
 
 // Bu endpoint Vercel Cron tarafından her saat çağrılır ----
 // vercel.json: { "crons": [{ "path": "/api/cron/reset-print-jobs", "schedule": "0 * * * *" }] }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

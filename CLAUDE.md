@@ -1,6 +1,6 @@
 # ShapeBazaar — Claude için Proje Rehberi
 
-> **Son güncelleme:** Ekim 2026 · Bu dosya her oturumda ilk okunacak şeydir. Ayrıntılar `docs/` altında; en altta dizin var.
+> **Son güncelleme:** Aralık 2026 · Bu dosya her oturumda ilk okunacak şeydir. Ayrıntılar `docs/` altında; en altta dizin var.
 > Bir şeyi **doğrulamadan "bitti" deme**: neyin çalıştırılıp test edildiğini, neyin sadece yazıldığını ayrı yaz (bkz. `docs/TESTING.md`).
 
 ## Proje nedir?
@@ -74,7 +74,11 @@ node scripts/check-i18n.mjs             # TR/EN anahtar eşitliği (web + mobil)
 | Kurumsal fatura | `packages/shared/src/billing.ts` (`parseBilling`, VKN/TCKN), `payment/init`, `CartDrawer`, migration 020 |
 | Route testleri (sahte Supabase) | `apps/web/src/test/fakeSupabase.ts`, `apps/web/src/app/api/**/route.test.ts` |
 | Hesap silme | `app/api/account/delete`, `app/[locale]/account/delete`, mobil `app/account/*`, migration 009 |
-| Cron'lar | `apps/web/vercel.json` → `app/api/cron/{reset-print-jobs,scrub-order-pii}` (`CRON_SECRET`) |
+| Cron'lar | `apps/web/vercel.json` → `app/api/cron/{reset-print-jobs,scrub-order-pii,auto-confirm-delivery,delay-monitor}`; yetki `lib/cronAuth.ts` `isCronRequest` (`CRON_SECRET`) |
+| Mesafeli satış onayı | sürüm `packages/shared/src/legal.ts`, sayfa `app/[locale]/legal/distance-sales`, `payment/init` (400 `LEGAL_*`), `CartDrawer`, mobil `cart`/`checkout`, migration 023 |
+| Sorun bildir / otomatik teslim onayı | `app/api/orders/dispute`, `components/orders/DisputeSection.tsx`, `app/api/admin/disputes`, `components/admin/DisputesAdmin.tsx`, `lib/{disputes,deliveryPayout}.ts`, migration 024 |
+| Admin pazaryeri metrikleri | `admin_marketplace_metrics()` (026) → `api/admin/dashboard-data` → `components/admin/MarketplaceMetrics.tsx` |
+| Güvenlik başlıkları / CSP | `apps/web/next.config.ts` (`CSP` uygulanıyor; yeni dış kaynak buraya) |
 | Mobil ekranlar | `apps/mobile/app/` (`(tabs)`, `checkout`, `payment`, `account`, `auth`) |
 
 ## Bilinen tuzaklar (zor yoldan öğrenildi)

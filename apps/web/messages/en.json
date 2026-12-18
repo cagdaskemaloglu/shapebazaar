@@ -111,7 +111,9 @@
     "cookies": "Cookie Policy",
     "rights": "All rights reserved.",
     "brandLine": "Global models · local production",
-    "report": "Copyright / report a model"
+    "report": "Copyright / report a model",
+    "distanceSales": "Distance Sales Agreement",
+    "prohibited": "Prohibited items"
   },
   "auth": {
     "loginTitle": "Sign in to your account",
@@ -344,7 +346,7 @@
       "permission": "Written permission from the rights holder"
     },
     "sourceNcNote": "Models under non-commercial (NC) or no-derivatives (ND) licenses can't be sold on the platform.",
-    "rightsDeclaration": "I confirm that I have the right to sell and have this model printed, and that the source information I gave is accurate. The model may be taken down if a rights claim is received.",
+    "rightsDeclaration": "I declare that I have the right to sell and have this model printed, that the source information I gave is accurate and that the model is not a <link>prohibited item</link>. If an infringement or prohibited-item report is received, the model may be removed.",
     "rightsShort": "Rights declaration"
   },
   "dashboard": {
@@ -451,7 +453,8 @@
     "in_print": "In Print",
     "shipped": "Shipped",
     "delivered": "Delivered",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "refunded": "Refunded"
   },
   "orderTracking": {
     "title": "Order Tracking",
@@ -481,7 +484,8 @@
     "confirmDeliveryTitle": "Have you received your order?",
     "confirmDeliveryDesc": "Confirm once you've received the item — this releases the earnings to the printer partner and designer.",
     "confirmDeliveryButton": "Confirm Delivery",
-    "deliveredConfirmed": "You've confirmed delivery. Thank you!"
+    "deliveredConfirmed": "You've confirmed delivery. Thank you!",
+    "autoConfirmNote": "If you don't press Confirm Delivery or report a problem, the order is automatically marked as delivered on {date}."
   },
   "admin": {
     "title": "Admin Panel",
@@ -558,7 +562,34 @@
     "loadMore": "Load more",
     "loadingMore": "Loading…",
     "takedownsTab": "Reports",
-    "billingCorporate": "Company invoice"
+    "billingCorporate": "Company invoice",
+    "disputesTab": "Problems",
+    "reviewChecklistTitle": "Before approving:",
+    "reviewChecklist": "the model is not a <link>prohibited item</link> · source and licence are acceptable (open the source link for licensed/remix) · title, description and images describe the model accurately.",
+    "sourceMissing": "No source declaration (before 019)",
+    "sourceLink": "source",
+    "marketplace": {
+      "title": "Marketplace metrics (last {days} days)",
+      "unavailable": "Marketplace metrics could not be loaded (the database function may be missing: migration 026).",
+      "deliveredGmv": "Delivered GMV",
+      "deliveredOrders": "{count} delivered orders",
+      "platformNet": "Platform net",
+      "payouts": "{amount} paid out to designers and printers",
+      "takeRate": "Take rate",
+      "takeRateHint": "Platform net ÷ delivered GMV",
+      "onTime": "On-time shipping",
+      "onTimeHint": "{onTime} of {shipped} shipments on time",
+      "disputeRate": "Dispute rate",
+      "disputeHint": "{open} open disputes now",
+      "autoConfirmed": "Auto-confirmed deliveries",
+      "autoConfirmedHint": "{auto} auto · {buyer} by buyer",
+      "printersTitle": "Printer performance",
+      "noPrinters": "No jobs shipped in this period.",
+      "colPrinter": "Printer",
+      "colJobs": "Jobs",
+      "colAvgHours": "Claim→ship (hours)",
+      "colOnTime": "Shipped on target"
+    }
   },
   "rating": {
     "title": "Reviews",
@@ -850,6 +881,11 @@
       "taxOffice": "Tax office",
       "taxIdInvalid": "This tax ID doesn't look valid. Enter a 10-digit VKN or an 11-digit TCKN.",
       "invalid": "Check the company invoice details: company name, a valid VKN/TCKN and tax office are required."
+    },
+    "legal": {
+      "accept": "I have read and accept the <link>Pre-Information Form and Distance Sales Agreement</link>.",
+      "required": "Please accept the Pre-Information Form and Distance Sales Agreement to continue to payment.",
+      "changed": "The agreement text has been updated. Please refresh the page and accept it again."
     }
   },
   "designerDashboard": {
@@ -915,6 +951,13 @@
       "gone": "This offer is no longer valid.",
       "expired": "This offer has expired.",
       "failed": "Could not complete the action. Please try again."
+    },
+    "jobErrors": {
+      "taken": "Another printer just took this job.",
+      "region": "This job is not in your region.",
+      "orderClosed": "This order has been cancelled.",
+      "expired": "Your claim has expired; the job is returning to the pool.",
+      "failed": "Something went wrong. Please try again."
     },
     "loading": "Loading…",
     "downloadError": "Download error",
@@ -1321,5 +1364,181 @@
       "prohibited": "Prohibited item",
       "other": "Other"
     }
+  },
+  "distanceSales": {
+    "metaTitle": "Pre-Information Form and Distance Sales Agreement",
+    "title": "Pre-Information Form and Distance Sales Agreement",
+    "version": "Version: {version}",
+    "intro": "This text applies to print orders placed on ShapeBazaar. Order-specific details (product, options, quantity, total price, delivery time and delivery address) are shown in the cart before payment and sent to you in the order confirmation e-mail; they form part of this text. The Turkish version is the binding one.",
+    "preInfoTitle": "Pre-Information Form",
+    "contractTitle": "Distance Sales Agreement",
+    "preInfo": {
+      "s1": {
+        "title": "1. Seller",
+        "body": "Company name: [COMPANY NAME]\nAddress: [COMPANY ADDRESS]\nMERSIS / Tax No: [NUMBER]\nPhone: [PHONE]\nE-mail: hello@shapebazaar.com\nYour order is produced and shipped on behalf of ShapeBazaar by an approved print partner in your delivery region. ShapeBazaar is your counterparty for orders, payment, delivery and complaints."
+      },
+      "s2": {
+        "title": "2. Main characteristics of the product",
+        "body": "The product is 3D printed for you according to the model, material, color, scale, infill and quantity you chose in the cart. Layer lines and small differences in size and color are inherent to 3D printing and are not defects unless they affect the use of the product. Approved print photos on the product page are examples of real prints."
+      },
+      "s3": {
+        "title": "3. Price",
+        "body": "The total shown in the cart and on the payment screen is the final amount you pay; shipping and any rush delivery surcharge are included and shown separately. No additional charge is requested after payment."
+      },
+      "s4": {
+        "title": "4. Payment",
+        "body": "Payment is taken by debit or credit card through the PayTR secure payment system. ShapeBazaar does not see or store your card details."
+      },
+      "s5": {
+        "title": "5. Delivery",
+        "body": "The product is delivered by courier to your address within the delivery time shown in the cart and in any case no later than 30 days after the contract is formed. If this time will be exceeded you will be informed; you may cancel the order and your payment will be refunded within 14 days at the latest."
+      },
+      "s6": {
+        "title": "6. Right of withdrawal",
+        "body": "Because products are made to order with the material, color, scale and infill you choose, they are excluded from the right of withdrawal under Article 15(ç) of the Turkish Distance Contracts Regulation. You can cancel your order before production starts by writing to hello@shapebazaar.com; your payment is then refunded. Your rights regarding defective goods are reserved."
+      },
+      "s7": {
+        "title": "7. Defective products",
+        "body": "If the product is defective you may use your rights under Article 11 of Consumer Protection Law No. 6502 (withdrawal from the contract, price reduction, free repair or replacement with a non-defective equivalent). Contact us with photos via \"Report a problem\" on your order page or at hello@shapebazaar.com. If you neither confirm delivery nor report a problem within 7 days of shipment, the order is treated as delivered; your statutory rights regarding defects are not affected."
+      },
+      "s8": {
+        "title": "8. Complaints and disputes",
+        "body": "You can send complaints to hello@shapebazaar.com. For disputes you may apply to the consumer arbitration committee where you live or where the transaction took place, within the monetary limits set each year, and to consumer courts above those limits."
+      },
+      "s9": {
+        "title": "9. Personal data",
+        "body": "The information you give for your order is processed in line with the Privacy Policy. Your delivery address is shared only with the print partner who takes on your order."
+      }
+    },
+    "contract": {
+      "s1": {
+        "title": "Article 1 — Parties",
+        "body": "Seller: ShapeBazaar, whose details are in Article 1 of the Pre-Information Form.\nBuyer: the person who places the order and whose name, delivery address and e-mail address are collected with the order."
+      },
+      "s2": {
+        "title": "Article 2 — Subject",
+        "body": "This agreement sets out the rights and obligations of the parties regarding the sale and delivery of the product the Buyer orders electronically on shapebazaar.com or the ShapeBazaar mobile app, in accordance with Consumer Protection Law No. 6502 and the Distance Contracts Regulation."
+      },
+      "s3": {
+        "title": "Article 3 — Product, price and delivery",
+        "body": "The product's characteristics, quantity, total price, delivery time and delivery address are the details shown in the cart before payment and included in the order confirmation e-mail. Delivery and payment terms are in the Pre-Information Form."
+      },
+      "s4": {
+        "title": "Article 4 — Formation of the agreement",
+        "body": "By ticking the consent box before payment, the Buyer declares having read and accepted the Pre-Information Form and this agreement; the version of the accepted text and the time of acceptance are recorded with the order. The agreement is formed when payment is confirmed and is sent to the Buyer with the order confirmation e-mail."
+      },
+      "s5": {
+        "title": "Article 5 — Seller's obligations",
+        "body": "The Seller must have the product produced as specified in the order, packaged and handed to the courier within the delivery time, and must inform the Buyer when it learns that delivery will be late."
+      },
+      "s6": {
+        "title": "Article 6 — Buyer's obligations",
+        "body": "The Buyer must give accurate and complete delivery details when ordering, check the product on delivery and notify the Seller of any defect within a reasonable time."
+      },
+      "s7": {
+        "title": "Article 7 — Withdrawal, defects and disputes",
+        "body": "Provisions on the right of withdrawal, defective products and dispute resolution are in Articles 6, 7 and 8 of the Pre-Information Form and form part of this agreement."
+      }
+    },
+    "privacyLink": "Privacy Policy"
+  },
+  "dispute": {
+    "title": "Report a problem",
+    "desc": "If the product is damaged, wrong or the parcel did not reach you, tell us with photos. While we review it, the order is not automatically marked as delivered.",
+    "open": "Report a problem",
+    "reason": "Reason",
+    "description": "Description",
+    "descriptionPlaceholder": "What happened? (at least 10 characters)",
+    "photos": "Photos (optional, up to {max}; JPG, PNG or WebP, max 5 MB each)",
+    "submit": "Send",
+    "cancel": "Cancel",
+    "adminNote": "Note from our team",
+    "openHint": "We are reviewing your report and will reply by e-mail.",
+    "reasons": {
+      "damaged": "Arrived damaged / broken",
+      "wrong_item": "Wrong product or option",
+      "quality": "Poor print quality",
+      "not_received": "Parcel not received",
+      "other": "Other"
+    },
+    "statusLabels": {
+      "open": "Under review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "INVALID_REASON": "Choose a reason.",
+      "INVALID_DESCRIPTION": "Description must be 10–2000 characters.",
+      "TOO_MANY_PHOTOS": "You can add up to 4 photos.",
+      "INVALID_PHOTO_TYPE": "JPG, PNG or WebP photos only.",
+      "PHOTO_TOO_LARGE": "Each photo can be at most 5 MB.",
+      "DISPUTE_EXISTS": "You already have an open report for this order.",
+      "NOT_ALLOWED": "Problems can no longer be reported for this order; please write to hello@shapebazaar.com.",
+      "RATE_LIMITED": "Too many attempts. Please try again later.",
+      "generic": "The report could not be sent. Please try again."
+    }
+  },
+  "disputesAdmin": {
+    "hint": "Buyers' problem reports. While a report is open, the order is not auto-confirmed (no payouts). \"Resolve\" or \"Reject\" only closes the report; if money must be returned, use the refund flow in the Orders tab.",
+    "empty": "No open problem reports.",
+    "notePlaceholder": "Note shown to the buyer (required to reject)",
+    "resolve": "Resolve",
+    "reject": "Reject",
+    "confirmResolve": "Close this report as resolved?",
+    "confirmReject": "Reject this report? If the order is shipped, automatic delivery confirmation becomes possible again.",
+    "done": "Saved.",
+    "failed": "Action failed",
+    "noteRequired": "Write a note to the buyer when rejecting.",
+    "recent": "Recently closed",
+    "refundPending": "Refund pending",
+    "statusLabels": {
+      "open": "Under review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    }
+  },
+  "prohibited": {
+    "title": "Prohibited items",
+    "intro": "Models of the items below may not be uploaded, sold or printed on ShapeBazaar. When uploading a model you declare that it is not on this list; our team reviews every model before publication. Models that break this list are removed, and repeated violations may lead to account closure.",
+    "items": {
+      "weapons": {
+        "title": "Weapons and weapon parts",
+        "body": "Firearms and parts such as frames, barrels, magazines, trigger mechanisms and suppressors; replica weapons that could be mistaken for real ones; bladed and piercing weapons."
+      },
+      "explosives": {
+        "title": "Explosives",
+        "body": "Parts of explosive, pyrotechnic or incendiary devices and accessories for them."
+      },
+      "drugs": {
+        "title": "Drug paraphernalia",
+        "body": "Devices for using or producing narcotics or stimulants."
+      },
+      "security": {
+        "title": "Security bypass tools",
+        "body": "Tools for opening or bypassing locks, handcuffs or security systems; copies of keys that are not yours."
+      },
+      "counterfeit": {
+        "title": "Counterfeit and official-looking items",
+        "body": "Fake money, IDs, licence plates, official seals, badges or uniform parts, or imitations that could be mistaken for them."
+      },
+      "medical": {
+        "title": "Items with medical claims",
+        "body": "Products claiming to be medical devices, implants, prostheses or treatments."
+      },
+      "food": {
+        "title": "Food-safety claims",
+        "body": "Food-contact safety of print materials is not guaranteed; models may not be offered as safe for food, drink or mouth contact."
+      },
+      "hate": {
+        "title": "Hate, violence and adult content",
+        "body": "Models glorifying hate, violence or discrimination, or containing obscene or adult content."
+      },
+      "ip": {
+        "title": "Other people's rights",
+        "body": "Models that infringe copyright, trademark or design rights, or include licensed characters or logos without permission."
+      }
+    },
+    "outro": "Anything illegal is prohibited even if it is not on this list. If you see a prohibited model, please report it.",
+    "reportLink": "Report a model →"
   }
 }

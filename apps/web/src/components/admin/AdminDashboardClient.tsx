@@ -13,6 +13,8 @@ import { PrintPhotosAdmin } from "@/components/admin/PrintPhotosAdmin";
 import { CatalogAdmin } from "@/components/admin/CatalogAdmin";
 import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
 import { TakedownsAdmin } from "@/components/admin/TakedownsAdmin";
+import { DisputesAdmin } from "@/components/admin/DisputesAdmin";
+import { MarketplaceMetrics, type MarketplaceMetricsData } from "@/components/admin/MarketplaceMetrics";
 
 interface OrderItem {
   id: string;
@@ -32,6 +34,9 @@ interface PendingModel {
   file_format: string;
   base_price: number;
   is_free: boolean;
+  source_type?: string | null;    // 019
+  source_url?: string | null;
+  source_license?: string | null;
   designer: { full_name: string | null } | null;
 }
 
@@ -117,7 +122,8 @@ export function AdminDashboardClient() {
   const tFree = useTranslations("modelsPage");
   const tPhotos = useTranslations("printPhotos");
   const tRefunds = useTranslations("refunds");
-  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "test">("models");
+  const tUpload = useTranslations("upload");
+  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "disputes" | "test">("models");
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [pendingModels,   setPendingModels]   = useState<PendingModel[]>([]);
   const [pendingPartners, setPendingPartners] = useState<PendingPartner[]>([]);
@@ -128,6 +134,7 @@ export function AdminDashboardClient() {
     user: { full_name: string | null; email?: string } | null;
   }[]>([]);
   const [stats,           setStats]           = useState<AdminStats>(EMPTY_STATS);
+  const [marketplace,     setMarketplace]     = useState<MarketplaceMetricsData | null>(null);
   const [ordersPage,      setOrdersPage]      = useState(0);
   const [ordersHasMore,   setOrdersHasMore]   = useState(false);
   const [ordersTotal,     setOrdersTotal]     = useState(0);
@@ -182,6 +189,7 @@ export function AdminDashboardClient() {
     setWithdrawals(data.withdrawals ?? []);
     setTestModels(data.testModels ?? []);
     setStats({ ...EMPTY_STATS, ...(data.stats ?? {}) });
+    setMarketplace(data.marketplace ?? null);
     setPendingPhotoCount(data.pendingPhotoCount ?? 0);
     setLoading(false);
   }
@@ -383,6 +391,7 @@ export function AdminDashboardClient() {
             { id: "catalog",     label: tPhotos("tabCatalog")                            },
             { id: "refunds",     label: tRefunds("tab")                                  },
             { id: "takedowns",   label: t("takedownsTab")                                },
+            { id: "disputes",    label: t("disputesTab")                                 },
             { id: "reports",     label: t("reportsTab")                                  },
             { id: "test",        label: "🧪 Test Siparişi", highlight: true            },
           ].map((t) => (
@@ -438,6 +447,14 @@ export function AdminDashboardClient() {
                   )}
                 </div>
 
+                {pendingModels.length > 0 && (
+                  <div className="text-xs text-[var(--text-secondary)] bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl px-4 py-3 leading-relaxed">
+                    <span className="font-semibold text-[var(--text-primary)]">{t("reviewChecklistTitle")}</span>{" "}
+                    {t.rich("reviewChecklist", {
+                      link: (chunks) => <a href={`/${locale}/legal/prohibited`} target="_blank" rel="noreferrer" className="text-[#FF6B35] underline">{chunks}</a>,
+                    })}
+                  </div>
+                )}
                 {pendingModels.length === 0 ? (
                   <div className="text-center py-16 text-sm text-[var(--text-tertiary)]">{t("noModels")}</div>
                 ) : pendingModels
@@ -470,6 +487,13 @@ export function AdminDashboardClient() {
                       )}
                       <div className="text-xs text-[var(--text-tertiary)]">
                         {m.designer?.full_name ?? "—"} · {new Date(m.created_at).toLocaleDateString("tr-TR")}
+                      </div>
+                      <div className="text-xs text-[var(--text-tertiary)] truncate">
+                        {m.source_type ? tUpload(`source.${m.source_type}`) : t("sourceMissing")}
+                        {m.source_license && ` · ${tUpload(`sourceLicenses.${m.source_license}`)}`}
+                        {m.source_url && (
+                          <> · <a href={m.source_url} target="_blank" rel="noreferrer nofollow" className="text-[#FF6B35] hover:underline">{t("sourceLink")}</a></>
+                        )}
                       </div>
                     </div>
                     <div className="text-sm font-semibold text-[#FF6B35] shrink-0">{m.is_free ? tFree("free") : formatPrice(m.base_price)}</div>
@@ -762,6 +786,9 @@ export function AdminDashboardClient() {
                   ))}
                 </div>
 
+                {/* Pazaryeri metrikleri (son 90 gün, migration 026) */}
+                <MarketplaceMetrics data={marketplace} />
+
                 {/* Sipariş durumu dağılımı */}
                 <div className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-2xl p-5">
                   <h3 className="text-sm font-medium text-[var(--text-primary)] mb-4">{t("orderStatusDistribution")}</h3>
@@ -812,6 +839,7 @@ export function AdminDashboardClient() {
             {tab === "catalog" && <CatalogAdmin />}
             {tab === "refunds" && <RefundsAdmin />}
             {tab === "takedowns" && <TakedownsAdmin locale={locale} />}
+            {tab === "disputes" && <DisputesAdmin locale={locale} />}
 
             {tab === "test" && (
               <div className="max-w-xl">

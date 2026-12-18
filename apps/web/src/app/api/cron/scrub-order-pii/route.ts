@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isCronRequest } from "@/lib/cronAuth";
 
 // Vercel Cron günde bir kez çağırır (vercel.json). Hesabı silinmiş kullanıcıların siparişlerindeki
 // kişisel verileri (ad, adres, telefon), silme tarihinden 30 gün sonra anonimleştirir.
 // Sipariş ve tutar kayıtları saklanır.
 export async function GET(req: NextRequest) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

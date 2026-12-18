@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { createFakeSupabase } from "@/test/fakeSupabase";
+import { DISTANCE_SALES_VERSION } from "@shapebazaar/shared";
 
 let fake: ReturnType<typeof createFakeSupabase>;
 let currentUser: { id: string; email?: string } | null = { id: "buyer", email: "b@example.com" };
@@ -16,7 +17,7 @@ const MODEL = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const address = { name: "Ali Veli", city: "İzmir", district: "Konak", line1: "Cumhuriyet Blv. 1", phone: "05551112233" };
 const items = [{ modelId: MODEL, modelTitle: "Vazo", material: "PLA", colorName: "Beyaz", colorHex: "#FFFFFF", scale: "100%", infill: "25% (Standart)", quantity: 2 }];
 const call = (body: Record<string, unknown>) =>
-  POST(new NextRequest("http://localhost/api/payment/init", { method: "POST", body: JSON.stringify({ items, address, ...body }) }));
+  POST(new NextRequest("http://localhost/api/payment/init", { method: "POST", body: JSON.stringify({ items, address, legal: { accepted: true, version: DISTANCE_SALES_VERSION }, ...body }) }));
 
 /** Sunucunun hesapladığı toplam (PRICE_CHANGED yanıtından) */
 async function serverTotal(): Promise<number> {
@@ -68,6 +69,8 @@ describe("ödeme başlatma", () => {
     expect(order.billing_type).toBeUndefined(); // bireyselde fatura kolonu yazılmaz (020 öncesi deploy güvenli)
     expect(order.payment_id).toBe(String(orderId).replace(/-/g, ""));
     expect(order.billing_company).toBeUndefined();
+    expect(order.legal_version).toBe(DISTANCE_SALES_VERSION);
+    expect(Math.abs(Date.parse(String(order.legal_accepted_at)) - Date.now())).toBeLessThan(5000); // sunucu saati
     expect(fake.tables.order_items).toHaveLength(1);
     expect(createPaytrToken).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ amountKurus: Math.round(total * 100) }));
   });
@@ -85,6 +88,19 @@ describe("ödeme başlatma", () => {
     const res = await call({ grandTotal: 1, billing: { type: "corporate", companyName: "Acme", taxId: "1234567891", taxOffice: "Kadıköy" } });
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: "INVALID_BILLING", field: "taxId" });
+    expect(fake.tables.orders).toHaveLength(0);
+    expect(createPaytrToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [undefined, "LEGAL_NOT_ACCEPTED"],
+    [{ accepted: false, version: DISTANCE_SALES_VERSION }, "LEGAL_NOT_ACCEPTED"],
+    [{ accepted: true, version: "2020-01-01" }, "LEGAL_VERSION_CHANGED"],
+  ])("sözleşme onayı yok/eski (%j) → 400 %s, sipariş yazılmaz", async (legal, code) => {
+    const total = await serverTotal();
+    const res = await call({ grandTotal: total, legal });
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe(code);
     expect(fake.tables.orders).toHaveLength(0);
     expect(createPaytrToken).not.toHaveBeenCalled();
   });

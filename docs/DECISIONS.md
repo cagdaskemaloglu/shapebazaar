@@ -101,6 +101,7 @@
 - **Admin "toplam gelir" yerine "Brüt satış (GMV)".** Platformun geliri komisyondur; GMV = ödenmiş ve iptal/iade edilmemiş siparişlerin toplamı, tüm tablodan.
 - **İletişim formu otomatik yanıt göndermez.** Formdaki adres doğrulanmadığı için otomatik yanıt, alan adımızdan isteğe bağlı adrese e-posta göndermeye dönüşüyordu.
 - **CI'da lint şimdilik engellemez** (eski dosyalarda ~70 hata); yeni/değişen dosyalar lint temiz tutulur. Borç Faz B'de kapanınca engelleyici yapılacak. → Faz B'de kapandı, lint engelleyici.
+- **Yazıcı üstlenme/baskıya alma sunucuya taşındı (021, Aralık 2026).** Tarayıcı `deadline` yazabildiği için yazıcı işi süresiz tutabiliyor, bölge kontrolü de yoktu (altın kural 1). Artık süre ve bölge `api/partner/jobs/{claim,start-printing}`'de; kullanıcının `print_jobs` yazma yetkisi kalmadı, 015 tetikleyicisi derinlemesine savunma olarak duruyor. Baskıya almada süre `max(şimdi+48 saat, ship_by)`: eski istemci 48 saat yazıyordu ve teslim tarihli partide planlanan kargo gününden önce işi havuza döndürebiliyordu. İptal/iade edilmiş siparişin işi üstlenilemez (iade akışı işi `failed` yapmıyor).
 - **Teklif süresi (2 saat) ile günlük cron uyuşmazlığı bu sprintte çözülmedi:** Vercel Pro (saatlik cron) mı, Supabase `pg_cron` mu kararı kurucuda (STARTUP-PLANI K3).
 
 ## Faz B ilk sprint (Aralık 2026)
@@ -111,3 +112,11 @@
 - **React Compiler lint kuralları uyarı seviyesinde.** Bu kod tabanında çoğu yanlış alarm (olay işleyicide `Date.now`/ref, hoisted fonksiyon); gerçek hatalar (tipsiz kod, yanlış bağlantı) kapatıldı ve lint CI'da engelleyici.
 - **Yazıcı "işi al" işlemi hâlâ tarayıcıdan** (son tarih istemciden, bölge kontrolü yok). Sunucuya taşınması ayrı görev olarak önerildi (SECURITY.md kalan riskler).
 
+## 18 Aralık 2026 — Faz B ikinci sprint
+- **Otomatik teslim onayı kargodan 7 gün sonra**, günlük cron (04:00). Açık sorun bildirimi olan sipariş beklemeye alınır; bildirimler yüklenemezse cron hiçbir siparişi onaylamaz (para güvenli tarafta kalır). Onay kaynağı `delivery_confirmed_by` (buyer/auto) olarak saklanır. Kazanç dağıtımı alıcı onayıyla aynı fonksiyondan (`lib/deliveryPayout.ts` → `payout_order_delivery`).
+- **Sorun bildirme penceresi:** kargolanmış ya da teslimden sonraki 30 gün; sipariş başına tek açık bildirim; fotoğraflar özel bucket. İade kararı şimdilik admin'in elle iade akışıyla (otomatik iade yok).
+- **Mesafeli satış onayı sürümlü:** `DISTANCE_SALES_VERSION` (shared) metin değişince artırılır; eski sürümle gelen ödeme isteği 400 `LEGAL_VERSION_CHANGED` (alıcı yeni metni görüp yeniden onaylar). Siparişe sürüm + sunucu saati yazılır; metnin kendisi repo'daki sürümdür.
+- **Gecikme e-postası sipariş başına bir kez** (`delay_notified_at` önce koşullu yazılır, sonra e-posta → çift gönderim yok; e-posta başarısızsa tekrar denenmez, admin özeti yine görür). Standart sipariş için vaat: ödemeden 5 gün içinde kargo.
+- **Take rate tanımı:** (teslim edilen sipariş tutarı − bu siparişler için cüzdanlara yazılan kazanç) ÷ teslim edilen tutar. Kargo yazıcıya geçtiği için platform payının içinde değildir. PayTR komisyonu düşülmez (brüt take rate).
+- **CSP tek başlık, uygulanıyor.** Report-only aşaması canlı taramayla kapatıldı. Yeni dış kaynak eklemek `next.config.ts` değişikliği gerektirir (bilinçli sürtünme).
+- **Cron yetkisi `isCronRequest`:** `CRON_SECRET` tanımlı değilse cron route'ları her isteği reddeder (önceden "Bearer undefined" geçiyordu).

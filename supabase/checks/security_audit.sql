@@ -79,6 +79,10 @@ UNION ALL SELECT 'admin_order_stats(): kullanıcılar çağıramaz (017)',
        CASE WHEN to_regprocedure('admin_order_stats()') IS NULL THEN NULL
             ELSE NOT has_function_privilege('anon', 'admin_order_stats()', 'EXECUTE')
              AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END
+UNION ALL SELECT 'admin_marketplace_metrics(): kullanıcılar çağıramaz (026)',
+       CASE WHEN to_regprocedure('admin_marketplace_metrics(integer)') IS NULL THEN NULL
+            ELSE NOT has_function_privilege('anon', 'admin_marketplace_metrics(integer)', 'EXECUTE')
+             AND NOT has_function_privilege('authenticated', 'admin_marketplace_metrics(integer)', 'EXECUTE') END
 UNION ALL SELECT 'takedown_requests: RLS açık, kullanıcılar okuyamaz/yazamaz; resolve_takedown() yalnız service-role (019)',
        CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
             ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.takedown_requests'))
@@ -87,7 +91,22 @@ UNION ALL SELECT 'takedown_requests: RLS açık, kullanıcılar okuyamaz/yazamaz
              AND NOT has_function_privilege('authenticated', 'resolve_takedown(uuid,text,text,uuid)', 'EXECUTE') END
 UNION ALL SELECT 'models: yüklemede hak beyanı tetikleyicisi var (019)',
        CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
-            ELSE EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_model_rights' AND NOT tgisinternal) END;
+            ELSE EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_model_rights' AND NOT tgisinternal) END
+UNION ALL SELECT 'print_jobs: tarayıcı UPDATE edemez — yetki ve UPDATE/ALL politikası yok (021)',
+       NOT has_any_column_privilege('anon', 'public.print_jobs', 'UPDATE')
+       AND NOT has_any_column_privilege('authenticated', 'public.print_jobs', 'UPDATE')
+       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'print_jobs' AND cmd IN ('UPDATE', 'ALL'))
+UNION ALL SELECT 'model-files: yükleme yalnız kendi klasörüne — klasör şartsız INSERT/ALL politikası yok (022)',
+       NOT EXISTS (SELECT 1 FROM pg_policies
+                    WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('INSERT', 'ALL')
+                      AND coalesce(with_check, qual, '') LIKE '%model-files%'
+                      AND coalesce(with_check, qual, '') NOT LIKE '%foldername%')
+UNION ALL SELECT 'order_disputes: RLS açık, kullanıcı yazamaz, anon okuyamaz; dispute-photos özel (024)',
+       CASE WHEN to_regclass('public.order_disputes') IS NULL THEN NULL
+            ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.order_disputes'))
+             AND NOT has_table_privilege('authenticated', 'public.order_disputes', 'INSERT,UPDATE,DELETE')
+             AND NOT has_table_privilege('anon', 'public.order_disputes', 'SELECT,INSERT,UPDATE,DELETE')
+             AND coalesce((SELECT NOT public FROM storage.buckets WHERE id = 'dispute-photos'), false) END;
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check

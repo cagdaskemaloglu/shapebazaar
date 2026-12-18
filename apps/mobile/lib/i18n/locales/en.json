@@ -173,7 +173,13 @@
       "useEarliest": "Choose {{days}} days"
     },
     "itemsCount": "{{count}} items",
-    "parcelsShipping": "Shipping · {{count}} parcels"
+    "parcelsShipping": "Shipping · {{count}} parcels",
+    "legal": {
+      "accept": "I have read and accept the Pre-Information Form and Distance Sales Agreement.",
+      "read": "Read the text",
+      "required": "Please accept the agreement to continue to payment.",
+      "changed": "The agreement text has been updated. Please update the app and accept it again."
+    }
   },
   "rating": {
     "title": "Reviews",

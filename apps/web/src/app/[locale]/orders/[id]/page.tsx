@@ -26,7 +26,7 @@ export default async function OrderTrackingPage({ params }: Props) {
       id, status, total_amount, shipping_cost,
       recipient_name, address_line1, address_line2,
       city, district, phone, created_at, paid_at,
-      tracking_number, cargo_company, buyer_id
+      tracking_number, cargo_company, buyer_id, shipped_at, delivered_at
     `)
     .eq("id", id)
     .single();
