@@ -79,6 +79,10 @@ UNION ALL SELECT 'admin_order_stats(): kullanıcılar çağıramaz (017)',
        CASE WHEN to_regprocedure('admin_order_stats()') IS NULL THEN NULL
             ELSE NOT has_function_privilege('anon', 'admin_order_stats()', 'EXECUTE')
              AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END
+UNION ALL SELECT 'admin_marketplace_metrics(): kullanıcılar çağıramaz (026)',
+       CASE WHEN to_regprocedure('admin_marketplace_metrics(integer)') IS NULL THEN NULL
+            ELSE NOT has_function_privilege('anon', 'admin_marketplace_metrics(integer)', 'EXECUTE')
+             AND NOT has_function_privilege('authenticated', 'admin_marketplace_metrics(integer)', 'EXECUTE') END
 UNION ALL SELECT 'takedown_requests: RLS açık, kullanıcılar okuyamaz/yazamaz; resolve_takedown() yalnız service-role (019)',
        CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
             ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.takedown_requests'))

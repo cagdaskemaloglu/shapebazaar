@@ -10,7 +10,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * dönüyordu (sipariş listesi ve bekleyen model onayları eksik geliyordu).
  *
  * Özet metrikler TÜM siparişlerden veritabanında hesaplanır (`admin_order_stats()`, migration 017);
- * sipariş listesi sayfalıdır (`?ordersPage=N`, 50'şer). `?ordersOnly=1` yalnız o sayfanın siparişlerini döndürür.
+ * pazaryeri metrikleri (platform payı, zamanında kargo, sorun oranı, yazıcı performansı) son 90 günden
+ * `admin_marketplace_metrics()` ile (migration 026) gelir; fonksiyon yoksa `marketplace: null`.
+ * Sipariş listesi sayfalıdır (`?ordersPage=N`, 50'şer). `?ordersOnly=1` yalnız o sayfanın siparişlerini döndürür.
  */
 const ORDERS_PAGE_SIZE = 50;
 
@@ -59,6 +61,9 @@ export async function GET(req: NextRequest) {
   const st = (orderStats ?? {}) as Partial<Record<string, unknown>>;
   const num = (k: string) => Number(st[k] ?? 0);
 
+  const { data: marketplace, error: mpErr } = await admin.rpc("admin_marketplace_metrics", { p_days: 90 });
+  if (mpErr) console.error("[admin] admin_marketplace_metrics (migration 026 uygulandı mı?):", mpErr.message);
+
   const { data: wdData } = await admin
     .from("withdrawal_requests")
     .select("id, amount, iban, full_name, status, created_at, admin_note, user:profiles(full_name)")
@@ -74,6 +79,7 @@ export async function GET(req: NextRequest) {
     withdrawals:     wdData ?? [],
     testModels:      modelsForTest.data ?? [],
     pendingPhotoCount: pendingPhotoCount ?? 0,
+    marketplace:     mpErr ? null : marketplace ?? null,
     stats: {
       available:    !statsErr,
       totalUsers:   usersRes.count ?? 0,

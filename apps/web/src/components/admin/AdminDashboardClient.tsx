@@ -14,6 +14,7 @@ import { CatalogAdmin } from "@/components/admin/CatalogAdmin";
 import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
 import { TakedownsAdmin } from "@/components/admin/TakedownsAdmin";
 import { DisputesAdmin } from "@/components/admin/DisputesAdmin";
+import { MarketplaceMetrics, type MarketplaceMetricsData } from "@/components/admin/MarketplaceMetrics";
 
 interface OrderItem {
   id: string;
@@ -133,6 +134,7 @@ export function AdminDashboardClient() {
     user: { full_name: string | null; email?: string } | null;
   }[]>([]);
   const [stats,           setStats]           = useState<AdminStats>(EMPTY_STATS);
+  const [marketplace,     setMarketplace]     = useState<MarketplaceMetricsData | null>(null);
   const [ordersPage,      setOrdersPage]      = useState(0);
   const [ordersHasMore,   setOrdersHasMore]   = useState(false);
   const [ordersTotal,     setOrdersTotal]     = useState(0);
@@ -187,6 +189,7 @@ export function AdminDashboardClient() {
     setWithdrawals(data.withdrawals ?? []);
     setTestModels(data.testModels ?? []);
     setStats({ ...EMPTY_STATS, ...(data.stats ?? {}) });
+    setMarketplace(data.marketplace ?? null);
     setPendingPhotoCount(data.pendingPhotoCount ?? 0);
     setLoading(false);
   }
@@ -782,6 +785,9 @@ export function AdminDashboardClient() {
                     </div>
                   ))}
                 </div>
+
+                {/* Pazaryeri metrikleri (son 90 gün, migration 026) */}
+                <MarketplaceMetrics data={marketplace} />
 
                 {/* Sipariş durumu dağılımı */}
                 <div className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-2xl p-5">

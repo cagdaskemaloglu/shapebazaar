@@ -724,7 +724,29 @@
     "reviewChecklistTitle": "Onaylamadan önce:",
     "reviewChecklist": "model <link>yasaklı ürünler</link> arasında değil · kaynak ve lisans uygun (lisanslı/remix ise kaynak adresini açın) · başlık, açıklama ve görseller modeli doğru anlatıyor.",
     "sourceMissing": "Kaynak beyanı yok (019 öncesi)",
-    "sourceLink": "kaynak"
+    "sourceLink": "kaynak",
+    "marketplace": {
+      "title": "Pazaryeri metrikleri (son {days} gün)",
+      "unavailable": "Pazaryeri metrikleri yüklenemedi (veritabanı fonksiyonu eksik olabilir: migration 026).",
+      "deliveredGmv": "Teslim edilen ciro",
+      "deliveredOrders": "{count} teslim edilen sipariş",
+      "platformNet": "Platform payı",
+      "payouts": "Tasarımcı ve yazıcılara {amount} dağıtıldı",
+      "takeRate": "Komisyon oranı (take rate)",
+      "takeRateHint": "Platform payı ÷ teslim edilen ciro",
+      "onTime": "Zamanında kargo",
+      "onTimeHint": "{shipped} kargodan {onTime} tanesi vaadinde",
+      "disputeRate": "Sorun bildirme oranı",
+      "disputeHint": "Şu an {open} açık bildirim",
+      "autoConfirmed": "Otomatik teslim onayı",
+      "autoConfirmedHint": "{auto} otomatik · {buyer} alıcı onayı",
+      "printersTitle": "Yazıcı performansı",
+      "noPrinters": "Bu dönemde kargolanan iş yok.",
+      "colPrinter": "Yazıcı",
+      "colJobs": "İş",
+      "colAvgHours": "Üstlenme→kargo (saat)",
+      "colOnTime": "Hedefte kargo"
+    }
   },
   "rating": {
     "title": "Değerlendirmeler",

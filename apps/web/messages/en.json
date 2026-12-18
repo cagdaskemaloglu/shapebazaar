@@ -567,7 +567,29 @@
     "reviewChecklistTitle": "Before approving:",
     "reviewChecklist": "the model is not a <link>prohibited item</link> · source and licence are acceptable (open the source link for licensed/remix) · title, description and images describe the model accurately.",
     "sourceMissing": "No source declaration (before 019)",
-    "sourceLink": "source"
+    "sourceLink": "source",
+    "marketplace": {
+      "title": "Marketplace metrics (last {days} days)",
+      "unavailable": "Marketplace metrics could not be loaded (the database function may be missing: migration 026).",
+      "deliveredGmv": "Delivered GMV",
+      "deliveredOrders": "{count} delivered orders",
+      "platformNet": "Platform net",
+      "payouts": "{amount} paid out to designers and printers",
+      "takeRate": "Take rate",
+      "takeRateHint": "Platform net ÷ delivered GMV",
+      "onTime": "On-time shipping",
+      "onTimeHint": "{onTime} of {shipped} shipments on time",
+      "disputeRate": "Dispute rate",
+      "disputeHint": "{open} open disputes now",
+      "autoConfirmed": "Auto-confirmed deliveries",
+      "autoConfirmedHint": "{auto} auto · {buyer} by buyer",
+      "printersTitle": "Printer performance",
+      "noPrinters": "No jobs shipped in this period.",
+      "colPrinter": "Printer",
+      "colJobs": "Jobs",
+      "colAvgHours": "Claim→ship (hours)",
+      "colOnTime": "Shipped on target"
+    }
   },
   "rating": {
     "title": "Reviews",
