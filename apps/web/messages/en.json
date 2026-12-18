@@ -112,7 +112,8 @@
     "rights": "All rights reserved.",
     "brandLine": "Global models · local production",
     "report": "Copyright / report a model",
-    "distanceSales": "Distance Sales Agreement"
+    "distanceSales": "Distance Sales Agreement",
+    "prohibited": "Prohibited items"
   },
   "auth": {
     "loginTitle": "Sign in to your account",
@@ -345,7 +346,7 @@
       "permission": "Written permission from the rights holder"
     },
     "sourceNcNote": "Models under non-commercial (NC) or no-derivatives (ND) licenses can't be sold on the platform.",
-    "rightsDeclaration": "I confirm that I have the right to sell and have this model printed, and that the source information I gave is accurate. The model may be taken down if a rights claim is received.",
+    "rightsDeclaration": "I declare that I have the right to sell and have this model printed, that the source information I gave is accurate and that the model is not a <link>prohibited item</link>. If an infringement or prohibited-item report is received, the model may be removed.",
     "rightsShort": "Rights declaration"
   },
   "dashboard": {
@@ -562,7 +563,11 @@
     "loadingMore": "Loading…",
     "takedownsTab": "Reports",
     "billingCorporate": "Company invoice",
-    "disputesTab": "Problems"
+    "disputesTab": "Problems",
+    "reviewChecklistTitle": "Before approving:",
+    "reviewChecklist": "the model is not a <link>prohibited item</link> · source and licence are acceptable (open the source link for licensed/remix) · title, description and images describe the model accurately.",
+    "sourceMissing": "No source declaration (before 019)",
+    "sourceLink": "source"
   },
   "rating": {
     "title": "Reviews",
@@ -1469,5 +1474,49 @@
       "resolved": "Resolved",
       "rejected": "Rejected"
     }
+  },
+  "prohibited": {
+    "title": "Prohibited items",
+    "intro": "Models of the items below may not be uploaded, sold or printed on ShapeBazaar. When uploading a model you declare that it is not on this list; our team reviews every model before publication. Models that break this list are removed, and repeated violations may lead to account closure.",
+    "items": {
+      "weapons": {
+        "title": "Weapons and weapon parts",
+        "body": "Firearms and parts such as frames, barrels, magazines, trigger mechanisms and suppressors; replica weapons that could be mistaken for real ones; bladed and piercing weapons."
+      },
+      "explosives": {
+        "title": "Explosives",
+        "body": "Parts of explosive, pyrotechnic or incendiary devices and accessories for them."
+      },
+      "drugs": {
+        "title": "Drug paraphernalia",
+        "body": "Devices for using or producing narcotics or stimulants."
+      },
+      "security": {
+        "title": "Security bypass tools",
+        "body": "Tools for opening or bypassing locks, handcuffs or security systems; copies of keys that are not yours."
+      },
+      "counterfeit": {
+        "title": "Counterfeit and official-looking items",
+        "body": "Fake money, IDs, licence plates, official seals, badges or uniform parts, or imitations that could be mistaken for them."
+      },
+      "medical": {
+        "title": "Items with medical claims",
+        "body": "Products claiming to be medical devices, implants, prostheses or treatments."
+      },
+      "food": {
+        "title": "Food-safety claims",
+        "body": "Food-contact safety of print materials is not guaranteed; models may not be offered as safe for food, drink or mouth contact."
+      },
+      "hate": {
+        "title": "Hate, violence and adult content",
+        "body": "Models glorifying hate, violence or discrimination, or containing obscene or adult content."
+      },
+      "ip": {
+        "title": "Other people's rights",
+        "body": "Models that infringe copyright, trademark or design rights, or include licensed characters or logos without permission."
+      }
+    },
+    "outro": "Anything illegal is prohibited even if it is not on this list. If you see a prohibited model, please report it.",
+    "reportLink": "Report a model →"
   }
 }

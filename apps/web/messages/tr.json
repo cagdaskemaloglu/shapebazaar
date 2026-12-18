@@ -159,7 +159,8 @@
     "rights": "Tüm hakları saklıdır.",
     "brandLine": "Küresel modeller · yerel üretim",
     "report": "Telif / şikâyet bildirimi",
-    "distanceSales": "Mesafeli Satış Sözleşmesi"
+    "distanceSales": "Mesafeli Satış Sözleşmesi",
+    "prohibited": "Yasaklı ürünler"
   },
   "auth": {
     "loginTitle": "Hesabına giriş yap",
@@ -392,7 +393,7 @@
       "permission": "Hak sahibinden yazılı izin"
     },
     "sourceNcNote": "Ticari olmayan (NC) ya da türetilemez (ND) lisanslı modeller platformda satılamaz.",
-    "rightsDeclaration": "Bu modeli satma ve bastırma hakkına sahip olduğumu, verdiğim kaynak bilgisinin doğru olduğunu beyan ederim. Hak ihlali bildirimi gelirse model yayından kaldırılabilir.",
+    "rightsDeclaration": "Bu modeli satma ve bastırma hakkına sahip olduğumu, verdiğim kaynak bilgisinin doğru olduğunu ve modelin <link>yasaklı ürünler</link> arasında olmadığını beyan ederim. Hak ihlali ya da yasaklı ürün bildirimi gelirse model yayından kaldırılabilir.",
     "rightsShort": "Hak beyanı"
   },
   "dashboard": {
@@ -719,7 +720,11 @@
     "loadingMore": "Yükleniyor…",
     "takedownsTab": "Şikâyetler",
     "billingCorporate": "Kurumsal fatura",
-    "disputesTab": "Sorunlar"
+    "disputesTab": "Sorunlar",
+    "reviewChecklistTitle": "Onaylamadan önce:",
+    "reviewChecklist": "model <link>yasaklı ürünler</link> arasında değil · kaynak ve lisans uygun (lisanslı/remix ise kaynak adresini açın) · başlık, açıklama ve görseller modeli doğru anlatıyor.",
+    "sourceMissing": "Kaynak beyanı yok (019 öncesi)",
+    "sourceLink": "kaynak"
   },
   "rating": {
     "title": "Değerlendirmeler",
@@ -1469,5 +1474,49 @@
       "resolved": "Çözüldü",
       "rejected": "Reddedildi"
     }
+  },
+  "prohibited": {
+    "title": "Yasaklı ürünler",
+    "intro": "ShapeBazaar'da aşağıdaki ürünlerin modelleri yüklenemez, satılamaz ve basılamaz. Model yüklerken bu listedeki bir ürün olmadığını beyan edersiniz; ekibimiz her modeli yayından önce inceler. Listeye aykırı model yayından kaldırılır, tekrarında hesap kapatılabilir.",
+    "items": {
+      "weapons": {
+        "title": "Silahlar ve silah parçaları",
+        "body": "Ateşli silahlar ve gövde, namlu, şarjör, tetik mekanizması, susturucu gibi parçaları; gerçeğiyle karıştırılabilecek silah replikaları; kesici ve delici silahlar."
+      },
+      "explosives": {
+        "title": "Patlayıcılar",
+        "body": "Patlayıcı, piroteknik ya da yanıcı düzeneklerin parçaları ve bunlara yönelik aparatlar."
+      },
+      "drugs": {
+        "title": "Uyuşturucu aparatları",
+        "body": "Uyuşturucu ya da uyarıcı madde kullanımına veya üretimine yönelik aparatlar."
+      },
+      "security": {
+        "title": "Güvenliği aşmaya yönelik araçlar",
+        "body": "Kilit, kelepçe ya da güvenlik sistemlerini açmaya veya aşmaya yönelik araçlar; size ait olmayan anahtarların kopyaları."
+      },
+      "counterfeit": {
+        "title": "Sahte ve resmî görünümlü ürünler",
+        "body": "Para, kimlik, plaka, resmî mühür, rozet ya da üniforma parçalarının sahteleri veya bunlarla karıştırılabilecek taklitleri."
+      },
+      "medical": {
+        "title": "Tıbbi iddia taşıyan ürünler",
+        "body": "Tıbbi cihaz, implant, protez ya da tedavi iddiası taşıyan ürünler."
+      },
+      "food": {
+        "title": "Gıdaya uygunluk iddiası",
+        "body": "Baskı malzemelerinin gıdayla temasa uygunluğu garanti edilmez; gıda, içecek ya da ağız temasına uygun olduğu iddiasıyla model sunulamaz."
+      },
+      "hate": {
+        "title": "Nefret, şiddet ve yetişkin içerik",
+        "body": "Nefreti, şiddeti ya da ayrımcılığı öven, müstehcen veya yetişkinlere yönelik içerik barındıran modeller."
+      },
+      "ip": {
+        "title": "Başkasının hakları",
+        "body": "Telif, marka ya da tasarım hakkını ihlal eden; izin verilmemiş lisanslı karakter veya logoları içeren modeller."
+      }
+    },
+    "outro": "Bu listede olmasa da yasaya aykırı her ürün yasaktır. Yasaklı bir model görürseniz bize bildirin.",
+    "reportLink": "Bir modeli bildir →"
   }
 }

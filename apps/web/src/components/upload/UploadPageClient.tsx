@@ -603,7 +603,14 @@ export function UploadPageClient() {
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input type="checkbox" checked={meta.rightsAccepted}
                 onChange={(e) => updateMeta("rightsAccepted", e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#FF6B35] shrink-0" />
-              <span className="text-sm text-[var(--text-secondary)] leading-relaxed">{t("rightsDeclaration")}</span>
+              <span className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                {t.rich("rightsDeclaration", {
+                  link: (chunks) => (
+                    <a href={`/${locale}/legal/prohibited`} target="_blank" rel="noopener noreferrer"
+                      className="text-[#FF6B35] underline underline-offset-2">{chunks}</a>
+                  ),
+                })}
+              </span>
             </label>
           </section>
 

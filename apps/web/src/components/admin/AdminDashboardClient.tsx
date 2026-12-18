@@ -33,6 +33,9 @@ interface PendingModel {
   file_format: string;
   base_price: number;
   is_free: boolean;
+  source_type?: string | null;    // 019
+  source_url?: string | null;
+  source_license?: string | null;
   designer: { full_name: string | null } | null;
 }
 
@@ -118,6 +121,7 @@ export function AdminDashboardClient() {
   const tFree = useTranslations("modelsPage");
   const tPhotos = useTranslations("printPhotos");
   const tRefunds = useTranslations("refunds");
+  const tUpload = useTranslations("upload");
   const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "disputes" | "test">("models");
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [pendingModels,   setPendingModels]   = useState<PendingModel[]>([]);
@@ -440,6 +444,14 @@ export function AdminDashboardClient() {
                   )}
                 </div>
 
+                {pendingModels.length > 0 && (
+                  <div className="text-xs text-[var(--text-secondary)] bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl px-4 py-3 leading-relaxed">
+                    <span className="font-semibold text-[var(--text-primary)]">{t("reviewChecklistTitle")}</span>{" "}
+                    {t.rich("reviewChecklist", {
+                      link: (chunks) => <a href={`/${locale}/legal/prohibited`} target="_blank" rel="noreferrer" className="text-[#FF6B35] underline">{chunks}</a>,
+                    })}
+                  </div>
+                )}
                 {pendingModels.length === 0 ? (
                   <div className="text-center py-16 text-sm text-[var(--text-tertiary)]">{t("noModels")}</div>
                 ) : pendingModels
@@ -472,6 +484,13 @@ export function AdminDashboardClient() {
                       )}
                       <div className="text-xs text-[var(--text-tertiary)]">
                         {m.designer?.full_name ?? "—"} · {new Date(m.created_at).toLocaleDateString("tr-TR")}
+                      </div>
+                      <div className="text-xs text-[var(--text-tertiary)] truncate">
+                        {m.source_type ? tUpload(`source.${m.source_type}`) : t("sourceMissing")}
+                        {m.source_license && ` · ${tUpload(`sourceLicenses.${m.source_license}`)}`}
+                        {m.source_url && (
+                          <> · <a href={m.source_url} target="_blank" rel="noreferrer nofollow" className="text-[#FF6B35] hover:underline">{t("sourceLink")}</a></>
+                        )}
                       </div>
                     </div>
                     <div className="text-sm font-semibold text-[#FF6B35] shrink-0">{m.is_free ? tFree("free") : formatPrice(m.base_price)}</div>
