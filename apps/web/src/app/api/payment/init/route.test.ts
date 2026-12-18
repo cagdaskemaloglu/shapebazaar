@@ -64,7 +64,8 @@ describe("ödeme başlatma", () => {
     const { paymentUrl, orderId } = await res.json();
     expect(paymentUrl).toMatch(/TOKEN$/);
     const order = fake.tables.orders[0];
-    expect(order).toMatchObject({ id: orderId, buyer_id: "buyer", status: "pending", total_amount: total, billing_type: "individual" });
+    expect(order).toMatchObject({ id: orderId, buyer_id: "buyer", status: "pending", total_amount: total });
+    expect(order.billing_type).toBeUndefined(); // bireyselde fatura kolonu yazılmaz (020 öncesi deploy güvenli)
     expect(order.payment_id).toBe(String(orderId).replace(/-/g, ""));
     expect(order.billing_company).toBeUndefined();
     expect(fake.tables.order_items).toHaveLength(1);

@@ -104,9 +104,10 @@ export async function POST(req: NextRequest) {
       due_at:         quote.deliveryDays ? new Date(Date.now() + quote.deliveryDays * 86400000).toISOString() : null,
       rush_rate:      quote.rushRate,
       parcels:        quote.parcels,
-      billing_type:   bill.type,
+      // Bireysel siparişte fatura kolonları yazılmaz (DB varsayılanı 'individual'): 020 uygulanmadan deploy edilse bile
+      // normal ödemeler çalışır; yalnız kurumsal sipariş 020'ye ihtiyaç duyar.
       ...(bill.type === "corporate"
-        ? { billing_company: bill.companyName, billing_tax_id: bill.taxId, billing_tax_office: bill.taxOffice }
+        ? { billing_type: "corporate", billing_company: bill.companyName, billing_tax_id: bill.taxId, billing_tax_office: bill.taxOffice }
         : {}),
     });
 

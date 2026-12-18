@@ -82,7 +82,7 @@
 | 017 | `admin_order_stats()` (admin özet metrikleri) | **önce DB**, sonra kod (eski kod etkilenmez; DB'siz yeni kodda admin metrikleri 0 görünür, hata loglanır) |
 | 018 | `model-files` bucket'ı **private** + bilinen "herkes okur" politikalarını kaldırır | **önce KOD** (görüntüleyici imzalı adrese geçmiş olmalı), **sonra 018**. Ters sırada eski sürümde 3D görüntüleyici dosyayı yükleyemez |
 | 019 | yüklemede kaynak/hak beyanı (`models.source_*`, `rights_declared_at` + `protect_model_rights`) + `takedown_requests` + `resolve_takedown()` | **önce DB, HEMEN ardından kod.** 019'dan sonra eski yükleme formu beyansız insert yapar → reddedilir (yükleme hatası); yeni kod 019'suz çalışırsa insert bilinmeyen kolon hatası verir. İkisini art arda yapın |
-| 020 | kurumsal fatura kolonları (`orders.billing_*` + CHECK) | **önce DB**, sonra kod (yeni `payment/init` her siparişte `billing_type` yazar; 020'siz yeni kod sipariş oluşturamaz) |
+| 020 | kurumsal fatura kolonları (`orders.billing_*` + CHECK) | **önce DB**, sonra kod. Yeni `payment/init` fatura kolonlarını yalnız kurumsal siparişte yazar → 020'siz deploy'da bireysel ödemeler çalışır, kurumsal sipariş 500 verir |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları
