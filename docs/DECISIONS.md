@@ -112,3 +112,11 @@
 - **React Compiler lint kuralları uyarı seviyesinde.** Bu kod tabanında çoğu yanlış alarm (olay işleyicide `Date.now`/ref, hoisted fonksiyon); gerçek hatalar (tipsiz kod, yanlış bağlantı) kapatıldı ve lint CI'da engelleyici.
 - **Yazıcı "işi al" işlemi hâlâ tarayıcıdan** (son tarih istemciden, bölge kontrolü yok). Sunucuya taşınması ayrı görev olarak önerildi (SECURITY.md kalan riskler).
 
+## 18 Aralık 2026 — Faz B ikinci sprint
+- **Otomatik teslim onayı kargodan 7 gün sonra**, günlük cron (04:00). Açık sorun bildirimi olan sipariş beklemeye alınır; bildirimler yüklenemezse cron hiçbir siparişi onaylamaz (para güvenli tarafta kalır). Onay kaynağı `delivery_confirmed_by` (buyer/auto) olarak saklanır. Kazanç dağıtımı alıcı onayıyla aynı fonksiyondan (`lib/deliveryPayout.ts` → `payout_order_delivery`).
+- **Sorun bildirme penceresi:** kargolanmış ya da teslimden sonraki 30 gün; sipariş başına tek açık bildirim; fotoğraflar özel bucket. İade kararı şimdilik admin'in elle iade akışıyla (otomatik iade yok).
+- **Mesafeli satış onayı sürümlü:** `DISTANCE_SALES_VERSION` (shared) metin değişince artırılır; eski sürümle gelen ödeme isteği 400 `LEGAL_VERSION_CHANGED` (alıcı yeni metni görüp yeniden onaylar). Siparişe sürüm + sunucu saati yazılır; metnin kendisi repo'daki sürümdür.
+- **Gecikme e-postası sipariş başına bir kez** (`delay_notified_at` önce koşullu yazılır, sonra e-posta → çift gönderim yok; e-posta başarısızsa tekrar denenmez, admin özeti yine görür). Standart sipariş için vaat: ödemeden 5 gün içinde kargo.
+- **Take rate tanımı:** (teslim edilen sipariş tutarı − bu siparişler için cüzdanlara yazılan kazanç) ÷ teslim edilen tutar. Kargo yazıcıya geçtiği için platform payının içinde değildir. PayTR komisyonu düşülmez (brüt take rate).
+- **CSP tek başlık, uygulanıyor.** Report-only aşaması canlı taramayla kapatıldı. Yeni dış kaynak eklemek `next.config.ts` değişikliği gerektirir (bilinçli sürtünme).
+- **Cron yetkisi `isCronRequest`:** `CRON_SECRET` tanımlı değilse cron route'ları her isteği reddeder (önceden "Bearer undefined" geçiyordu).
