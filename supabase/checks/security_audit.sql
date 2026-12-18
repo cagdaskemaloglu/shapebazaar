@@ -91,7 +91,12 @@ UNION ALL SELECT 'models: yüklemede hak beyanı tetikleyicisi var (019)',
 UNION ALL SELECT 'print_jobs: tarayıcı UPDATE edemez — yetki ve UPDATE/ALL politikası yok (021)',
        NOT has_any_column_privilege('anon', 'public.print_jobs', 'UPDATE')
        AND NOT has_any_column_privilege('authenticated', 'public.print_jobs', 'UPDATE')
-       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'print_jobs' AND cmd IN ('UPDATE', 'ALL'));
+       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'print_jobs' AND cmd IN ('UPDATE', 'ALL'))
+UNION ALL SELECT 'model-files: yükleme yalnız kendi klasörüne — klasör şartsız INSERT/ALL politikası yok (022)',
+       NOT EXISTS (SELECT 1 FROM pg_policies
+                    WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('INSERT', 'ALL')
+                      AND coalesce(with_check, qual, '') LIKE '%model-files%'
+                      AND coalesce(with_check, qual, '') NOT LIKE '%foldername%');
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check
