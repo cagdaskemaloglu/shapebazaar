@@ -23,9 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: locale === "tr" ? "Model Bulunamadı" : "Model Not Found" };
   }
 
-  const designerName = (model.designer as any)?.username
-    ? `@${(model.designer as any).username}`
-    : (model.designer as any)?.full_name ?? "ShapeBazaar";
+  const designer = (Array.isArray(model.designer) ? model.designer[0] : model.designer) as
+    { username?: string | null; full_name?: string | null } | null | undefined;
+  const designerName = designer?.username ? `@${designer.username}` : designer?.full_name ?? "ShapeBazaar";
 
   const title = model.title;
   const description = model.description

@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from "fflate";
+import { extract3mfModelXml, Zip3mfError } from "@/lib/zip3mf";
 import {
   parseStl, parseObj, parse3mfModelXml, computeMeshStats, estimateWeightGrams, clampWeightToEstimate, MeshParseError,
 } from "@shapebazaar/shared";
@@ -43,10 +43,7 @@ export async function computeAndStoreGeometry(admin: Admin, modelId: string): Pr
     if (format === "stl") tris = parseStl(bytes);
     else if (format === "obj") tris = parseObj(new TextDecoder().decode(bytes));
     else if (format === "3mf") {
-      const files = unzipSync(bytes, { filter: (f) => /^3D\/.+\.model$/i.test(f.name) });
-      const xml = Object.values(files)[0];
-      if (!xml) return await fail("INVALID_3MF");
-      tris = parse3mfModelXml(strFromU8(xml));
+      tris = parse3mfModelXml(extract3mfModelXml(bytes));
     } else return await fail("UNSUPPORTED_FORMAT");
 
     const stats = computeMeshStats(tris, {
@@ -72,7 +69,7 @@ export async function computeAndStoreGeometry(admin: Admin, modelId: string): Pr
     }
     return { ok: true, modelId, ...stats, estWeightGrams: est, weightGrams: weight };
   } catch (e) {
-    if (e instanceof MeshParseError) return await fail(e.message);
+    if (e instanceof MeshParseError || e instanceof Zip3mfError) return await fail(e.message);
     console.error("[geometry] error:", e);
     return await fail("PARSE_FAILED");
   }

@@ -29,49 +29,59 @@ export async function GET() {
   const printerIds = [...new Set(rows.map((p) => p.printer_id).filter(Boolean))] as string[];
   const itemIds    = [...new Set(rows.map((p) => p.order_item_id))];
 
+  type ModelRow   = { id: string; title: string | null; title_en: string | null; showcase_photo_id: string | null };
+  type PrinterRow = { id: string; full_name: string | null; username: string | null };
+  type ItemRow    = { id: string; model_title: string | null };
+  type PhotoRow   = (typeof rows)[number];
+
   const [modelsRes, printersRes, itemsRes] = await Promise.all([
     modelIds.length
       ? admin.from("models").select("id, title, title_en, showcase_photo_id").in("id", modelIds)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as ModelRow[] }),
     printerIds.length
       ? admin.from("profiles").select("id, full_name, username").in("id", printerIds)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as PrinterRow[] }),
     itemIds.length
       ? admin.from("order_items").select("id, model_title").in("id", itemIds)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as ItemRow[] }),
   ]);
 
-  const modelMap   = new Map((modelsRes.data ?? []).map((m: any) => [m.id, m]));
-  const printerMap = new Map((printersRes.data ?? []).map((p: any) => [p.id, p]));
-  const itemMap    = new Map((itemsRes.data ?? []).map((i: any) => [i.id, i]));
+  const modelMap   = new Map(((modelsRes.data ?? []) as ModelRow[]).map((m) => [m.id, m]));
+  const printerMap = new Map(((printersRes.data ?? []) as PrinterRow[]).map((p) => [p.id, p]));
+  const itemMap    = new Map(((itemsRes.data ?? []) as ItemRow[]).map((i) => [i.id, i]));
 
   const printerName = (id: string | null) => {
-    const p: any = id ? printerMap.get(id) : null;
+    const p = id ? printerMap.get(id) : undefined;
     return p?.username ? `@${p.username}` : p?.full_name ?? "—";
   };
-  const toPhoto = (p: any) => ({
+  const toPhoto = (p: PhotoRow) => ({
     id: p.id,
     status: p.status,
     photo_url: printPhotoUrl(p.photo_path),
     thumb_url: printPhotoUrl(p.thumb_path),
     created_at: p.created_at,
   });
+  type Photo = ReturnType<typeof toPhoto>;
 
   // Onay bekleyenler → ürün kalemi bazında
-  const submissions = new Map<string, any>();
+  type Submission = {
+    orderItemId: string; modelId: string | null; modelTitle: string; hasShowcase: boolean; printer: string;
+    material: string | null; colorName: string | null; scalePercent: number | null; createdAt: string; photos: Photo[];
+  };
+  const submissions = new Map<string, Submission>();
   for (const p of rows.filter((r) => r.status === "pending")) {
-    const model: any = p.model_id ? modelMap.get(p.model_id) : null;
+    const model = p.model_id ? modelMap.get(p.model_id) : undefined;
     let sub = submissions.get(p.order_item_id);
     if (!sub) {
       sub = {
         orderItemId: p.order_item_id,
         modelId: p.model_id,
-        modelTitle: model?.title ?? (itemMap.get(p.order_item_id) as any)?.model_title ?? "—",
+        modelTitle: model?.title ?? itemMap.get(p.order_item_id)?.model_title ?? "—",
         hasShowcase: !!model?.showcase_photo_id,
         printer: printerName(p.printer_id),
         material: p.material, colorName: p.color_name, scalePercent: p.scale_percent,
         createdAt: p.created_at,
-        photos: [] as any[],
+        photos: [],
       };
       submissions.set(p.order_item_id, sub);
     }
@@ -79,13 +89,15 @@ export async function GET() {
   }
 
   // Onaylılar → model bazında
-  const groups = new Map<string, any>();
+  type ApprovedPhoto = Photo & { printer: string; material: string | null; colorName: string | null; scalePercent: number | null };
+  type Group = { modelId: string; title: string | null; showcasePhotoId: string | null; photos: ApprovedPhoto[] };
+  const groups = new Map<string, Group>();
   for (const p of rows.filter((r) => r.status === "approved" && r.model_id)) {
-    const model: any = modelMap.get(p.model_id!);
+    const model = modelMap.get(p.model_id!);
     if (!model) continue;
     let g = groups.get(model.id);
     if (!g) {
-      g = { modelId: model.id, title: model.title, showcasePhotoId: model.showcase_photo_id ?? null, photos: [] as any[] };
+      g = { modelId: model.id, title: model.title, showcasePhotoId: model.showcase_photo_id ?? null, photos: [] };
       groups.set(model.id, g);
     }
     g.photos.push({ ...toPhoto(p), printer: printerName(p.printer_id), material: p.material, colorName: p.color_name, scalePercent: p.scale_percent });

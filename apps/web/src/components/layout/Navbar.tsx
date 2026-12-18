@@ -152,7 +152,7 @@ export function Navbar({ user: initialUser }: NavbarProps) {
             {links.map((link) => (
               <Link key={link.href} href={link.href}
                 className={`text-sm px-3 py-1.5 rounded-lg transition-colors ${
-                  (link as any).partner
+                  ("partner" in link && link.partner)
                     ? "text-[#10B981] hover:bg-[rgba(16,185,129,0.08)] font-medium"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                 }`}>
@@ -255,7 +255,7 @@ export function Navbar({ user: initialUser }: NavbarProps) {
             {links.map((link) => (
               <Link key={link.href} href={link.href}
                 className={`text-sm px-3 py-2 rounded-xl transition-colors ${
-                  (link as any).partner
+                  ("partner" in link && link.partner)
                     ? "text-[#10B981] hover:bg-[rgba(16,185,129,0.08)] font-medium"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                 }`}

@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
     .from("order_items")
     .select("id, order:orders!inner(status, created_at)")
     .eq("model_id", modelId);
-  const blocking = (usage ?? []).filter((u: any) => {
-    const o = u.order;
+  const blocking = (usage ?? []).filter((u) => {
+    const o = (Array.isArray(u.order) ? u.order[0] : u.order) as { status: string; created_at: string } | null;
     if (!o) return false;
     if (ACTIVE.includes(o.status)) return true;
     return o.status === "pending" && Date.now() - new Date(o.created_at).getTime() < PENDING_GRACE_MS;
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
   const filePath  = storagePathFromUrl(model.file_url, "model-files");
   const thumbPath = storagePathFromUrl(model.thumbnail_url, "model-thumbnails");
-  const imagePaths = (images ?? []).map((i: any) => storagePathFromUrl(i.url, "model-images")).filter(Boolean) as string[];
+  const imagePaths = (images ?? []).map((i: { url: string | null }) => storagePathFromUrl(i.url, "model-images")).filter(Boolean) as string[];
   const photoPaths = (photos ?? []).flatMap((p) => [p.photo_path, p.thumb_path]);
 
   await Promise.allSettled([

@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, BookOpen } from "lucide-react";
 
@@ -12,9 +13,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default function BlogPage() {
   const t = useTranslations("blog");
+  const locale = useLocale();
 
   // Şu anda boş, ileride yazılar eklenecek
-  const posts: any[] = [];
+  const posts: { slug: string; category: string; date: string; title: string; excerpt: string }[] = [];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -45,12 +47,12 @@ export default function BlogPage() {
               <p className="text-lg text-slate-600 dark:text-slate-300 mb-8">
                 {t("noContent")}
               </p>
-              <a
-                href="/"
+              <Link
+                href={`/${locale}`}
                 className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
               >
                 Back to Home <ArrowRight className="w-4 h-4" />
-              </a>
+              </Link>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-8 w-full">

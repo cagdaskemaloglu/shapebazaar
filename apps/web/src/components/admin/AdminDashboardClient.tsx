@@ -379,7 +379,7 @@ export function AdminDashboardClient() {
             { id: "reports",     label: t("reportsTab")                                  },
             { id: "test",        label: "🧪 Test Siparişi", highlight: true            },
           ].map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id as any)}
+            <button key={t.id} onClick={() => setTab(t.id as typeof tab)}
               className={`px-4 py-2 rounded-lg text-sm transition-all ${
                 tab === t.id
                   ? t.highlight
@@ -677,7 +677,7 @@ export function AdminDashboardClient() {
                           <div className="text-sm text-[var(--text-secondary)]">{w.full_name}</div>
                           <div className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5">{w.iban}</div>
                           <div className="text-xs text-[var(--text-tertiary)]">
-                            {(w.user as any)?.full_name} · {new Date(w.created_at).toLocaleDateString("tr-TR")}
+                            {w.user?.full_name} · {new Date(w.created_at).toLocaleDateString("tr-TR")}
                           </div>
                           {w.admin_note && (
                             <div className="text-xs text-red-500 mt-1">{t("note", { note: w.admin_note })}</div>
@@ -805,7 +805,7 @@ export function AdminDashboardClient() {
                 <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900 rounded-2xl p-4 mb-5 flex gap-3">
                   <FlaskConical size={16} className="text-purple-500 shrink-0 mt-0.5" />
                   <div className="text-sm text-purple-700 dark:text-purple-400">
-                    Bu araç gerçek bir ödeme olmaksızın test siparişi oluşturur. Sipariş direkt "Ödendi" statüsünde açılır ve yazıcı ortağı havuzuna düşer.
+                    Bu araç gerçek bir ödeme olmaksızın test siparişi oluşturur. Sipariş direkt “Ödendi” statüsünde açılır ve yazıcı ortağı havuzuna düşer.
                   </div>
                 </div>
 
@@ -871,7 +871,7 @@ export function AdminDashboardClient() {
                         <input
                           type="text"
                           placeholder={f.placeholder}
-                          value={(testForm as any)[f.key]}
+                          value={String(testForm[f.key as keyof typeof testForm] ?? "")}
                           onChange={(e) => setTestForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
                           className="w-full h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]"
                         />

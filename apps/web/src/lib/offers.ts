@@ -1,6 +1,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { resolveWeightGrams, INFILL_FACTOR } from "@shapebazaar/shared";
 import { findReplacementPrinter, normalizeMaterial, OFFER_TTL_HOURS } from "@/lib/planning";
+import { notifyPrintOffers } from "@/lib/offerEmail";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -64,5 +65,12 @@ export async function reassignOffer(admin: Admin, job: OfferedJob): Promise<"reo
     console.error("[offers] reassign error:", error);
     return "skipped";
   }
-  return data?.length ? (next ? "reoffered" : "pooled") : "skipped";
+  if (!data?.length) return "skipped";
+  if (next && "offered_to" in patch && patch.offered_to) {
+    await notifyPrintOffers(admin, [{
+      order_id: job.order_id, order_item_id: job.order_item_id, quantity: job.quantity,
+      offered_to: patch.offered_to, offer_expires_at: patch.offer_expires_at, ship_by: "ship_by" in patch ? patch.ship_by : null,
+    }]).catch((e) => console.error("[offers] teklif e-postası:", e));
+  }
+  return next ? "reoffered" : "pooled";
 }
