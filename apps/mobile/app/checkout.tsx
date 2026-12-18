@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, AlertCircle } from "lucide-react-native";
 import { supabase } from "../lib/supabase";
 import { useCartStore, cartPayload } from "../lib/cart";
+import { legalAcceptancePayload } from "@shapebazaar/shared";
 
 const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://www.shapebazaar.com").replace(/\/+$/, "");
 const INIT_TIMEOUT_MS = 20000;
@@ -43,7 +44,7 @@ export default function CheckoutScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   // Sepette seçilen teslim süresi ve kullanıcının gördüğü toplam (sunucu yeniden hesaplar ve karşılaştırır)
-  const params = useLocalSearchParams<{ deliveryDays?: string; total?: string }>();
+  const params = useLocalSearchParams<{ deliveryDays?: string; total?: string; legal?: string }>();
   const deliveryDaysParam = params.deliveryDays ? Number(params.deliveryDays) : null;
   const totalParam = params.total ? Number(params.total) : null;
 
@@ -95,6 +96,8 @@ export default function CheckoutScreen() {
           deliveryDays,
           address,
           locale: i18n.language === "en" ? "en" : "tr",
+          // Sepette mesafeli satış onay kutusu işaretlendiyse (sunucu onaysız siparişi reddeder)
+          ...(params.legal === "1" ? { legal: legalAcceptancePayload() } : {}),
         });
 
         const send = (accessToken: string) =>
@@ -127,6 +130,8 @@ export default function CheckoutScreen() {
         const data = await res.json().catch(() => ({}));
         // Sunucu fiyatları yeniden hesaplar; sepetteki tutar güncelse (tasarımcı fiyatı değişti vb.) durdurur
         if (res.status === 409 && data.code === "PRICE_CHANGED") return fail(t("payment.priceChanged"), "PRICE_CHANGED");
+        if (data.code === "LEGAL_NOT_ACCEPTED") return fail(t("cart.legal.required"), data.code);
+        if (data.code === "LEGAL_VERSION_CHANGED") return fail(t("cart.legal.changed"), data.code);
         // Teslim tarihli siparişte kapasite, sepette teklif alındıktan sonra değişmiş olabilir
         if (["DELIVERY_NOT_FEASIBLE", "NO_ELIGIBLE_PRINTER", "GEOMETRY_MISSING", "INVALID_DAYS"].includes(data.code)) {
           return fail(t("payment.deliveryChanged"), data.code);
@@ -150,7 +155,7 @@ export default function CheckoutScreen() {
     })();
 
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [attempt, fail, t, deliveryDaysParam, totalParam]);
+  }, [attempt, fail, t, deliveryDaysParam, totalParam, params.legal]);
 
   // 2) Sonuç yakalama (success / failed)
   const handleNavigation = useCallback((url: string): boolean => {

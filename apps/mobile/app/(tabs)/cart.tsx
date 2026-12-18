@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, FlatList, Image, Pressable, TextInput, Alert, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, Image, Pressable, TextInput, Alert, ActivityIndicator, Linking } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Trash2, ShoppingCart, AlertTriangle, ShieldCheck, Camera } from "lucide-react-native";
+import { Trash2, ShoppingCart, AlertTriangle, ShieldCheck, Camera, Check } from "lucide-react-native";
 import { router } from "expo-router";
-import { MAX_QUANTITY, rushSurchargeRate, cartItemQuantity } from "@shapebazaar/shared";
+import { MAX_QUANTITY, rushSurchargeRate, cartItemQuantity, DISTANCE_SALES_PATH } from "@shapebazaar/shared";
 import { useCartStore, cartPayload, type CartItem } from "../../lib/cart";
 import { useAuth } from "../../lib/auth/AuthProvider";
 import { WEB_BASE_URL } from "../../lib/api";
@@ -75,6 +75,8 @@ export default function CartScreen() {
   const payTotal = scheduledQuote ? scheduledQuote.grandTotal : grandTotal();
   const shippingTotal = scheduledQuote ? scheduledQuote.shipping : shipping();
   const canPay = !scheduled || scheduledQuote !== null;
+  // Mesafeli satış onayı (web sepetiyle aynı): işaretlenmeden ödemeye geçilmez; sunucu da zorunlu tutar
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const dueDate = quote.state === "ok"
     ? new Date(quote.dueAt).toLocaleDateString(locale === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "long", weekday: "short" })
     : null;
@@ -96,12 +98,16 @@ export default function CartScreen() {
       Alert.alert(t("cart.address"), t("cart.requiredFields"));
       return;
     }
+    if (!legalAccepted) {
+      Alert.alert(t("cart.checkout"), t("cart.legal.required"));
+      return;
+    }
     if (!canPay) return;
     saveAddress();
     // Sunucu tutarı yeniden hesaplar; buradaki toplam yalnızca "kullanıcının gördüğü tutar" kontrolü içindir.
     router.push({
       pathname: "/checkout",
-      params: { deliveryDays: deliveryDays === null ? "" : String(deliveryDays), total: String(payTotal) },
+      params: { deliveryDays: deliveryDays === null ? "" : String(deliveryDays), total: String(payTotal), legal: "1" },
     });
   }
 
@@ -301,10 +307,30 @@ export default function CartScreen() {
               </View>
             </View>
 
+            <View className="flex-row items-start gap-2.5 mb-3 px-1">
+              <Pressable
+                onPress={() => setLegalAccepted((v) => !v)}
+                hitSlop={8}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: legalAccepted }}
+                className={`w-5 h-5 mt-0.5 rounded border items-center justify-center ${legalAccepted ? "bg-brand-orange border-brand-orange" : "bg-white border-slate-300"}`}
+              >
+                {legalAccepted ? <Check size={14} color="#fff" /> : null}
+              </Pressable>
+              <View className="flex-1">
+                <Text className="text-xs leading-5 text-slate-600" onPress={() => setLegalAccepted((v) => !v)}>
+                  {t("cart.legal.accept")}
+                </Text>
+                <Pressable onPress={() => Linking.openURL(`${WEB_BASE_URL}/${locale}${DISTANCE_SALES_PATH}`)} hitSlop={6} className="self-start mt-0.5">
+                  <Text className="text-xs font-semibold text-brand-orange">{t("cart.legal.read")}</Text>
+                </Pressable>
+              </View>
+            </View>
+
             <Pressable
               onPress={handleCheckout}
-              disabled={!canPay}
-              className={`h-12 rounded-xl bg-brand-orange items-center justify-center mb-8 ${canPay ? "" : "opacity-40"}`}
+              disabled={!canPay || !legalAccepted}
+              className={`h-12 rounded-xl bg-brand-orange items-center justify-center mb-8 ${canPay && legalAccepted ? "" : "opacity-40"}`}
             >
               <Text className="text-sm font-semibold text-white">
                 {t("cart.checkout")} · {formatTL(payTotal, locale)}

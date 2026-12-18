@@ -158,7 +158,8 @@
     "cookies": "Çerez Politikası",
     "rights": "Tüm hakları saklıdır.",
     "brandLine": "Küresel modeller · yerel üretim",
-    "report": "Telif / şikâyet bildirimi"
+    "report": "Telif / şikâyet bildirimi",
+    "distanceSales": "Mesafeli Satış Sözleşmesi"
   },
   "auth": {
     "loginTitle": "Hesabına giriş yap",
@@ -950,6 +951,11 @@
       "taxOffice": "Vergi dairesi",
       "taxIdInvalid": "Vergi numarası geçersiz görünüyor. 10 haneli VKN ya da 11 haneli TCKN girin.",
       "invalid": "Kurumsal fatura bilgilerini kontrol edin: ünvan, geçerli bir VKN/TCKN ve vergi dairesi gerekli."
+    },
+    "legal": {
+      "accept": "<link>Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi</link>'ni okudum, onaylıyorum.",
+      "required": "Ödemeye geçmek için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi'ni onaylayın.",
+      "changed": "Sözleşme metni güncellendi. Lütfen sayfayı yenileyip metni yeniden onaylayın."
     }
   },
   "contact": {
@@ -1328,5 +1334,82 @@
       "prohibited": "Yasaklı ürün",
       "other": "Diğer"
     }
+  },
+  "distanceSales": {
+    "metaTitle": "Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi",
+    "title": "Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi",
+    "version": "Sürüm: {version}",
+    "intro": "Bu metin, ShapeBazaar üzerinden verdiğiniz baskı siparişlerine uygulanır. Siparişe özgü bilgiler (ürün, seçenekler, adet, toplam tutar, teslim süresi ve teslimat adresi) ödeme öncesinde sepette gösterilir ve sipariş onay e-postasında size iletilir; bu bilgiler bu metnin parçasıdır.",
+    "preInfoTitle": "Ön Bilgilendirme Formu",
+    "contractTitle": "Mesafeli Satış Sözleşmesi",
+    "preInfo": {
+      "s1": {
+        "title": "1. Satıcı",
+        "body": "Ünvan: [ŞİRKET ÜNVANI]\nAdres: [ŞİRKET ADRESİ]\nMERSİS / Vergi No: [NUMARA]\nTelefon: [TELEFON]\nE-posta: hello@shapebazaar.com\nSiparişinizi, teslimat bölgenizdeki onaylı bir yazıcı ortağımız ShapeBazaar adına üretir ve kargolar. Sipariş, ödeme, teslimat ve şikâyetlerde muhatabınız ShapeBazaar'dır."
+      },
+      "s2": {
+        "title": "2. Ürünün temel nitelikleri",
+        "body": "Ürün; sepette seçtiğiniz model, malzeme, renk, ölçek, doluluk oranı ve adede göre 3D yazıcıyla sizin için üretilir. Katman izleri ile küçük ölçü ve renk farklılıkları 3D baskı tekniğinin doğasından kaynaklanır; ürünün kullanımını etkilemedikçe ayıp sayılmaz. Ürün sayfasındaki onaylı baskı fotoğrafları gerçek baskılardan örnektir."
+      },
+      "s3": {
+        "title": "3. Fiyat",
+        "body": "Sepette ve ödeme ekranında gösterilen toplam tutar ödeyeceğiniz nihai tutardır; kargo ücreti ve varsa hızlı teslim farkı bu tutara dahildir ve ayrıca gösterilir. Ödemeden sonra ek ücret istenmez."
+      },
+      "s4": {
+        "title": "4. Ödeme",
+        "body": "Ödeme, PayTR güvenli ödeme altyapısı üzerinden banka veya kredi kartıyla alınır. Kart bilgileriniz ShapeBazaar tarafından görülmez ve saklanmaz."
+      },
+      "s5": {
+        "title": "5. Teslimat",
+        "body": "Ürün, sepette gösterilen teslim süresi içinde ve her durumda siparişin kurulmasından itibaren en geç 30 gün içinde, belirttiğiniz adrese kargoyla teslim edilir. Bu süre aşılacaksa size bilgi verilir; dilerseniz siparişi iptal edebilirsiniz ve ödemeniz en geç 14 gün içinde iade edilir."
+      },
+      "s6": {
+        "title": "6. Cayma hakkı",
+        "body": "Ürünler siparişiniz üzerine, seçtiğiniz malzeme, renk, ölçek ve doluluk oranıyla size özel üretildiğinden Mesafeli Sözleşmeler Yönetmeliği'nin 15. maddesinin (ç) bendi uyarınca cayma hakkı kapsamı dışındadır. Üretime başlanmadan önce hello@shapebazaar.com adresine yazarak siparişinizi iptal edebilirsiniz; bu durumda ödemeniz iade edilir. Ayıplı mal haklarınız saklıdır."
+      },
+      "s7": {
+        "title": "7. Ayıplı ürün",
+        "body": "Ürün ayıplı çıkarsa 6502 sayılı Tüketicinin Korunması Hakkında Kanun'un 11. maddesindeki haklarınızı (sözleşmeden dönme, bedel indirimi, ücretsiz onarım veya ayıpsız benzeriyle değiştirme) kullanabilirsiniz. Sipariş sayfanızdaki \"Sorun bildir\" bölümünden fotoğrafla ya da hello@shapebazaar.com adresinden bize ulaşın."
+      },
+      "s8": {
+        "title": "8. Şikâyet ve uyuşmazlık",
+        "body": "Şikâyetlerinizi hello@shapebazaar.com adresine iletebilirsiniz. Uyuşmazlıklarda, her yıl belirlenen parasal sınırlar içinde yerleşim yerinizdeki veya işlemin yapıldığı yerdeki tüketici hakem heyetine, bu sınırları aşan durumlarda tüketici mahkemesine başvurabilirsiniz."
+      },
+      "s9": {
+        "title": "9. Kişisel veriler",
+        "body": "Siparişiniz için verdiğiniz bilgiler Gizlilik Politikası'na uygun olarak işlenir. Teslimat adresiniz yalnız siparişinizi üstlenen yazıcı ortağıyla paylaşılır."
+      }
+    },
+    "contract": {
+      "s1": {
+        "title": "Madde 1 — Taraflar",
+        "body": "Satıcı: Ön Bilgilendirme Formu'nun 1. maddesinde bilgileri yer alan ShapeBazaar.\nAlıcı: Siparişi veren ve sipariş sırasında adı, teslimat adresi ve e-posta adresi alınan kişi."
+      },
+      "s2": {
+        "title": "Madde 2 — Konu",
+        "body": "Bu sözleşme, Alıcı'nın shapebazaar.com veya ShapeBazaar mobil uygulaması üzerinden elektronik ortamda sipariş verdiği ürünün satışına ve teslimine ilişkin tarafların hak ve yükümlülüklerini, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne uygun olarak düzenler."
+      },
+      "s3": {
+        "title": "Madde 3 — Ürün, fiyat ve teslimat",
+        "body": "Ürünün nitelikleri, adedi, toplam fiyatı, teslim süresi ve teslimat adresi ödeme öncesinde sepette gösterilen ve sipariş onay e-postasında yer alan bilgilerdir. Teslimat ve ödeme koşulları Ön Bilgilendirme Formu'nda yer alır."
+      },
+      "s4": {
+        "title": "Madde 4 — Sözleşmenin kurulması",
+        "body": "Alıcı, ödeme öncesinde onay kutusunu işaretleyerek Ön Bilgilendirme Formu'nu ve bu sözleşmeyi okuduğunu ve kabul ettiğini beyan eder; onaylanan metnin sürümü ve onay zamanı siparişle birlikte kaydedilir. Sözleşme, ödemenin onaylanmasıyla kurulur ve sipariş onay e-postasıyla Alıcı'ya iletilir."
+      },
+      "s5": {
+        "title": "Madde 5 — Satıcının yükümlülükleri",
+        "body": "Satıcı, ürünü siparişte belirtilen niteliklere uygun olarak ürettirmek, ambalajlamak ve teslim süresi içinde kargoya vermekle; teslimatın gecikeceğini öğrendiğinde Alıcı'yı bilgilendirmekle yükümlüdür."
+      },
+      "s6": {
+        "title": "Madde 6 — Alıcının yükümlülükleri",
+        "body": "Alıcı, sipariş sırasında doğru ve eksiksiz teslimat bilgisi vermekle, ürünü teslim aldığında kontrol etmekle ve ayıp durumunda Satıcı'ya makul süre içinde bildirmekle yükümlüdür."
+      },
+      "s7": {
+        "title": "Madde 7 — Cayma, ayıp ve uyuşmazlık",
+        "body": "Cayma hakkı, ayıplı ürün ve uyuşmazlık çözümüne ilişkin hükümler Ön Bilgilendirme Formu'nun 6, 7 ve 8. maddelerinde yer alır ve bu sözleşmenin parçasıdır."
+      }
+    },
+    "privacyLink": "Gizlilik Politikası"
   }
 }

@@ -6,7 +6,7 @@ import { useCartStore } from "@/lib/cart";
 import { useCartDrawer } from "@/components/cart/CartDrawerContext";
 import { formatPrice } from "@/lib/utils";
 import { usePathname } from "next/navigation";
-import { MAX_QUANTITY, cartItemQuantity, rushSurchargeRate, isValidVkn, isValidTckn } from "@shapebazaar/shared";
+import { MAX_QUANTITY, cartItemQuantity, rushSurchargeRate, isValidVkn, isValidTckn, legalAcceptancePayload, DISTANCE_SALES_PATH } from "@shapebazaar/shared";
 
 /** Teslim süresi seçenekleri (null = standart sipariş) */
 const DELIVERY_OPTIONS: (number | null)[] = [null, 3, 5, 7, 10, 14, 21];
@@ -41,6 +41,8 @@ export function CartDrawer() {
   const [deliveryDays, setDeliveryDays] = useState<number | null>(null);
   const [quote, setQuote] = useState<QuoteState>({ state: "idle" });
   /** Kurumsal fatura (isteğe bağlı): sunucu `parseBilling` ile yeniden doğrular */
+  // Mesafeli satış onayı: işaretlenmeden ödeme düğmesi kapalı; sunucu da onayı (sürümüyle) zorunlu tutar
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [billing, setBilling] = useState({ corporate: false, companyName: "", taxId: "", taxOffice: "" });
   const taxIdDigits = billing.taxId.replace(/\D/g, "");
   const billingInvalid = billing.corporate && (
@@ -99,6 +101,8 @@ export function CartDrawer() {
     switch (data?.code) {
       case "INVALID_ADDRESS":         return t("address.requiredFields");
       case "INVALID_BILLING":         return t("billing.invalid");
+      case "LEGAL_NOT_ACCEPTED":      return t("legal.required");
+      case "LEGAL_VERSION_CHANGED":   return t("legal.changed");
       case "PRICE_CHANGED":           return t("errors.priceChanged");
       case "DELIVERY_NOT_FEASIBLE":
         return data.earliestDeliveryDays && deliveryDays
@@ -122,6 +126,10 @@ export function CartDrawer() {
       setPayError(t("billing.invalid"));
       return;
     }
+    if (!legalAccepted) {
+      setPayError(t("legal.required"));
+      return;
+    }
     if (!canPay) return;
     setPaying(true);
     setPayError("");
@@ -139,6 +147,7 @@ export function CartDrawer() {
             ? { type: "corporate", companyName: billing.companyName, taxId: billing.taxId, taxOffice: billing.taxOffice }
             : { type: "individual" },
           locale:      locale === "en" ? "en" : "tr",
+          legal:       legalAcceptancePayload(),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -456,9 +465,22 @@ export function CartDrawer() {
               </div>
             </div>
 
+            <label className="flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)] cursor-pointer">
+              <input type="checkbox" checked={legalAccepted} onChange={(e) => setLegalAccepted(e.target.checked)}
+                className="mt-0.5 w-4 h-4 shrink-0 accent-[#FF6B35]" />
+              <span>
+                {t.rich("legal.accept", {
+                  link: (chunks) => (
+                    <a href={`/${locale}${DISTANCE_SALES_PATH}`} target="_blank" rel="noopener noreferrer"
+                      className="text-[#FF6B35] underline underline-offset-2">{chunks}</a>
+                  ),
+                })}
+              </span>
+            </label>
+
             <button
               onClick={handlePayment}
-              disabled={paying || !canPay}
+              disabled={paying || !canPay || !legalAccepted}
               className="w-full h-12 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85e2a] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
             >
               {paying ? (

@@ -111,7 +111,8 @@
     "cookies": "Cookie Policy",
     "rights": "All rights reserved.",
     "brandLine": "Global models · local production",
-    "report": "Copyright / report a model"
+    "report": "Copyright / report a model",
+    "distanceSales": "Distance Sales Agreement"
   },
   "auth": {
     "loginTitle": "Sign in to your account",
@@ -850,6 +851,11 @@
       "taxOffice": "Tax office",
       "taxIdInvalid": "This tax ID doesn't look valid. Enter a 10-digit VKN or an 11-digit TCKN.",
       "invalid": "Check the company invoice details: company name, a valid VKN/TCKN and tax office are required."
+    },
+    "legal": {
+      "accept": "I have read and accept the <link>Pre-Information Form and Distance Sales Agreement</link>.",
+      "required": "Please accept the Pre-Information Form and Distance Sales Agreement to continue to payment.",
+      "changed": "The agreement text has been updated. Please refresh the page and accept it again."
     }
   },
   "designerDashboard": {
@@ -1328,5 +1334,82 @@
       "prohibited": "Prohibited item",
       "other": "Other"
     }
+  },
+  "distanceSales": {
+    "metaTitle": "Pre-Information Form and Distance Sales Agreement",
+    "title": "Pre-Information Form and Distance Sales Agreement",
+    "version": "Version: {version}",
+    "intro": "This text applies to print orders placed on ShapeBazaar. Order-specific details (product, options, quantity, total price, delivery time and delivery address) are shown in the cart before payment and sent to you in the order confirmation e-mail; they form part of this text. The Turkish version is the binding one.",
+    "preInfoTitle": "Pre-Information Form",
+    "contractTitle": "Distance Sales Agreement",
+    "preInfo": {
+      "s1": {
+        "title": "1. Seller",
+        "body": "Company name: [COMPANY NAME]\nAddress: [COMPANY ADDRESS]\nMERSIS / Tax No: [NUMBER]\nPhone: [PHONE]\nE-mail: hello@shapebazaar.com\nYour order is produced and shipped on behalf of ShapeBazaar by an approved print partner in your delivery region. ShapeBazaar is your counterparty for orders, payment, delivery and complaints."
+      },
+      "s2": {
+        "title": "2. Main characteristics of the product",
+        "body": "The product is 3D printed for you according to the model, material, color, scale, infill and quantity you chose in the cart. Layer lines and small differences in size and color are inherent to 3D printing and are not defects unless they affect the use of the product. Approved print photos on the product page are examples of real prints."
+      },
+      "s3": {
+        "title": "3. Price",
+        "body": "The total shown in the cart and on the payment screen is the final amount you pay; shipping and any rush delivery surcharge are included and shown separately. No additional charge is requested after payment."
+      },
+      "s4": {
+        "title": "4. Payment",
+        "body": "Payment is taken by debit or credit card through the PayTR secure payment system. ShapeBazaar does not see or store your card details."
+      },
+      "s5": {
+        "title": "5. Delivery",
+        "body": "The product is delivered by courier to your address within the delivery time shown in the cart and in any case no later than 30 days after the contract is formed. If this time will be exceeded you will be informed; you may cancel the order and your payment will be refunded within 14 days at the latest."
+      },
+      "s6": {
+        "title": "6. Right of withdrawal",
+        "body": "Because products are made to order with the material, color, scale and infill you choose, they are excluded from the right of withdrawal under Article 15(ç) of the Turkish Distance Contracts Regulation. You can cancel your order before production starts by writing to hello@shapebazaar.com; your payment is then refunded. Your rights regarding defective goods are reserved."
+      },
+      "s7": {
+        "title": "7. Defective products",
+        "body": "If the product is defective you may use your rights under Article 11 of Consumer Protection Law No. 6502 (withdrawal from the contract, price reduction, free repair or replacement with a non-defective equivalent). Contact us with photos via \"Report a problem\" on your order page or at hello@shapebazaar.com."
+      },
+      "s8": {
+        "title": "8. Complaints and disputes",
+        "body": "You can send complaints to hello@shapebazaar.com. For disputes you may apply to the consumer arbitration committee where you live or where the transaction took place, within the monetary limits set each year, and to consumer courts above those limits."
+      },
+      "s9": {
+        "title": "9. Personal data",
+        "body": "The information you give for your order is processed in line with the Privacy Policy. Your delivery address is shared only with the print partner who takes on your order."
+      }
+    },
+    "contract": {
+      "s1": {
+        "title": "Article 1 — Parties",
+        "body": "Seller: ShapeBazaar, whose details are in Article 1 of the Pre-Information Form.\nBuyer: the person who places the order and whose name, delivery address and e-mail address are collected with the order."
+      },
+      "s2": {
+        "title": "Article 2 — Subject",
+        "body": "This agreement sets out the rights and obligations of the parties regarding the sale and delivery of the product the Buyer orders electronically on shapebazaar.com or the ShapeBazaar mobile app, in accordance with Consumer Protection Law No. 6502 and the Distance Contracts Regulation."
+      },
+      "s3": {
+        "title": "Article 3 — Product, price and delivery",
+        "body": "The product's characteristics, quantity, total price, delivery time and delivery address are the details shown in the cart before payment and included in the order confirmation e-mail. Delivery and payment terms are in the Pre-Information Form."
+      },
+      "s4": {
+        "title": "Article 4 — Formation of the agreement",
+        "body": "By ticking the consent box before payment, the Buyer declares having read and accepted the Pre-Information Form and this agreement; the version of the accepted text and the time of acceptance are recorded with the order. The agreement is formed when payment is confirmed and is sent to the Buyer with the order confirmation e-mail."
+      },
+      "s5": {
+        "title": "Article 5 — Seller's obligations",
+        "body": "The Seller must have the product produced as specified in the order, packaged and handed to the courier within the delivery time, and must inform the Buyer when it learns that delivery will be late."
+      },
+      "s6": {
+        "title": "Article 6 — Buyer's obligations",
+        "body": "The Buyer must give accurate and complete delivery details when ordering, check the product on delivery and notify the Seller of any defect within a reasonable time."
+      },
+      "s7": {
+        "title": "Article 7 — Withdrawal, defects and disputes",
+        "body": "Provisions on the right of withdrawal, defective products and dispute resolution are in Articles 6, 7 and 8 of the Pre-Information Form and form part of this agreement."
+      }
+    },
+    "privacyLink": "Privacy Policy"
   }
 }

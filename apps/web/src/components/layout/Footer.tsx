@@ -44,6 +44,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               <li><Link href={`/${locale}/privacy`} className="hover:text-[#FF6B35] transition-colors">{t("privacy")}</Link></li>
               <li><Link href={`/${locale}/terms`}   className="hover:text-[#FF6B35] transition-colors">{t("terms")}</Link></li>
+              <li><Link href={`/${locale}/legal/distance-sales`} className="hover:text-[#FF6B35] transition-colors">{t("distanceSales")}</Link></li>
               <li><Link href={`/${locale}/cookies`} className="hover:text-[#FF6B35] transition-colors">{t("cookies")}</Link></li>
               <li><Link href={`/${locale}/report`}  className="hover:text-[#FF6B35] transition-colors">{t("report")}</Link></li>
             </ul>

@@ -23,4 +23,15 @@ describe("e-posta şablonları", () => {
     await sendOrderConfirmation({ to: "a@b.c", buyerName: "<b>Ali</b>", modelTitle: "Vazo", orderId: "0f8fad5b-d9cb", totalAmount: 10 });
     expect((send.mock.calls[0][0] as { html: string }).html).toContain("&lt;b&gt;Ali&lt;/b&gt;");
   });
+
+  it("sipariş onayı, onaylanan sözleşme sürümünü ve metnin bağlantısını içerir; sürüm yoksa bölüm yok", async () => {
+    send.mockClear();
+    await sendOrderConfirmation({ to: "a@b.c", buyerName: "Ali", modelTitle: "Vazo", orderId: "0f8fad5b-d9cb", totalAmount: 10, legalVersion: "2026-12-18" });
+    const html = (send.mock.calls[0][0] as { html: string }).html;
+    expect(html).toContain("sürüm 2026-12-18");
+    expect(html).toContain("https://shapebazaar.com/tr/legal/distance-sales");
+    send.mockClear();
+    await sendOrderConfirmation({ to: "a@b.c", buyerName: "Ali", modelTitle: "Vazo", orderId: "0f8fad5b-d9cb", totalAmount: 10 });
+    expect((send.mock.calls[0][0] as { html: string }).html).not.toContain("distance-sales");
+  });
 });

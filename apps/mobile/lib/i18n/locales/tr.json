@@ -173,7 +173,13 @@
       "useEarliest": "{{days}} gün seç"
     },
     "itemsCount": "{{count}} ürün",
-    "parcelsShipping": "Kargo · {{count}} koli"
+    "parcelsShipping": "Kargo · {{count}} koli",
+    "legal": {
+      "accept": "Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi'ni okudum, onaylıyorum.",
+      "read": "Metni oku",
+      "required": "Ödemeye geçmek için sözleşmeyi onaylayın.",
+      "changed": "Sözleşme metni güncellendi. Uygulamayı güncelleyip metni yeniden onaylayın."
+    }
   },
   "rating": {
     "title": "Değerlendirmeler",
