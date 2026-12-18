@@ -25,7 +25,15 @@
       "expo-router",
       "expo-localization",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ShapeBazaar, siparişinizle ilgili sorun bildirirken fotoğraf eklemeniz için galerinize erişir.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

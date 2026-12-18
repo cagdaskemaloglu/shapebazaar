@@ -2,7 +2,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { DISTANCE_SALES_VERSION } from "@shapebazaar/shared";
+import { DISTANCE_SALES_VERSION, companyLegalValues } from "@shapebazaar/shared";
 
 const PRE_INFO = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const;
 const CONTRACT = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"] as const;
@@ -21,10 +21,12 @@ export default async function DistanceSalesPage({ params }: { params: Promise<{ 
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "distanceSales" });
 
+  // Satıcı bilgileri tek kaynaktan (packages/shared/src/company.ts); eksik alan yer tutucu olarak görünür
+  const company = companyLegalValues(locale);
   const section = (group: "preInfo" | "contract", key: string) => (
     <section key={key} className="mb-8">
       <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">{t(`${group}.${key}.title`)}</h3>
-      {t(`${group}.${key}.body`).split("\n").map((line, i) => (
+      {t(`${group}.${key}.body`, company).split("\n").map((line, i) => (
         <p key={i} className="text-slate-600 dark:text-slate-300 leading-relaxed">{line}</p>
       ))}
     </section>

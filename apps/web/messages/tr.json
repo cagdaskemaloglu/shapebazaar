@@ -746,6 +746,13 @@
       "colJobs": "İş",
       "colAvgHours": "Üstlenme→kargo (saat)",
       "colOnTime": "Hedefte kargo"
+    },
+    "companyInfoMissing": "Yasal metinlerde (mesafeli satış, gizlilik) satıcı bilgileri eksik: {fields}. packages/shared/src/company.ts dosyasından girilmeli; sonra sözleşme sürümü artırılmalı.",
+    "companyFields": {
+      "legalName": "ticaret unvanı",
+      "address": "adres",
+      "taxId": "MERSİS / vergi no",
+      "phone": "telefon"
     }
   },
   "rating": {
@@ -779,7 +786,7 @@
       {
         "title": "1. Veri Sorumlusu",
         "body": [
-          "Kişisel verilerinizin işlenmesinden sorumlu veri sorumlusu: [ŞİRKET / İŞLETME ÜNVANI], [ADRES]. İletişim: [E-POSTA ADRESİ] veya iletişim sayfamız."
+          "Kişisel verilerinizin işlenmesinden sorumlu veri sorumlusu: {companyName}, {companyAddress}. İletişim: {companyEmail} veya iletişim sayfamız."
         ]
       },
       {
@@ -815,7 +822,7 @@
       {
         "title": "5. Yurt Dışına Aktarım",
         "body": [
-          "Altyapı sağlayıcılarımızın sunucuları yurt dışında bulunabilir (veritabanı bölgesi: [SUPABASE BÖLGESİ]). Bu nedenle verileriniz KVKK'nın 9. maddesindeki şartlara uygun olarak yurt dışına aktarılabilir."
+          "Altyapı sağlayıcılarımızın sunucuları yurt dışında bulunabilir (veritabanı bölgesi: {dataRegion}). Bu nedenle verileriniz KVKK'nın 9. maddesindeki şartlara uygun olarak yurt dışına aktarılabilir."
         ]
       },
       {
@@ -1375,7 +1382,7 @@
     "preInfo": {
       "s1": {
         "title": "1. Satıcı",
-        "body": "Ünvan: [ŞİRKET ÜNVANI]\nAdres: [ŞİRKET ADRESİ]\nMERSİS / Vergi No: [NUMARA]\nTelefon: [TELEFON]\nE-posta: hello@shapebazaar.com\nSiparişinizi, teslimat bölgenizdeki onaylı bir yazıcı ortağımız ShapeBazaar adına üretir ve kargolar. Sipariş, ödeme, teslimat ve şikâyetlerde muhatabınız ShapeBazaar'dır."
+        "body": "Ünvan: {companyName}\nAdres: {companyAddress}\nMERSİS / Vergi No: {companyTaxId}\nTelefon: {companyPhone}\nE-posta: {companyEmail}\nSiparişinizi, teslimat bölgenizdeki onaylı bir yazıcı ortağımız ShapeBazaar adına üretir ve kargolar. Sipariş, ödeme, teslimat ve şikâyetlerde muhatabınız ShapeBazaar'dır."
       },
       "s2": {
         "title": "2. Ürünün temel nitelikleri",

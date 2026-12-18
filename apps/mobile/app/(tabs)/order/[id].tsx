@@ -5,7 +5,9 @@ import {
 import { router, useLocalSearchParams, useFocusEffect, Redirect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, Check } from "lucide-react-native";
-import { fetchOrderDetail, fetchOrderPrintPhotos, type OrderDetail, type PrintPhoto } from "@shapebazaar/shared";
+import {
+  fetchOrderDetail, fetchOrderPrintPhotos, canOpenDispute, AUTO_CONFIRM_DAYS, type OrderDetail, type PrintPhoto,
+} from "@shapebazaar/shared";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../lib/auth/AuthProvider";
 import { apiPost, ApiError } from "../../../lib/api";
@@ -14,6 +16,7 @@ import {
 } from "../../../lib/orderStatus";
 import { OrderStatusBadge } from "../../../components/OrderStatusBadge";
 import { PrintPhotoStrip } from "../../../components/PrintPhotoStrip";
+import { DisputeSection } from "../../../components/DisputeSection";
 
 // Sekme ekranları unmount olmadığı için (bkz. models/[id].tsx): `key={id}` ile başka siparişe
 // geçince state sıfırlanır, odak kaybedilince içerik unmount edilir ve geri dönüşte veri tazelenir.
@@ -77,7 +80,7 @@ function OrderDetailScreen({ id }: { id: string }) {
     setConfirming(true);
     try {
       await apiPost("/api/orders/confirm-delivery", { orderId: id });
-      setOrder((o) => (o ? { ...o, status: "delivered" } : o));
+      setOrder((o) => (o ? { ...o, status: "delivered", delivered_at: new Date().toISOString() } : o));
       Alert.alert(t("orders.confirmed"));
     } catch (e) {
       console.warn("[order] confirm", e);
@@ -205,6 +208,13 @@ function OrderDetailScreen({ id }: { id: string }) {
           <View className="bg-orange-50 rounded-2xl p-4 mb-5">
             <Text className="text-sm font-medium text-brand-dark mb-1">{t("orders.confirmTitle")}</Text>
             <Text className="text-xs text-slate-600 mb-3">{t("orders.confirmDesc")}</Text>
+            {order.shipped_at ? (
+              <Text className="text-xs text-slate-500 mb-3">
+                {t("orders.autoConfirmNote", {
+                  date: formatDate(new Date(Date.parse(order.shipped_at) + AUTO_CONFIRM_DAYS * 86_400_000).toISOString(), locale),
+                })}
+              </Text>
+            ) : null}
             <Pressable
               onPress={askConfirm}
               disabled={confirming}
@@ -215,6 +225,11 @@ function OrderDetailScreen({ id }: { id: string }) {
               )}
             </Pressable>
           </View>
+        )}
+
+        {/* Sorun bildir (kargoda ya da teslimden sonraki 30 gün) */}
+        {(order.status === "shipped" || order.status === "delivered") && (
+          <DisputeSection orderId={order.id} canReport={canOpenDispute(order)} locale={locale} />
         )}
 
         {/* Kargo */}

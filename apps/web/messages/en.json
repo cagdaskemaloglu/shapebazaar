@@ -589,6 +589,13 @@
       "colJobs": "Jobs",
       "colAvgHours": "Claim→ship (hours)",
       "colOnTime": "Shipped on target"
+    },
+    "companyInfoMissing": "Seller details are missing from the legal texts (distance sales, privacy): {fields}. Fill them in packages/shared/src/company.ts, then bump the agreement version.",
+    "companyFields": {
+      "legalName": "legal name",
+      "address": "address",
+      "taxId": "MERSIS / tax no",
+      "phone": "phone"
     }
   },
   "rating": {
@@ -679,7 +686,7 @@
       {
         "title": "1. Data Controller",
         "body": [
-          "The data controller responsible for processing your personal data is [COMPANY / BUSINESS NAME], [ADDRESS]. Contact: [EMAIL ADDRESS] or our contact page."
+          "The data controller responsible for processing your personal data is {companyName}, {companyAddress}. Contact: {companyEmail} or our contact page."
         ]
       },
       {
@@ -715,7 +722,7 @@
       {
         "title": "5. International Transfers",
         "body": [
-          "Our infrastructure providers' servers may be located abroad (database region: [SUPABASE REGION]). Your data may therefore be transferred abroad in accordance with Article 9 of the KVKK."
+          "Our infrastructure providers' servers may be located abroad (database region: {dataRegion}). Your data may therefore be transferred abroad in accordance with Article 9 of the KVKK."
         ]
       },
       {
@@ -1375,7 +1382,7 @@
     "preInfo": {
       "s1": {
         "title": "1. Seller",
-        "body": "Company name: [COMPANY NAME]\nAddress: [COMPANY ADDRESS]\nMERSIS / Tax No: [NUMBER]\nPhone: [PHONE]\nE-mail: hello@shapebazaar.com\nYour order is produced and shipped on behalf of ShapeBazaar by an approved print partner in your delivery region. ShapeBazaar is your counterparty for orders, payment, delivery and complaints."
+        "body": "Company name: {companyName}\nAddress: {companyAddress}\nMERSIS / Tax No: {companyTaxId}\nPhone: {companyPhone}\nE-mail: {companyEmail}\nYour order is produced and shipped on behalf of ShapeBazaar by an approved print partner in your delivery region. ShapeBazaar is your counterparty for orders, payment, delivery and complaints."
       },
       "s2": {
         "title": "2. Main characteristics of the product",

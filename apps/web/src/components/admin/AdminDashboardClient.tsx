@@ -15,6 +15,7 @@ import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
 import { TakedownsAdmin } from "@/components/admin/TakedownsAdmin";
 import { DisputesAdmin } from "@/components/admin/DisputesAdmin";
 import { MarketplaceMetrics, type MarketplaceMetricsData } from "@/components/admin/MarketplaceMetrics";
+import { missingCompanyFields } from "@shapebazaar/shared";
 
 interface OrderItem {
   id: string;
@@ -358,6 +359,13 @@ export function AdminDashboardClient() {
       <Navbar />
       <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 flex-1">
         <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-6">{t("title")}</h1>
+
+        {/* Yasal metinlerde satıcı bilgisi eksikse (packages/shared/src/company.ts) hatırlat */}
+        {missingCompanyFields().length > 0 && (
+          <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+            {t("companyInfoMissing", { fields: missingCompanyFields().map((f) => t(`companyFields.${f}`)).join(", ") })}
+          </div>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">

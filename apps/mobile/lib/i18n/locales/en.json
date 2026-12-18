@@ -276,7 +276,8 @@
     "confirmed": "You've confirmed delivery. Thank you!",
     "confirmConflict": "This order is already confirmed or hasn't shipped yet.",
     "confirmError": "Could not confirm delivery. Please try again.",
-    "printPhotos": "Print Photos"
+    "printPhotos": "Print Photos",
+    "autoConfirmNote": "If you don't press Confirm Delivery or report a problem, the order is automatically marked as delivered on {{date}}."
   },
   "printPhotos": {
     "realPrint": "Real print",
@@ -333,5 +334,41 @@
     "errUsernameInvalid": "Username must be 3-24 characters: letters, numbers and underscore only.",
     "errUsernameTaken": "This username is taken.",
     "errSaveFailed": "Could not save. Please try again."
+  },
+  "dispute": {
+    "title": "Report a problem",
+    "desc": "If the product is damaged, wrong or the parcel did not reach you, tell us with photos. While we review it, the order is not automatically marked as delivered.",
+    "open": "Report a problem",
+    "reason": "Reason",
+    "description": "Description",
+    "descriptionPlaceholder": "What happened? (at least 10 characters)",
+    "photos": "Photos (optional, up to {{max}}; JPG, PNG or WebP, max 5 MB each)",
+    "submit": "Send",
+    "cancel": "Cancel",
+    "adminNote": "Note from our team",
+    "openHint": "We are reviewing your report and will reply by e-mail.",
+    "reasons": {
+      "damaged": "Arrived damaged / broken",
+      "wrong_item": "Wrong product or option",
+      "quality": "Poor print quality",
+      "not_received": "Parcel not received",
+      "other": "Other"
+    },
+    "statusLabels": {
+      "open": "Under review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "INVALID_REASON": "Choose a reason.",
+      "INVALID_DESCRIPTION": "Description must be 10–2000 characters.",
+      "TOO_MANY_PHOTOS": "You can add up to 4 photos.",
+      "INVALID_PHOTO_TYPE": "JPG, PNG or WebP photos only.",
+      "PHOTO_TOO_LARGE": "Each photo can be at most 5 MB.",
+      "DISPUTE_EXISTS": "You already have an open report for this order.",
+      "NOT_ALLOWED": "Problems can no longer be reported for this order; please write to hello@shapebazaar.com.",
+      "RATE_LIMITED": "Too many attempts. Please try again later.",
+      "generic": "The report could not be sent. Please try again."
+    }
   }
 }

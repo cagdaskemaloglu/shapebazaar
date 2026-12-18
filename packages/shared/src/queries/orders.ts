@@ -36,6 +36,9 @@ export interface OrderDetail {
   paid_at: string | null;
   tracking_number: string | null;
   cargo_company: string | null;
+  /** 024: kargoya verildiği / teslim edildiği an (otomatik onay tarihi, sorun bildirme penceresi) */
+  shipped_at?: string | null;
+  delivered_at?: string | null;
   order_items: OrderItemRow[];
 }
 
@@ -76,7 +79,7 @@ export async function fetchOrderDetail(
     .select(`
       id, status, total_amount, shipping_cost,
       recipient_name, address_line1, address_line2, city, district, phone,
-      created_at, paid_at, tracking_number, cargo_company,
+      created_at, paid_at, tracking_number, cargo_company, shipped_at, delivered_at,
       order_items(id, model_id, model_title, material, color_name, scale_percent, quantity, item_total, print_cost)
     `)
     .eq("id", orderId)

@@ -113,7 +113,8 @@ Görüntüleyiciye dosyayı vermek için `fetchModelViewUrl(id, { baseUrl: WEB_B
 - **Ödeme:** PayTR ödeme adresi WebView'e **ana belge** olarak yüklenir (iframe/`html` değil). Sonuç sayfası yakalama yalnız kendi host'umuzda geçerli. Kesin sonuç sunucu bildirimidir; mobil sonuca güvenmez. Detay: `docs/mobile/ARCHITECTURE.md` §4.
 - **`Animated` kullanma** (bu kurulumda animasyon kareleri ekrana yansımıyor / görüntü geride kalıyor). `ModelCard` örneğini izle: state + `requestAnimationFrame`. Yeni animasyonu önce cihazda dene.
 - **`profiles` üzerinde `.select("*")` / `.select()` yok.** `useProfile`'daki gibi açık kolon listesi. Telefon/bakiye istemciden okunamaz.
-- **Hassas yazma yok:** sipariş, ödeme, çekim, fotoğraf onayı yalnız sunucu API'siyle. Kimlikli API için `lib/api.ts` (`apiPost`).
+- **Hassas yazma yok:** sipariş, ödeme, çekim, fotoğraf onayı yalnız sunucu API'siyle. Kimlikli API için `lib/api.ts` (`apiPost`, `apiGet`, multipart için `apiPostForm` — Content-Type verme).
+- **Fotoğraf seçimi:** `expo-image-picker` (SDK 58 sürümü `~58.0.10`, `app.json` eklentisinde galeri izni metni). `expo install` api.expo.dev'e erişemezse sürümü `node_modules/expo/bundledNativeModules.json`'dan alıp `npm install <paket>@<sürüm> -w apps/mobile`. Örnek: `components/DisputeSection.tsx` (sipariş detayında Sorun bildir).
 - **Gizli sekmeler:** `(tabs)` altındaki detay ekranları `HIDDEN_TAB_OPTIONS` (`tabBarButton: () => null` + `display: "none"`). **`href: null` KULLANMA:** SDK 58'de gizli sekme odaktayken ana sayfaya geri atıyor; yeni detay ekranı eklerken aynı kalıp (`key={id}` sarmalayıcı + odakta unmount).
 - **Modal/galeri:** "açık mı" ile "hangi öğe" ayrı state; kaydırma/olay işleyicileri `visible`'ı asla açmasın.
 - **i18n:** her metin TR+EN; anahtarlar eşit. Dil değişimi `setAppLanguage` ile (kalıcı).

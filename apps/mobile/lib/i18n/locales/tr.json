@@ -276,7 +276,8 @@
     "confirmed": "Teslimatı onayladın. Teşekkürler!",
     "confirmConflict": "Bu sipariş zaten onaylanmış ya da henüz kargoda değil.",
     "confirmError": "Teslimat onaylanamadı. Lütfen tekrar dene.",
-    "printPhotos": "Baskı Fotoğrafları"
+    "printPhotos": "Baskı Fotoğrafları",
+    "autoConfirmNote": "Teslim Aldım'a basmazsanız ve sorun bildirmezseniz sipariş {{date}} tarihinde otomatik olarak teslim alınmış sayılır."
   },
   "printPhotos": {
     "realPrint": "Gerçek baskı",
@@ -333,5 +334,41 @@
     "errUsernameInvalid": "Kullanıcı adı 3-24 karakter olmalı; sadece harf, rakam ve alt çizgi.",
     "errUsernameTaken": "Bu kullanıcı adı alınmış.",
     "errSaveFailed": "Kaydedilemedi. Lütfen tekrar dene."
+  },
+  "dispute": {
+    "title": "Sorun bildir",
+    "desc": "Ürün hasarlı, yanlış ya da kargo elinize ulaşmadıysa bize fotoğrafla bildirin. Bildiriminiz incelenirken sipariş otomatik olarak teslim alınmış sayılmaz.",
+    "open": "Sorun bildir",
+    "reason": "Neden",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Ne oldu? (en az 10 karakter)",
+    "photos": "Fotoğraflar (isteğe bağlı, en çok {{max}}; JPG, PNG ya da WebP, her biri en çok 5 MB)",
+    "submit": "Gönder",
+    "cancel": "Vazgeç",
+    "adminNote": "Ekibimizin notu",
+    "openHint": "Bildiriminizi inceliyoruz; size e-postayla döneceğiz.",
+    "reasons": {
+      "damaged": "Hasarlı / kırık geldi",
+      "wrong_item": "Yanlış ürün ya da seçenek",
+      "quality": "Baskı kalitesi kötü",
+      "not_received": "Kargo elime ulaşmadı",
+      "other": "Diğer"
+    },
+    "statusLabels": {
+      "open": "İnceleniyor",
+      "resolved": "Çözüldü",
+      "rejected": "Reddedildi"
+    },
+    "errors": {
+      "INVALID_REASON": "Bir neden seçin.",
+      "INVALID_DESCRIPTION": "Açıklama 10–2000 karakter olmalı.",
+      "TOO_MANY_PHOTOS": "En çok 4 fotoğraf ekleyebilirsiniz.",
+      "INVALID_PHOTO_TYPE": "Yalnız JPG, PNG ya da WebP fotoğraf.",
+      "PHOTO_TOO_LARGE": "Her fotoğraf en çok 5 MB olabilir.",
+      "DISPUTE_EXISTS": "Bu sipariş için açık bir bildiriminiz zaten var.",
+      "NOT_ALLOWED": "Bu sipariş için artık sorun bildirilemiyor; lütfen hello@shapebazaar.com adresine yazın.",
+      "RATE_LIMITED": "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin.",
+      "generic": "Bildirim gönderilemedi. Lütfen tekrar deneyin."
+    }
   }
 }

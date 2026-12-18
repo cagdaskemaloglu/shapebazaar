@@ -76,7 +76,8 @@ node scripts/check-i18n.mjs             # TR/EN anahtar eşitliği (web + mobil)
 | Hesap silme | `app/api/account/delete`, `app/[locale]/account/delete`, mobil `app/account/*`, migration 009 |
 | Cron'lar | `apps/web/vercel.json` → `app/api/cron/{reset-print-jobs,scrub-order-pii,auto-confirm-delivery,delay-monitor}`; yetki `lib/cronAuth.ts` `isCronRequest` (`CRON_SECRET`) |
 | Mesafeli satış onayı | sürüm `packages/shared/src/legal.ts`, sayfa `app/[locale]/legal/distance-sales`, `payment/init` (400 `LEGAL_*`), `CartDrawer`, mobil `cart`/`checkout`, migration 023 |
-| Sorun bildir / otomatik teslim onayı | `app/api/orders/dispute`, `components/orders/DisputeSection.tsx`, `app/api/admin/disputes`, `components/admin/DisputesAdmin.tsx`, `lib/{disputes,deliveryPayout}.ts`, migration 024 |
+| Satıcı / veri sorumlusu bilgileri (yasal metinler) | `packages/shared/src/company.ts` (`COMPANY_INFO`; eksikse admin panelinde uyarı) |
+| Sorun bildir / otomatik teslim onayı | kurallar `packages/shared/src/disputes.ts`; web `app/api/orders/dispute`, `components/orders/DisputeSection.tsx`, mobil `components/DisputeSection.tsx`, `app/api/admin/disputes`, `components/admin/DisputesAdmin.tsx`, `lib/{disputes,deliveryPayout}.ts`, migration 024 |
 | Admin pazaryeri metrikleri | `admin_marketplace_metrics()` (026) → `api/admin/dashboard-data` → `components/admin/MarketplaceMetrics.tsx` |
 | Güvenlik başlıkları / CSP | `apps/web/next.config.ts` (`CSP` uygulanıyor; yeni dış kaynak buraya) |
 | Mobil ekranlar | `apps/mobile/app/` (`(tabs)`, `checkout`, `payment`, `account`, `auth`) |

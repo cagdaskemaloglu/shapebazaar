@@ -94,6 +94,7 @@
 | 024 | teslim zaman damgaları (`orders.shipped_at/delivered_at/delivery_confirmed_by` + tetikleyici + geriye dönük doldurma) + `order_disputes` + özel `dispute-photos` bucket'ı | **önce DB**, sonra kod. Sipariş takip sayfası `shipped_at`'i seçer, otomatik onay cron'u ve sorun bildir API'si yeni tablo/kolonlara bağlı |
 | 025 | `orders.delay_notified_at` + açık ödenmiş siparişler indeksi | **önce DB**, sonra kod (`cron/delay-monitor`) |
 | 026 | `admin_marketplace_metrics()` | **önce DB** (024'ten sonra), sonra kod. DB'siz yeni kodda admin raporlarında "metrikler yüklenemedi" görünür, gerisi çalışır |
+| 027 | Veri düzeltmesi: admin test hesabındaki kayıtsız 71,85 ₺ bakiye bir `admin_adjustment` hareketiyle deftere işlenir (bakiye değişmez; yalnız o hesap ve fark tam 71,85 iken, bir kez) | **bağımsız** (kod bağımlılığı yok). Sonra `security_audit.sql` SORGU 5 boş dönmeli |
 
 > **Faz B ikinci sprint deploy sırası:** 022 → 023 → 024 → 025 → 026 (canlıda) → kod deploy → **021** → `security_audit.sql`.
 

@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { useTranslations, useLocale } from "next-intl";
+import { companyLegalValues, fillPlaceholders } from "@shapebazaar/shared";
 
 export const metadata = {
   title: "Privacy Policy | ShapeBazaar",
@@ -16,6 +17,9 @@ interface PolicySection {
 export default function PrivacyPage() {
   const t      = useTranslations("privacy");
   const locale = useLocale();
+  // Veri sorumlusu / bölge bilgisi tek kaynaktan (packages/shared/src/company.ts); t.raw ICU'dan geçmediği için elle yerleştirilir
+  const company = companyLegalValues(locale);
+  const fill = (text: string) => fillPlaceholders(text, company);
   const sections = t.raw("sections") as PolicySection[];
 
   return (
@@ -46,11 +50,11 @@ export default function PrivacyPage() {
               <div key={i} className="mb-10">
                 <h2 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">{section.title}</h2>
                 {section.body?.map((paragraph, j) => (
-                  <p key={j} className="text-slate-600 dark:text-slate-300 leading-relaxed mb-3">{paragraph}</p>
+                  <p key={j} className="text-slate-600 dark:text-slate-300 leading-relaxed mb-3">{fill(paragraph)}</p>
                 ))}
                 {section.list && (
                   <ul className="list-disc pl-6 space-y-2 text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {section.list.map((item, j) => <li key={j}>{item}</li>)}
+                    {section.list.map((item, j) => <li key={j}>{fill(item)}</li>)}
                   </ul>
                 )}
                 {section.link && (
