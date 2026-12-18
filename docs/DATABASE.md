@@ -1,6 +1,7 @@
 # Veritabanı — şema, yetki modeli, migration'lar
 
 > Güncel: Ekim 2026. **Tek doğruluk kaynağı `supabase/migrations/`.** Canlı veritabanı geçmişte panelden elle büyütüldü; dosyalardan **sapmış olabilir** (ör. `orders` 28 kolon, `profiles.region`, `print_jobs.deadline` dosyalarda yoktu, `print_jobs` canlıda hiç yoktu). Şüphede `supabase/checks/security_audit.sql` çalıştır.
+> **18 Aralık 2026:** canlıda 016–020 uygulandı (o güne dek 016–018 de eksikti). Proje: `shapeBazaar` (`qlngvvbdwqnaezretjbt`, ap-southeast-2); hesaptaki diğer proje (`ambiencebureau`) bu uygulamayla ilgisiz. Denetim SORGU 1 artık her migration aşamasında hatasız çalışır (`run.sh` bunu da sınar). SORGU 5 `wallet_reconciliation()` yalnız service-role'e açık → SQL Editor'da (postgres) çalıştır, salt-okunur rolde yetki hatası verir.
 
 ## 1. Tablolar (özet; tam tanım migration'larda)
 | Tablo | Önemli kolonlar / notlar |
