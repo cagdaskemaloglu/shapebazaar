@@ -25,7 +25,7 @@
 
 ## 2. Yetki modeli (3 katman — hepsini birlikte düşün)
 1. **RLS politikaları** (satır düzeyi).
-2. **Kolon yetkileri** (`GRANT/REVOKE … (kolon)`): `print_jobs` UPDATE yalnız `status, printer_id, claimed_at, deadline`; `profiles` SELECT'te `phone` ve `wallet_balance` kapalı.
+2. **Kolon yetkileri** (`GRANT/REVOKE … (kolon)`): `profiles` SELECT'te `phone` ve `wallet_balance` kapalı. `print_jobs`'ta kullanıcının UPDATE yetkisi **yok** (019; önceden 008 `status, printer_id, claimed_at, deadline`'a izin veriyordu).
 3. **Tetikleyiciler** (`current_user IN ('anon','authenticated')` ise korur; service-role/cron/SQL Editor serbest): rol/bakiye/partner onayı, model yayın/sayaç/vitrin/sahiplik, puan taşıma, model silme.
 4. **Service-role** (Next.js API'leri): RLS'i aşar; hassas yazmaların tek yolu.
 
@@ -37,7 +37,7 @@
 | model_ratings | herkes | kendi + satın alma şartı | kendi (`user_id`/`model_id` sabit) | — |
 | orders | **yalnız kendi** | **YOK** | **YOK** | YOK |
 | order_items | alıcı (kendi siparişi), tasarımcı (kendi modeli) | **YOK** | YOK | YOK |
-| print_jobs | onaylı yazıcı: `available` + kendi | **YOK** | onaylı yazıcı (kolon kısıtlı) | YOK |
+| print_jobs | onaylı yazıcı: `available` + kendi | **YOK** | **YOK** (019; üstlen/baskıya al `api/partner/jobs/{claim,start-printing}`) | YOK |
 | print_photos | herkes: `approved`; yazıcı: kendi | **YOK** | YOK | YOK |
 | wallet_transactions | kendi | YOK | YOK | YOK |
 | withdrawal_requests | kendi; admin | **YOK** (RPC) | YOK | YOK |
@@ -84,6 +84,7 @@
 | 018 | `model-files` bucket'ı **private** + bilinen "herkes okur" politikalarını kaldırır | **önce KOD** (görüntüleyici imzalı adrese geçmiş olmalı), **sonra 018**. Ters sırada eski sürümde 3D görüntüleyici dosyayı yükleyemez |
 | 019 | yüklemede kaynak/hak beyanı (`models.source_*`, `rights_declared_at` + `protect_model_rights`) + `takedown_requests` + `resolve_takedown()` | **önce DB, HEMEN ardından kod.** 019'dan sonra eski yükleme formu beyansız insert yapar → reddedilir (yükleme hatası); yeni kod 019'suz çalışırsa insert bilinmeyen kolon hatası verir. İkisini art arda yapın |
 | 020 | kurumsal fatura kolonları (`orders.billing_*` + CHECK) | **önce DB**, sonra kod. Yeni `payment/init` fatura kolonlarını yalnız kurumsal siparişte yazar → 020'siz deploy'da bireysel ödemeler çalışır, kurumsal sipariş 500 verir |
+| 021 | `print_jobs`: `authenticated`/`anon` UPDATE yetkisi (008 kolon yetkisi dahil) ve `printjobs_partner_update` + elle eklenmiş diğer UPDATE politikaları kaldırılır. Üstlenme/baskıya alma yalnız sunucu API'si: bölge = yazıcının bölgesi, `deadline` sunucuda (48 saat; parti işinde `ship_by` daha geçse o) | **önce KOD** (yazıcı paneli `POST /api/partner/jobs/claim` ve `start-printing`'i çağıran sürüm), **sonra 021**. Ters sırada eski panelin "Üstlen"/"Baskıya Al" düğmeleri yetki hatası alır (iş alınamaz, veri bozulmaz). Kod tek başına zararsız: 021'den önce de API service-role ile yazar |
 **PayTR akışı** 008 + 009'a bağlıdır (`print_jobs.region`, `refund_pending`, `cancel_reason`).
 
 ## 6. Migration yazma kuralları

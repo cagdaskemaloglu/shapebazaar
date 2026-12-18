@@ -87,7 +87,11 @@ UNION ALL SELECT 'takedown_requests: RLS açık, kullanıcılar okuyamaz/yazamaz
              AND NOT has_function_privilege('authenticated', 'resolve_takedown(uuid,text,text,uuid)', 'EXECUTE') END
 UNION ALL SELECT 'models: yüklemede hak beyanı tetikleyicisi var (019)',
        CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
-            ELSE EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_model_rights' AND NOT tgisinternal) END;
+            ELSE EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_model_rights' AND NOT tgisinternal) END
+UNION ALL SELECT 'print_jobs: tarayıcı UPDATE edemez — yetki ve UPDATE/ALL politikası yok (021)',
+       NOT has_any_column_privilege('anon', 'public.print_jobs', 'UPDATE')
+       AND NOT has_any_column_privilege('authenticated', 'public.print_jobs', 'UPDATE')
+       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'print_jobs' AND cmd IN ('UPDATE', 'ALL'));
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check

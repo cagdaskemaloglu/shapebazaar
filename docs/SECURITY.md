@@ -11,7 +11,7 @@
 1. **Hassas yazmalar yalnızca service-role** (Next.js API). Kullanıcı rollerinin bu tablolarda INSERT/UPDATE/DELETE yetkisi yok.
 2. **Sunucuda yeniden hesaplama:** sepet tutarı `priceCart` ile (DB'deki fiyat/ağırlık); istemci toplamı sadece karşılaştırılır (`409 PRICE_CHANGED`).
 3. **Korunan kolonlar tetikleyiciyle** (rol, bakiye, partner onayı, yayın durumu, sayaçlar, vitrin, sahiplik, puan taşıma). `current_user` ile kullanıcı isteğini ayırır; `jsonb_populate_record` ile kolon adına bağımlı olmadan geri yazar.
-4. **Kolon düzeyi yetki:** `profiles` (telefon, bakiye kapalı), `print_jobs` (yalnız üstlenme kolonları).
+4. **Kolon düzeyi yetki:** `profiles` (telefon, bakiye kapalı). `print_jobs`'a kullanıcı hiç yazamaz (019; üstlenme/baskıya alma sunucu API'si).
 5. **SECURITY DEFINER fonksiyonlar kilitli** (`REVOKE … FROM PUBLIC, anon, authenticated`).
 6. **Ödeme bildirimi hash ile doğrulanır** (sabit zamanlı karşılaştırma), idempotent; başarı sayfaları güvenilmez sayılır.
 7. **Eksik/uyumsuz tutar siparişi "ödendi" yapmaz** (iade bekliyor).
@@ -37,6 +37,7 @@
 | Çerez politikası Google Analytics/Stripe'tan söz ediyordu (kodda yok) | yanlış beyan | çerez metni düzeltildi |
 | `reset-print-jobs` cron'u kimliksiz istemciyle çalışıyordu | güncellemeler RLS'e takılıp sessizce hiçbir şey yapmıyordu | admin client |
 | Yazıcı kendi `print_jobs` satırında `status`'u istediği değere çekebiliyordu (008 kolon yetkisi) | toplu siparişte kargosuz/fotoğrafsız `done` → kazanç | 015 tetikleyicisi: tarayıcıdan yalnız `available→claimed`, `claimed→printing`; `offered` satır değiştirilemez |
+| Yazıcı üstlenirken `deadline`'ı kendisi yazıyordu (008 kolon yetkisi) ve bölge kontrolü yoktu | PostgREST'le süreyi bir yıl sonraya yazıp işi havuza hiç döndürmemek (sipariş rehin); başka bölgenin işini üstlenmek | Aralık 2026: `POST /api/partner/jobs/claim` + `start-printing` (onaylı yazıcı, bölge eşleşmesi, durum koşullu güncelleme, süre sunucuda) + 019 (kullanıcı UPDATE yetkisi/politikası kaldırıldı) + denetim kontrolü |
 | **`model-files` bucket'ı canlıda public** (kod `getPublicUrl` kullanıyordu) | yayında olmayanlar dahil **her ücretli/lisanslı orijinal dosya** `…/object/public/model-files/<tasarımcı>/<model>.stl` ile indirilebiliyordu | Aralık 2026 (Faz A): görüntüleyici `api/models/view-url` (10 dk imzalı adres; yayında olmayan yalnız sahibine/admin'e, `canViewModelFile` testli) + 018 (bucket private) + denetim kontrolü |
 | İletişim formu girdiyi kaçışsız HTML'e gömüyor ve **formdaki adrese otomatik yanıt** gönderiyordu | bizim alan adımızdan herhangi bir adrese saldırganın yazdığı içerikle e-posta (spam/oltalama), Resend kotası | Faz A: otomatik yanıt kaldırıldı, HTML kaçışı, uzunluk sınırı, bal küpü alanı, IP başına 5 istek/10 dk |
 | Teslim onayında kazançlar ayrı ayrı yazılıyordu (durum önce `delivered`) | yarıda kesilirse kazanç kaybı / defter ≠ bakiye, tekrar deneme yolu yok | 016 `payout_order_delivery()` (tek işlem, `payout_key` tekil) |
@@ -73,9 +74,9 @@
 - Oran sınırlama: yalnız iletişim ve şikâyet formlarında ve **süreç içi** (`lib/rateLimit.ts`; sunucusuz ortamda her örneğin kendi sayacı → en iyi çaba). Ödeme başlatma, hesap silme, teklif vb. için kalıcı/dağıtık sınır (Upstash/Vercel WAF) Faz B'de. Supabase Auth'un yerleşik limitleri geçerli.
 - Aralık 2026: canlıda `security_audit.sql` sorgu 1 tümü `true` (011, 012 uygulanmış; 013–015 kontrolleri de `true`). Her migration'dan sonra yeniden çalıştır.
 - **18 Aralık 2026:** 016–020 canlıya uygulandı; SORGU 1 → 27/27 `true`, `model-files` bucket'ı artık özel. SORGU 5'te admin test hesabında 71,85 ₺ bakiye/hareket farkı (016 öncesi test siparişleri; gerçek kullanıcı parası değil, düzeltilmedi). SORGU 4 bulgusu: `model_files_auth_upload` politikası giriş yapmış herkesin `model-files`'a **herhangi bir klasöre** yüklemesine izin veriyor (kendi klasörü şartı yok; üzerine yazma/silme yok) → ileride `(storage.foldername(name))[1] = auth.uid()::text` şartı eklenmeli.
-- Yazıcı üstlendiği işte `deadline`'ı tarayıcıdan uzatabilir (008 kolon yetkisi) → `reset-print-jobs` işi geç geri alır. Toplu siparişte asıl tarih `ship_by` (yazıcı yazamaz); gerekirse üstlenme/baskıya alma da sunucu API'sine taşınmalı.
 - **CSP kaynak yönergeleri yalnız raporlanıyor** (`Content-Security-Policy-Report-Only`). Canlıda tarayıcı konsolunda ihlal görülmezse `next.config.ts`'te `CSP_REPORT_ONLY` içeriği `CSP_ENFORCED`'a taşınmalı. `script-src 'unsafe-inline'` nonce'a geçilene kadar kalır.
 - Lisans beyanı tasarımcının **beyanıdır**; platform kaynağı doğrulamıyor. Şikâyet gelince admin karar verir (`takedown_requests`); tekrar ihlal sayısı panelde görünür, otomatik hesap kapatma yok.
 - Şikâyet formu herkese açık (giriş yok): IP başına saatte 5 + bal küpü, süreç içi sınır (en iyi çaba).
+- Yazıcı üstlenme/baskıya alma sunucuda (021); tarayıcının `print_jobs` yazma yetkisi yok. **021 canlıya uygulanana kadar** eski 008 kolon yetkisi duruyor (deadline uzatılabilir).
 - CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor. **Dikkat:** secret'lar düzeltilirse iş akışı main'e push'ta tüm yeni migration'ları sırayla uygular — 018'in "önce kod" kuralı bozulur (kısa süre). Staging + onay adımı Faz B'de.
 - **Uygulama CI'ı (`.github/workflows/ci.yml`)** her push'ta testleri, tip denetimini, `next build`'i, mobil `tsc`'yi ve SQL testlerini çalıştırır; lint hataları engeller (React Compiler önerileri uyarı).
