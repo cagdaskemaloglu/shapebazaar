@@ -78,7 +78,11 @@ UNION ALL SELECT 'wallet_transactions: teslim kazancı tekil indeksi + payout_or
 UNION ALL SELECT 'admin_order_stats(): kullanıcılar çağıramaz (017)',
        CASE WHEN to_regprocedure('admin_order_stats()') IS NULL THEN NULL
             ELSE NOT has_function_privilege('anon', 'admin_order_stats()', 'EXECUTE')
-             AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END;
+             AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END
+UNION ALL SELECT 'print_jobs: tarayıcı UPDATE edemez — yetki ve UPDATE/ALL politikası yok (019)',
+       NOT has_any_column_privilege('anon', 'public.print_jobs', 'UPDATE')
+       AND NOT has_any_column_privilege('authenticated', 'public.print_jobs', 'UPDATE')
+       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'print_jobs' AND cmd IN ('UPDATE', 'ALL'));
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check

@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback } from "react";
 import { PrinterMachinesPanel } from "@/components/partner/PrinterMachinesPanel";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/utils";
 import {
   Package, CheckCircle, Printer, ChevronDown, ChevronUp,
@@ -164,6 +163,8 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
   const [earnings,        setEarnings]        = useState(0);
   const [loading,         setLoading]         = useState(true);
   const [claiming,        setClaiming]        = useState<string | null>(null);
+  const [starting,        setStarting]        = useState<string | null>(null);
+  const [jobMsg,          setJobMsg]          = useState<string>("");
   const [expanded,        setExpanded]        = useState<Set<string>>(new Set());
   const [shippingJobId,   setShippingJobId]   = useState<string | null>(null);
   const [photoWarningJobId, setPhotoWarningJobId] = useState<string | null>(null);
@@ -221,17 +222,37 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
+  /** Sunucu yanıt koduna göre kullanıcıya gösterilecek mesaj (iş alınmış, bölge dışı, süre dolmuş…) */
+  function jobErrorMessage(code: string | undefined): string {
+    switch (code) {
+      case "JOB_TAKEN":       return t("jobErrors.taken");
+      case "REGION_MISMATCH": return t("jobErrors.region");
+      case "ORDER_CLOSED":    return t("jobErrors.orderClosed");
+      case "CLAIM_EXPIRED":   return t("jobErrors.expired");
+      default:                return t("jobErrors.failed");
+    }
+  }
+
+  /** Yazıcı işi eylemi (üstlen / baskıya al): süre, bölge ve durum kontrolü sunucuda (`/api/partner/jobs/*`) */
+  async function postJobAction(path: "claim" | "start-printing", jobId: string): Promise<boolean> {
+    setJobMsg("");
+    const res = await fetch(`/api/partner/jobs/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId }),
+    }).catch(() => null);
+    if (res?.ok) return true;
+    const body = res ? await res.json().catch(() => ({})) : {};
+    setJobMsg(jobErrorMessage(body.code));
+    return false;
+  }
+
   async function claimJob(jobId: string) {
     setClaiming(jobId);
-    const supabase = createClient();
-    const deadline = new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString();
-    await supabase
-      .from("print_jobs")
-      .update({ status: "claimed", printer_id: userId, claimed_at: new Date().toISOString(), deadline })
-      .eq("id", jobId).eq("status", "available");
-    await fetchAll();
+    const ok = await postJobAction("claim", jobId);
+    await fetchAll(!ok);
     setClaiming(null);
-    setTab("mine");
+    if (ok) setTab("mine");
   }
 
   /** Parti teklifini kabul et / reddet (sunucu API'si; teklif başka yazıcıya geçebilir) */
@@ -253,14 +274,10 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
   }
 
   async function startPrinting(jobId: string) {
-    const supabase = createClient();
-    // Baskıya alındığında 48 saatlik yeni deadline set et
-    const newDeadline = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
-    await supabase
-      .from("print_jobs")
-      .update({ status: "printing", deadline: newDeadline })
-      .eq("id", jobId);
-    await fetchAll();
+    setStarting(jobId);
+    await postJobAction("start-printing", jobId);
+    await fetchAll(true);
+    setStarting(null);
   }
 
   async function completeJob(jobId: string, trackingNumber: string, cargoCompany: string) {
@@ -464,6 +481,12 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
         ))}
       </div>
 
+      {jobMsg && tab !== "machines" && (
+        <div role="alert" className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
+          {jobMsg}
+        </div>
+      )}
+
       {/* Liste */}
       {tab === "machines" ? (
         <PrinterMachinesPanel userId={userId} />
@@ -563,9 +586,9 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
                       </button>
                     )}
                     {isMine && job.status === "claimed" && (
-                      <button onClick={() => startPrinting(job.id)}
-                        className="text-xs px-3 py-1.5 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors">
-                        {t("startPrint")}
+                      <button onClick={() => startPrinting(job.id)} disabled={starting === job.id}
+                        className="text-xs px-3 py-1.5 bg-purple-500 text-white rounded-lg hover:bg-purple-600 disabled:opacity-50 transition-colors">
+                        {starting === job.id ? "…" : t("startPrint")}
                       </button>
                     )}
                     {isMine && job.status === "printing" && (

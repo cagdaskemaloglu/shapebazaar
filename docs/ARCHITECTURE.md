@@ -8,7 +8,7 @@
                  ├──► Web API  (Next.js /api, Vercel)─┤
  Web (Next.js) ──┘   cookie                           ├──► PayTR  (ödeme, iade)
         │                                             └──► Resend (e-posta)
-        └──► Supabase doğrudan (anon anahtar + RLS): okuma ve KISITLI yazma (profil, model düzenleme, yazıcı "üstlen")
+        └──► Supabase doğrudan (anon anahtar + RLS): okuma ve KISITLI yazma (profil, model düzenleme, yazıcı makineleri)
  Vercel Cron ──► /api/cron/*  ·  GitHub Actions ──► supabase db push (CI, secret'lar düzeltilecek)
 ```
 **İki yazma yolu var ve ayrımı önemli:** (a) *tarayıcı/mobil → Supabase doğrudan*: RLS + kolon yetkileri + tetikleyicilerle sınırlı; (b) *istemci → Next.js API → service-role*: para, sipariş, yazıcı işi, fotoğraf, cüzdan gibi her hassas yazma burada.
@@ -46,7 +46,7 @@
 7. **PayTR bildirimi** `POST /api/payment/callback`: hash doğrulanır → `decideCallbackAction`: `MARK_PAID` (koşullu `pending→paid`; e-posta; `print_jobs` UPSERT), `MARK_FAILED` (iptal), `FLAG_REFUND` (eksik tutar / iptalden sonra ödeme → `refund_pending`), `IGNORE` (tekrar). Geçici hata → `OK` dönülmez, PayTR yeniden dener.
 
 ### 4.2 Yazıcı akışı
-Yazıcı (onaylı, bölge eşleşen) havuzdan işi **üstlenir** (tarayıcıdan `print_jobs` güncellemesi; kolon yetkileri yalnızca `status, printer_id, claimed_at, deadline`'a izin verir) → **baskıya alır** (`printing`) → her ürün için **≥2 fotoğraf yükler** (`/api/partner/photos`; tarayıcı 1600/640 px JPEG'e küçültür, EXIF atılır) → admin ≥2'sini **onaylar** → yazıcı kargo bilgisini girer (`/api/partner/jobs/ship`: fotoğraf kapısı sunucuda zorunlu; iş `done`, sipariş `shipped`). Süresi dolan işler cron ile havuza döner. Fotoğraf kuralı yalnızca `photos_required = true` işlerde (008'den sonra açılanlar).
+Yazıcı (onaylı, bölge eşleşen) havuzdan işi **üstlenir** (`POST /api/partner/jobs/claim`: onaylı yazıcı, iş bölgesi = yazıcı bölgesi, `status='available'` koşullu güncelleme → yarışta biri kazanır, diğeri 409; süre sunucuda 48 saat) → **baskıya alır** (`POST /api/partner/jobs/start-printing`: yalnız sahibi, `claimed`'dan; süre yeniden 48 saat, parti işinde `ship_by` daha geçse o). Kullanıcı `print_jobs`'a doğrudan yazamaz (019) → her ürün için **≥2 fotoğraf yükler** (`/api/partner/photos`; tarayıcı 1600/640 px JPEG'e küçültür, EXIF atılır) → admin ≥2'sini **onaylar** → yazıcı kargo bilgisini girer (`/api/partner/jobs/ship`: fotoğraf kapısı sunucuda zorunlu; iş `done`, sipariş `shipped`). Süresi dolan işler cron ile havuza döner. Fotoğraf kuralı yalnızca `photos_required = true` işlerde (008'den sonra açılanlar).
 
 ### 4.3 Fotoğraf ve vitrin
 Fotoğraflar `pending` doğar; admin panelinde onaylar/siler, ürün başına **tek vitrin** seçer (`models.showcase_*`, tetikleyici onay kalkınca/silinince temizler). Onaylılar ürün sayfasında galeri olur (web + mobil); alıcı kendi siparişinin fotoğraflarını sipariş detayında görür. Kartta vitrin fotoğrafı sol üstte mini buton → basınca görsel alanı çevrilir, buton "3D"ye döner (web CSS 3B, mobil state+rAF). Medya çerçevesi 4:3, `contain`.

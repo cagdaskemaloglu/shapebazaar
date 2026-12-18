@@ -882,6 +882,13 @@
       "expired": "This offer has expired.",
       "failed": "Could not complete the action. Please try again."
     },
+    "jobErrors": {
+      "taken": "Another printer just took this job.",
+      "region": "This job is not in your region.",
+      "orderClosed": "This order has been cancelled.",
+      "expired": "Your claim has expired; the job is returning to the pool.",
+      "failed": "Something went wrong. Please try again."
+    },
     "loading": "Loading…",
     "downloadError": "Download error",
     "downloadLinksError": "Could not fetch download links. Please try again.",
