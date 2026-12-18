@@ -11,13 +11,16 @@ type Filter = (r: Row) => boolean;
 export interface FakeCall { table: string; op: Op; values?: unknown; matched: number }
 export interface FakeOptions {
   rpc?: Record<string, (args: Record<string, unknown>) => { data?: unknown; error?: { message: string } | null }>;
-  failOn?: (table: string, op: Op) => boolean;
+  /** true → genel hata; nesne → o hata (ör. `{ code: "23505" }` tekil ihlali) */
+  failOn?: (table: string, op: Op) => boolean | { message: string; code?: string };
   users?: Record<string, { email: string }>;
+  failStorage?: (bucket: string, op: "upload") => boolean;
 }
 
 export function createFakeSupabase(tables: Record<string, Row[]>, opts: FakeOptions = {}) {
   const calls: FakeCall[] = [];
   const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
+  const storage: Record<string, Record<string, { data: unknown; contentType?: string }>> = {};
 
   function from(table: string) {
     tables[table] ??= [];
@@ -54,7 +57,8 @@ export function createFakeSupabase(tables: Record<string, Row[]>, opts: FakeOpti
     };
 
     function run(): { data: unknown; error: { message: string } | null } {
-      if (opts.failOn?.(table, op)) return { data: null, error: { message: `fake ${op} error on ${table}` } };
+      const fail = opts.failOn?.(table, op);
+      if (fail) return { data: null, error: typeof fail === "object" ? fail : { message: `fake ${op} error on ${table}` } };
       const rows = tables[table];
       const match = (r: Row) => filters.every((f) => f(r));
       let result: Row[] = [];
@@ -103,6 +107,30 @@ export function createFakeSupabase(tables: Record<string, Row[]>, opts: FakeOpti
       const r = h ? h(args) : { error: { message: `no fake rpc ${fn}` } };
       return Promise.resolve({ data: r.data ?? null, error: r.error ?? null });
     },
+    storage: {
+      from(bucket: string) {
+        storage[bucket] ??= {};
+        const files = storage[bucket];
+        return {
+          async upload(path: string, data: unknown, o?: { contentType?: string; upsert?: boolean }) {
+            if (opts.failStorage?.(bucket, "upload")) return { data: null, error: { message: "fake upload error" } };
+            if (files[path] && !o?.upsert) return { data: null, error: { message: "The resource already exists" } };
+            files[path] = { data, contentType: o?.contentType };
+            return { data: { path }, error: null };
+          },
+          async remove(paths: string[]) {
+            for (const p of paths) delete files[p];
+            return { data: paths.map((name) => ({ name })), error: null };
+          },
+          async createSignedUrls(paths: string[], ttl: number) {
+            return { data: paths.map((p) => ({ path: p, signedUrl: `https://fake.storage/${bucket}/${p}?ttl=${ttl}`, error: null })), error: null };
+          },
+          async createSignedUrl(path: string, ttl: number) {
+            return { data: { signedUrl: `https://fake.storage/${bucket}/${path}?ttl=${ttl}` }, error: null };
+          },
+        };
+      },
+    },
     auth: {
       admin: {
         getUserById: async (id: string) => ({ data: { user: opts.users?.[id] ? { id, ...opts.users[id] } : null }, error: null }),
@@ -110,5 +138,5 @@ export function createFakeSupabase(tables: Record<string, Row[]>, opts: FakeOpti
     },
   };
 
-  return { client, tables, calls, rpcCalls };
+  return { client, tables, calls, rpcCalls, storage };
 }

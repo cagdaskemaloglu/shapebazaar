@@ -13,6 +13,7 @@ import { PrintPhotosAdmin } from "@/components/admin/PrintPhotosAdmin";
 import { CatalogAdmin } from "@/components/admin/CatalogAdmin";
 import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
 import { TakedownsAdmin } from "@/components/admin/TakedownsAdmin";
+import { DisputesAdmin } from "@/components/admin/DisputesAdmin";
 
 interface OrderItem {
   id: string;
@@ -117,7 +118,7 @@ export function AdminDashboardClient() {
   const tFree = useTranslations("modelsPage");
   const tPhotos = useTranslations("printPhotos");
   const tRefunds = useTranslations("refunds");
-  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "test">("models");
+  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "disputes" | "test">("models");
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [pendingModels,   setPendingModels]   = useState<PendingModel[]>([]);
   const [pendingPartners, setPendingPartners] = useState<PendingPartner[]>([]);
@@ -383,6 +384,7 @@ export function AdminDashboardClient() {
             { id: "catalog",     label: tPhotos("tabCatalog")                            },
             { id: "refunds",     label: tRefunds("tab")                                  },
             { id: "takedowns",   label: t("takedownsTab")                                },
+            { id: "disputes",    label: t("disputesTab")                                 },
             { id: "reports",     label: t("reportsTab")                                  },
             { id: "test",        label: "🧪 Test Siparişi", highlight: true            },
           ].map((t) => (
@@ -812,6 +814,7 @@ export function AdminDashboardClient() {
             {tab === "catalog" && <CatalogAdmin />}
             {tab === "refunds" && <RefundsAdmin />}
             {tab === "takedowns" && <TakedownsAdmin locale={locale} />}
+            {tab === "disputes" && <DisputesAdmin locale={locale} />}
 
             {tab === "test" && (
               <div className="max-w-xl">

@@ -452,7 +452,8 @@
     "in_print": "In Print",
     "shipped": "Shipped",
     "delivered": "Delivered",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "refunded": "Refunded"
   },
   "orderTracking": {
     "title": "Order Tracking",
@@ -482,7 +483,8 @@
     "confirmDeliveryTitle": "Have you received your order?",
     "confirmDeliveryDesc": "Confirm once you've received the item — this releases the earnings to the printer partner and designer.",
     "confirmDeliveryButton": "Confirm Delivery",
-    "deliveredConfirmed": "You've confirmed delivery. Thank you!"
+    "deliveredConfirmed": "You've confirmed delivery. Thank you!",
+    "autoConfirmNote": "If you don't press Confirm Delivery or report a problem, the order is automatically marked as delivered on {date}."
   },
   "admin": {
     "title": "Admin Panel",
@@ -559,7 +561,8 @@
     "loadMore": "Load more",
     "loadingMore": "Loading…",
     "takedownsTab": "Reports",
-    "billingCorporate": "Company invoice"
+    "billingCorporate": "Company invoice",
+    "disputesTab": "Problems"
   },
   "rating": {
     "title": "Reviews",
@@ -1369,7 +1372,7 @@
       },
       "s7": {
         "title": "7. Defective products",
-        "body": "If the product is defective you may use your rights under Article 11 of Consumer Protection Law No. 6502 (withdrawal from the contract, price reduction, free repair or replacement with a non-defective equivalent). Contact us with photos via \"Report a problem\" on your order page or at hello@shapebazaar.com."
+        "body": "If the product is defective you may use your rights under Article 11 of Consumer Protection Law No. 6502 (withdrawal from the contract, price reduction, free repair or replacement with a non-defective equivalent). Contact us with photos via \"Report a problem\" on your order page or at hello@shapebazaar.com. If you neither confirm delivery nor report a problem within 7 days of shipment, the order is treated as delivered; your statutory rights regarding defects are not affected."
       },
       "s8": {
         "title": "8. Complaints and disputes",
@@ -1411,5 +1414,60 @@
       }
     },
     "privacyLink": "Privacy Policy"
+  },
+  "dispute": {
+    "title": "Report a problem",
+    "desc": "If the product is damaged, wrong or the parcel did not reach you, tell us with photos. While we review it, the order is not automatically marked as delivered.",
+    "open": "Report a problem",
+    "reason": "Reason",
+    "description": "Description",
+    "descriptionPlaceholder": "What happened? (at least 10 characters)",
+    "photos": "Photos (optional, up to {max}; JPG, PNG or WebP, max 5 MB each)",
+    "submit": "Send",
+    "cancel": "Cancel",
+    "adminNote": "Note from our team",
+    "openHint": "We are reviewing your report and will reply by e-mail.",
+    "reasons": {
+      "damaged": "Arrived damaged / broken",
+      "wrong_item": "Wrong product or option",
+      "quality": "Poor print quality",
+      "not_received": "Parcel not received",
+      "other": "Other"
+    },
+    "statusLabels": {
+      "open": "Under review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "INVALID_REASON": "Choose a reason.",
+      "INVALID_DESCRIPTION": "Description must be 10–2000 characters.",
+      "TOO_MANY_PHOTOS": "You can add up to 4 photos.",
+      "INVALID_PHOTO_TYPE": "JPG, PNG or WebP photos only.",
+      "PHOTO_TOO_LARGE": "Each photo can be at most 5 MB.",
+      "DISPUTE_EXISTS": "You already have an open report for this order.",
+      "NOT_ALLOWED": "Problems can no longer be reported for this order; please write to hello@shapebazaar.com.",
+      "RATE_LIMITED": "Too many attempts. Please try again later.",
+      "generic": "The report could not be sent. Please try again."
+    }
+  },
+  "disputesAdmin": {
+    "hint": "Buyers' problem reports. While a report is open, the order is not auto-confirmed (no payouts). \"Resolve\" or \"Reject\" only closes the report; if money must be returned, use the refund flow in the Orders tab.",
+    "empty": "No open problem reports.",
+    "notePlaceholder": "Note shown to the buyer (required to reject)",
+    "resolve": "Resolve",
+    "reject": "Reject",
+    "confirmResolve": "Close this report as resolved?",
+    "confirmReject": "Reject this report? If the order is shipped, automatic delivery confirmation becomes possible again.",
+    "done": "Saved.",
+    "failed": "Action failed",
+    "noteRequired": "Write a note to the buyer when rejecting.",
+    "recent": "Recently closed",
+    "refundPending": "Refund pending",
+    "statusLabels": {
+      "open": "Under review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    }
   }
 }

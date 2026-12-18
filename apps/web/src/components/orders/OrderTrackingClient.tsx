@@ -8,6 +8,8 @@ import {
   Copy, Check, MapPin, ArrowLeft, Loader2
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import { AUTO_CONFIRM_DAYS, canOpenDispute } from "@/lib/disputes";
+import { DisputeSection } from "@/components/orders/DisputeSection";
 
 const STATUS_STEPS = ["pending", "paid", "in_print", "shipped", "delivered"] as const;
 
@@ -26,6 +28,8 @@ interface Order {
   paid_at: string | null;
   tracking_number: string | null;
   cargo_company: string | null;
+  shipped_at?: string | null;   // 024
+  delivered_at?: string | null; // 024
 }
 
 interface OrderItem {
@@ -191,6 +195,11 @@ export function OrderTrackingClient({ order, items, locale }: Props) {
             <Package size={14} className="text-[#10B981]" /> {t("confirmDeliveryTitle")}
           </h2>
           <p className="text-xs text-[var(--text-tertiary)] mb-3">{t("confirmDeliveryDesc")}</p>
+          {order.shipped_at && (
+            <p className="text-xs text-[var(--text-tertiary)] mb-3">
+              {t("autoConfirmNote", { date: formatDate(new Date(Date.parse(order.shipped_at) + AUTO_CONFIRM_DAYS * 86_400_000).toISOString()) })}
+            </p>
+          )}
           {confirmError && <p className="text-xs text-red-600 mb-3">{confirmError}</p>}
           <button
             onClick={confirmDelivery}
@@ -208,6 +217,11 @@ export function OrderTrackingClient({ order, items, locale }: Props) {
           <CheckCircle size={16} className="text-[#10B981]" />
           <span className="text-sm text-[var(--text-primary)]">{t("deliveredConfirmed")}</span>
         </div>
+      )}
+
+      {(status === "shipped" || status === "delivered") && (
+        <DisputeSection orderId={order.id} locale={locale}
+          canReport={canOpenDispute({ status, delivered_at: order.delivered_at ?? null })} />
       )}
 
       {/* Ürünler */}

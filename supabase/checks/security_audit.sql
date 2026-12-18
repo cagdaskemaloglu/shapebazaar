@@ -96,7 +96,13 @@ UNION ALL SELECT 'model-files: yükleme yalnız kendi klasörüne — klasör ş
        NOT EXISTS (SELECT 1 FROM pg_policies
                     WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('INSERT', 'ALL')
                       AND coalesce(with_check, qual, '') LIKE '%model-files%'
-                      AND coalesce(with_check, qual, '') NOT LIKE '%foldername%');
+                      AND coalesce(with_check, qual, '') NOT LIKE '%foldername%')
+UNION ALL SELECT 'order_disputes: RLS açık, kullanıcı yazamaz, anon okuyamaz; dispute-photos özel (024)',
+       CASE WHEN to_regclass('public.order_disputes') IS NULL THEN NULL
+            ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.order_disputes'))
+             AND NOT has_table_privilege('authenticated', 'public.order_disputes', 'INSERT,UPDATE,DELETE')
+             AND NOT has_table_privilege('anon', 'public.order_disputes', 'SELECT,INSERT,UPDATE,DELETE')
+             AND coalesce((SELECT NOT public FROM storage.buckets WHERE id = 'dispute-photos'), false) END;
 
 -- SORGU 2: Hassas tablolardaki TÜM politikalar (elle eklenmiş / beklenmedik politika var mı diye gözle)
 SELECT tablename, policyname, cmd, qual AS using_ifadesi, with_check
