@@ -81,7 +81,7 @@ UNION ALL SELECT 'admin_order_stats(): kullanıcılar çağıramaz (017)',
              AND NOT has_function_privilege('authenticated', 'admin_order_stats()', 'EXECUTE') END
 UNION ALL SELECT 'takedown_requests: RLS açık, kullanıcılar okuyamaz/yazamaz; resolve_takedown() yalnız service-role (019)',
        CASE WHEN to_regclass('public.takedown_requests') IS NULL THEN NULL
-            ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.takedown_requests'::regclass)
+            ELSE (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.takedown_requests'))
              AND NOT has_table_privilege('anon', 'public.takedown_requests', 'SELECT,INSERT,UPDATE,DELETE')
              AND NOT has_table_privilege('authenticated', 'public.takedown_requests', 'SELECT,INSERT,UPDATE,DELETE')
              AND NOT has_function_privilege('authenticated', 'resolve_takedown(uuid,text,text,uuid)', 'EXECUTE') END
