@@ -47,10 +47,9 @@ jobs:
         working-directory: apps/mobile
         run: npx tsc --noEmit -p tsconfig.json
 
-      # Lint borcu var (eski dosyalarda ~70 hata, docs/STARTUP-PLANI.md Faz B). Kapanana kadar engellemez.
-      - name: Web lint (bilgi amaçlı)
+      # Hatalar engeller; React Compiler önerileri uyarı (apps/web/eslint.config.mjs)
+      - name: Web lint
         working-directory: apps/web
-        continue-on-error: true
         run: npm run lint
 
   database:

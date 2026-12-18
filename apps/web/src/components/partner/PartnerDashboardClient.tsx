@@ -453,7 +453,7 @@ export function PartnerDashboardClient({ userId }: { userId: string }) {
           { id: "history", label: `${t("history")} (${completedJobs.length})`  },
           { id: "machines", label: t("machinesTab") },
         ].map((tb) => (
-          <button key={tb.id} onClick={() => setTab(tb.id as any)}
+          <button key={tb.id} onClick={() => setTab(tb.id as typeof tab)}
             className={`px-4 py-2 rounded-lg text-sm transition-all ${
               tab === tb.id
                 ? "bg-[rgba(255,107,53,0.1)] text-[#FF6B35] font-medium"

@@ -4,7 +4,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Package, Users, Upload, CheckCircle, XCircle,
   Eye, FlaskConical, ChevronDown, ChevronUp, Plus
@@ -12,6 +12,7 @@ import {
 import { PrintPhotosAdmin } from "@/components/admin/PrintPhotosAdmin";
 import { CatalogAdmin } from "@/components/admin/CatalogAdmin";
 import { RefundsAdmin } from "@/components/admin/RefundsAdmin";
+import { TakedownsAdmin } from "@/components/admin/TakedownsAdmin";
 
 interface OrderItem {
   id: string;
@@ -49,6 +50,10 @@ interface OrderRow {
   created_at: string;
   city: string | null;
   recipient_name: string | null;
+  billing_type?: string | null;
+  billing_company?: string | null;
+  billing_tax_id?: string | null;
+  billing_tax_office?: string | null;
   buyer: { full_name: string | null } | null;
   items: OrderItem[];
   print_job_status?: string | null;
@@ -108,10 +113,11 @@ const EMPTY_STATS: AdminStats = {
 
 export function AdminDashboardClient() {
   const t     = useTranslations("admin");
+  const locale = useLocale();
   const tFree = useTranslations("modelsPage");
   const tPhotos = useTranslations("printPhotos");
   const tRefunds = useTranslations("refunds");
-  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "test">("models");
+  const [tab,             setTab]             = useState<"models" | "partners" | "orders" | "reports" | "withdrawals" | "photos" | "catalog" | "refunds" | "takedowns" | "test">("models");
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [pendingModels,   setPendingModels]   = useState<PendingModel[]>([]);
   const [pendingPartners, setPendingPartners] = useState<PendingPartner[]>([]);
@@ -376,10 +382,11 @@ export function AdminDashboardClient() {
             { id: "photos",      label: `${tPhotos("tabPhotos")} (${pendingPhotoCount})`    },
             { id: "catalog",     label: tPhotos("tabCatalog")                            },
             { id: "refunds",     label: tRefunds("tab")                                  },
+            { id: "takedowns",   label: t("takedownsTab")                                },
             { id: "reports",     label: t("reportsTab")                                  },
             { id: "test",        label: "🧪 Test Siparişi", highlight: true            },
           ].map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id as any)}
+            <button key={t.id} onClick={() => setTab(t.id as typeof tab)}
               className={`px-4 py-2 rounded-lg text-sm transition-all ${
                 tab === t.id
                   ? t.highlight
@@ -577,6 +584,11 @@ export function AdminDashboardClient() {
                             {o.city ? ` · ${o.city}` : ""}
                             {o.items.length > 0 ? ` · ${t("items", { count: o.items.length })}` : ""}
                           </div>
+                          {o.billing_type === "corporate" && (
+                            <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                              {t("billingCorporate")}: {o.billing_company} · {o.billing_tax_id} · {o.billing_tax_office}
+                            </div>
+                          )}
                         </div>
 
                         <div className="text-sm font-semibold text-[#FF6B35] shrink-0">{formatPrice(o.total_amount)}</div>
@@ -677,7 +689,7 @@ export function AdminDashboardClient() {
                           <div className="text-sm text-[var(--text-secondary)]">{w.full_name}</div>
                           <div className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5">{w.iban}</div>
                           <div className="text-xs text-[var(--text-tertiary)]">
-                            {(w.user as any)?.full_name} · {new Date(w.created_at).toLocaleDateString("tr-TR")}
+                            {w.user?.full_name} · {new Date(w.created_at).toLocaleDateString("tr-TR")}
                           </div>
                           {w.admin_note && (
                             <div className="text-xs text-red-500 mt-1">{t("note", { note: w.admin_note })}</div>
@@ -799,13 +811,14 @@ export function AdminDashboardClient() {
             {tab === "photos"  && <PrintPhotosAdmin onPendingCount={setPendingPhotoCount} />}
             {tab === "catalog" && <CatalogAdmin />}
             {tab === "refunds" && <RefundsAdmin />}
+            {tab === "takedowns" && <TakedownsAdmin locale={locale} />}
 
             {tab === "test" && (
               <div className="max-w-xl">
                 <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900 rounded-2xl p-4 mb-5 flex gap-3">
                   <FlaskConical size={16} className="text-purple-500 shrink-0 mt-0.5" />
                   <div className="text-sm text-purple-700 dark:text-purple-400">
-                    Bu araç gerçek bir ödeme olmaksızın test siparişi oluşturur. Sipariş direkt "Ödendi" statüsünde açılır ve yazıcı ortağı havuzuna düşer.
+                    Bu araç gerçek bir ödeme olmaksızın test siparişi oluşturur. Sipariş direkt “Ödendi” statüsünde açılır ve yazıcı ortağı havuzuna düşer.
                   </div>
                 </div>
 
@@ -871,7 +884,7 @@ export function AdminDashboardClient() {
                         <input
                           type="text"
                           placeholder={f.placeholder}
-                          value={(testForm as any)[f.key]}
+                          value={String(testForm[f.key as keyof typeof testForm] ?? "")}
                           onChange={(e) => setTestForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
                           className="w-full h-10 px-3 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--text-primary)] outline-none focus:border-[#FF6B35] transition-colors placeholder:text-[var(--text-tertiary)]"
                         />

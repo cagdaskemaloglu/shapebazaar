@@ -35,7 +35,7 @@ npx expo install <paket>                # YALNIZ tek paket kur; `expo install --
 # supabase/migrations/*.sql → Supabase SQL Editor'da (ya da CI ile) çalıştır; sonra supabase/checks/security_audit.sql
 bash supabase/tests/run.sh              # migration'lar geçici PostgreSQL 16'da (iki kez) + SQL testleri + denetim (canlıya dokunmaz)
 # Kök
-npm test                                # packages/shared birim testleri (vitest)
+npm test                                # packages/shared + apps/web birim/route testleri (vitest)
 node scripts/check-i18n.mjs             # TR/EN anahtar eşitliği (web + mobil)
 # CI: .github/workflows/ci.yml her push'ta hepsini + next build + mobil tsc çalıştırır
 ```
@@ -70,6 +70,9 @@ node scripts/check-i18n.mjs             # TR/EN anahtar eşitliği (web + mobil)
 | Cüzdan / çekim | `app/api/wallet/withdraw`, `app/api/admin/withdrawals/update`, `lib/iban.ts` |
 | Teslim onayı + kazanç dağıtımı | `app/api/orders/confirm-delivery` → `payout_order_delivery()` (016, tek işlem) |
 | Model dosyasına erişim (görüntüleyici) | `app/api/models/view-url` (imzalı adres), kural `packages/shared/src/storage` `canViewModelFile`; bucket private (018) |
+| Lisans beyanı / şikâyet (takedown) | yükleme formu `components/upload`, `app/api/takedown`, `app/[locale]/report`, `app/api/admin/takedowns`, `components/admin/TakedownsAdmin.tsx`, migration 019 |
+| Kurumsal fatura | `packages/shared/src/billing.ts` (`parseBilling`, VKN/TCKN), `payment/init`, `CartDrawer`, migration 020 |
+| Route testleri (sahte Supabase) | `apps/web/src/test/fakeSupabase.ts`, `apps/web/src/app/api/**/route.test.ts` |
 | Hesap silme | `app/api/account/delete`, `app/[locale]/account/delete`, mobil `app/account/*`, migration 009 |
 | Cron'lar | `apps/web/vercel.json` → `app/api/cron/{reset-print-jobs,scrub-order-pii}` (`CRON_SECRET`) |
 | Mobil ekranlar | `apps/mobile/app/` (`(tabs)`, `checkout`, `payment`, `account`, `auth`) |
@@ -86,6 +89,8 @@ node scripts/check-i18n.mjs             # TR/EN anahtar eşitliği (web + mobil)
 - **Eski iyzico kodu** kalktı; `lib/iyzico.ts` varsa silinecek (`docs/PAYTR-KURULUM.md`).
 - **`model-files` için `getPublicUrl` KULLANMA:** bucket özel; görüntüleyici `fetchModelViewUrl` / `getModelViewUrl` ile imzalı adres alır.
 - **Modül seviyesinde sır isteyen istemci oluşturma** (ör. `new Resend(process.env.X)` dosyanın en üstünde): anahtarsız ortamda (CI) `next build` kırılır → istek anında oluştur.
+- **Para/güvenlik route'una test:** `apps/web/src/test/fakeSupabase.ts` ile route'u gerçek veritabanı olmadan çalıştır (örnek: `payment/callback/route.test.ts`). Testin gerçekten yakaladığını kodu bilerek bozup gör.
+- **CHECK kısıtında NULL tuzağı:** `col ~ '…'` NULL olunca CHECK geçer → `col IS NOT NULL AND …` yaz (019'da test yakaladı).
 - **Fiyat gösterimi her dilde ₺** (`formatPrice` → shared `formatTRY`); kurla $'a çevirme yok.
 
 ## Çalışma biçimi

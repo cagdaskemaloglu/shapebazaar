@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrderConfirmation } from "@/lib/email/resend";
 import { getPaytrConfig, verifyCallback, oidToOrderId, decideCallbackAction } from "@/lib/paytr";
 import { OFFER_TTL_HOURS } from "@/lib/planning";
+import { notifyPrintOffers } from "@/lib/offerEmail";
 
 /** `orders.plan` (payment/init yazar) */
 interface ScheduledPlan {
@@ -86,11 +87,15 @@ export async function POST(req: NextRequest) {
         }))
       : [{ order_id: o.id, batch_no: 0, status: "available", region }];
 
-    const { error } = await admin
+    // ignoreDuplicates + select → yalnız bu çağrıda GERÇEKTEN eklenen satırlar döner (tekrar bildirimde boş)
+    const { data: inserted, error } = await admin
       .from("print_jobs")
-      .upsert(rows, { onConflict: "order_id,batch_no", ignoreDuplicates: true });
-    if (error) console.error("[paytr callback] print_jobs upsert error:", error);
-    return !error;
+      .upsert(rows, { onConflict: "order_id,batch_no", ignoreDuplicates: true })
+      .select("order_id, order_item_id, quantity, offered_to, offer_expires_at, ship_by, status");
+    if (error) { console.error("[paytr callback] print_jobs upsert error:", error); return false; }
+    const newOffers = (inserted ?? []).filter((j) => j.status === "offered");
+    if (newOffers.length) await notifyPrintOffers(admin, newOffers).catch((e) => console.error("[paytr callback] teklif e-postası:", e));
+    return true;
   }
 
   switch (action.kind) {

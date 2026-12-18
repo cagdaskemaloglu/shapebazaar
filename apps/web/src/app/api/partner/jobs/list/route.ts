@@ -13,6 +13,16 @@ import { reassignOffer } from "@/lib/offers";
  * buyer ne admin olduğu için browser client'la bu join'ler boş dönüyordu
  * (iş havuzda görünüyor ama sipariş/ürün bilgisi eksik geliyordu).
  */
+type JobRow = {
+  id: string;
+  printer_id: string | null;
+  order_item_id: string | null;
+  quantity: number | null;
+  order: { id: string; recipient_name: string | null; address_line1: string | null; phone: string | null; [k: string]: unknown } | null;
+  [k: string]: unknown;
+};
+type ItemRow = { id: string; order_id: string; quantity: number | null; [k: string]: unknown };
+
 export async function GET() {
   const userClient = await createClient();
   const { data: { user } } = await userClient.auth.getUser();
@@ -82,10 +92,10 @@ export async function GET() {
     .order("offer_expires_at", { ascending: true });
   if (offersErr) console.error("[partner/jobs/list] offers fetch error:", offersErr);
 
-  const allJobs    = [...(pool ?? []), ...(mine ?? []), ...(offers ?? [])];
-  const printerIds = [...new Set(allJobs.map((j: any) => j.printer_id).filter(Boolean))];
+  const allJobs    = [...(pool ?? []), ...(mine ?? []), ...(offers ?? [])] as unknown as JobRow[];
+  const printerIds = [...new Set(allJobs.map((j) => j.printer_id).filter(Boolean))] as string[];
 
-  let printerMap: Record<string, { full_name: string | null; username: string | null }> = {};
+  const printerMap: Record<string, { full_name: string | null; username: string | null }> = {};
   if (printerIds.length > 0) {
     const { data: printers } = await admin
       .from("profiles")
@@ -96,8 +106,8 @@ export async function GET() {
     }
   }
 
-  const orderIds = [...new Set(allJobs.map((j: any) => j.order?.id).filter(Boolean))];
-  let itemsMap: Record<string, any[]> = {};
+  const orderIds = [...new Set(allJobs.map((j) => j.order?.id).filter(Boolean))] as string[];
+  const itemsMap: Record<string, ItemRow[]> = {};
   if (orderIds.length > 0) {
     const { data: items } = await admin
       .from("order_items")
@@ -110,8 +120,8 @@ export async function GET() {
   }
 
   // Bu yazıcının yüklediği fotoğraflar (bekleyenler dahil), kalem bazında
-  const allItemIds = Object.values(itemsMap).flat().map((i: any) => i.id);
-  let photosMap: Record<string, any[]> = {};
+  const allItemIds = Object.values(itemsMap).flat().map((i) => i.id);
+  const photosMap: Record<string, { id: string; status: string; photo_url: string | null; thumb_url: string | null }[]> = {};
   if (allItemIds.length > 0) {
     const { data: photos } = await admin
       .from("print_photos")
@@ -127,15 +137,23 @@ export async function GET() {
     }
   }
 
-  function enrich(jobs: any[]) {
+  // Alıcının adı/adresi/telefonu yalnızca işi üstlenmiş yazıcıya gider; havuz ve teklif
+  // aşamasında yalnız il/ilçe görünür (teklif kabul edilince açılır).
+  function redactOrder(j: JobRow) {
+    if (!j.order || j.printer_id === user!.id) return j.order;
+    return { ...j.order, recipient_name: null, address_line1: null, phone: null };
+  }
+
+  function enrich(jobs: JobRow[]) {
     return jobs.map((j) => ({
       ...j,
+      order: redactOrder(j),
       printer_full_name: j.printer_id ? printerMap[j.printer_id]?.full_name ?? null : null,
       printer_username:  j.printer_id ? printerMap[j.printer_id]?.username  ?? null : null,
       // Parti işi yalnız kendi satırını ve parti adedini görür; standart iş siparişin tamamını
       items: (itemsMap[j.order?.id ?? ""] ?? [])
-        .filter((it: any) => !j.order_item_id || it.id === j.order_item_id)
-        .map((it: any) => ({
+        .filter((it) => !j.order_item_id || it.id === j.order_item_id)
+        .map((it) => ({
           ...it, line_quantity: it.quantity ?? 1,
           quantity: j.order_item_id ? j.quantity : it.quantity ?? 1, photos: photosMap[it.id] ?? [],
         })),
@@ -144,9 +162,9 @@ export async function GET() {
 
   return NextResponse.json({
     partnerRegion: region,
-    poolJobs:      enrich(pool ?? []),
-    myJobs:        enrich(mine ?? []),
-    offers:        enrich(offers ?? []),
+    poolJobs:      enrich((pool ?? []) as unknown as JobRow[]),
+    myJobs:        enrich((mine ?? []) as unknown as JobRow[]),
+    offers:        enrich((offers ?? []) as unknown as JobRow[]),
     earnings:      myProfile.wallet_balance ?? 0,
   });
 }

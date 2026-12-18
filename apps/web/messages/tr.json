@@ -157,7 +157,8 @@
     "terms": "Kullanım Koşulları",
     "cookies": "Çerez Politikası",
     "rights": "Tüm hakları saklıdır.",
-    "brandLine": "Küresel modeller · yerel üretim"
+    "brandLine": "Küresel modeller · yerel üretim",
+    "report": "Telif / şikâyet bildirimi"
   },
   "auth": {
     "loginTitle": "Hesabına giriş yap",
@@ -313,7 +314,8 @@
       "standard": "Standart",
       "solid": "Sağlam",
       "dense": "Masif"
-    }
+    },
+    "report": "Şikâyet et (telif / yasaklı ürün)"
   },
   "upload": {
     "pageTitle": "Model Yükle",
@@ -368,7 +370,29 @@
     "goToDashboard": "Dashboard'a git",
     "uploadAnother": "Yeni model yükle",
     "uploadFailed": "Yükleme sırasında hata oluştu. Lütfen tekrar deneyin.",
-    "missingFields": "Yayınlamak için eksik: {fields}"
+    "missingFields": "Yayınlamak için eksik: {fields}",
+    "sourceTitle": "Kaynak ve haklar",
+    "sourceSub": "Model sizin mi, yoksa başka bir eserden mi geliyor?",
+    "source": {
+      "original": "Özgün tasarımım",
+      "originalDesc": "Modeli ben tasarladım, tüm hakları bende.",
+      "licensed": "Lisanslı eser",
+      "licensedDesc": "Başkasının eseri; satışına izin veren bir lisansım var.",
+      "remix": "Türev / remix",
+      "remixDesc": "Başka bir modeli değiştirerek oluşturdum."
+    },
+    "sourceUrl": "Kaynak adresi",
+    "sourceLicense": "Kaynak lisansı",
+    "sourceLicenses": {
+      "cc0": "CC0 (kamu malı)",
+      "cc-by": "CC BY (atıf)",
+      "cc-by-sa": "CC BY-SA (atıf, aynı lisansla paylaş)",
+      "commercial": "Ticari lisans (satın aldım)",
+      "permission": "Hak sahibinden yazılı izin"
+    },
+    "sourceNcNote": "Ticari olmayan (NC) ya da türetilemez (ND) lisanslı modeller platformda satılamaz.",
+    "rightsDeclaration": "Bu modeli satma ve bastırma hakkına sahip olduğumu, verdiğim kaynak bilgisinin doğru olduğunu beyan ederim. Hak ihlali bildirimi gelirse model yayından kaldırılabilir.",
+    "rightsShort": "Hak beyanı"
   },
   "dashboard": {
     "overview": "Genel Bakış",
@@ -682,7 +706,9 @@
     "refundedAmount": "İade / iptal tutarı",
     "ordersLoaded": "{loaded} / {total} sipariş yüklendi (arama ve filtre yüklenenlerde çalışır)",
     "loadMore": "Daha fazla yükle",
-    "loadingMore": "Yükleniyor…"
+    "loadingMore": "Yükleniyor…",
+    "takedownsTab": "Şikâyetler",
+    "billingCorporate": "Kurumsal fatura"
   },
   "rating": {
     "title": "Değerlendirmeler",
@@ -909,6 +935,14 @@
     "footer": {
       "safe": "Güvenli Ödeme",
       "photoQc": "Fotoğraflı kalite kontrolü"
+    },
+    "billing": {
+      "corporate": "Kurumsal fatura istiyorum",
+      "companyName": "Şirket ünvanı",
+      "taxId": "Vergi no (VKN) / TCKN",
+      "taxOffice": "Vergi dairesi",
+      "taxIdInvalid": "Vergi numarası geçersiz görünüyor. 10 haneli VKN ya da 11 haneli TCKN girin.",
+      "invalid": "Kurumsal fatura bilgilerini kontrol edin: ünvan, geçerli bir VKN/TCKN ve vergi dairesi gerekli."
     }
   },
   "contact": {
@@ -1217,6 +1251,75 @@
     "cta": {
       "title": "Bir sonraki üretimini planlayalım",
       "subtitle": "Modelini yükle, adedi ve teslim süresini seç. Fiyat ve teslim tarihi saniyeler içinde belli olsun."
+    }
+  },
+  "report": {
+    "eyebrow": "Hak ihlali bildirimi",
+    "title": "Bir modeli şikâyet edin",
+    "intro": "Bir model telif hakkınızı ya da markanızı ihlal ediyorsa veya yasaklı bir ürünse bu formu doldurun. Ekibimiz bildirimi inceler; ihlal doğrulanırsa model yayından kaldırılır.",
+    "modelId": "Model kimliği",
+    "modelIdHint": "Model sayfasındaki şikâyet düğmesiyle geldiyseniz otomatik doludur.",
+    "name": "Adınız soyadınız",
+    "email": "E-posta adresiniz",
+    "role": "Eserle ilişkiniz",
+    "roles": {
+      "owner": "Hak sahibiyim",
+      "agent": "Hak sahibinin temsilcisiyim",
+      "other": "Diğer"
+    },
+    "reason": "Şikâyet nedeni",
+    "reasons": {
+      "copyright": "Telif hakkı ihlali",
+      "trademark": "Marka ihlali",
+      "prohibited": "Yasaklı ürün (silah parçası vb.)",
+      "other": "Diğer"
+    },
+    "originalUrl": "Özgün eserin adresi (varsa)",
+    "description": "Açıklama",
+    "sworn": "Verdiğim bilgilerin doğru olduğunu ve bu bildirimi iyi niyetle yaptığımı beyan ederim.",
+    "submit": "Bildirimi gönder",
+    "sending": "Gönderiliyor…",
+    "privacyNote": "Adınız ve e-postanız yalnızca bu bildirimi incelemek ve size dönüş yapmak için kullanılır.",
+    "doneTitle": "Bildiriminiz alındı",
+    "doneDesc": "İnceleyip e-posta ile size dönüş yapacağız.",
+    "errors": {
+      "RATE_LIMITED": "Çok fazla bildirim gönderdiniz. Lütfen daha sonra tekrar deneyin.",
+      "INVALID_MODEL": "Model bulunamadı. Model kimliğini kontrol edin.",
+      "INVALID_NAME": "Lütfen adınızı yazın.",
+      "INVALID_EMAIL": "Geçerli bir e-posta adresi yazın.",
+      "INVALID_URL": "Özgün eser adresi http(s):// ile başlamalı.",
+      "INVALID_DESCRIPTION": "Açıklama en az 10 karakter olmalı.",
+      "NOT_SWORN": "Lütfen beyan kutusunu işaretleyin.",
+      "generic": "Bildirim gönderilemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "takedownsAdmin": {
+    "hint": "Hak sahiplerinden gelen bildirimler. “Kaldır” modeli yayından indirir; tasarımcının önceki kaldırılmış şikâyet sayısı yanında görünür.",
+    "empty": "Açık şikâyet yok.",
+    "strikes": "{n} ihlal",
+    "notePlaceholder": "Karar notu (isteğe bağlı)",
+    "remove": "Kaldır",
+    "reject": "Reddet",
+    "confirmRemove": "Model yayından kaldırılsın mı?",
+    "confirmReject": "Şikâyet reddedilsin mi?",
+    "done": "Karar kaydedildi.",
+    "failed": "Kaydedilemedi",
+    "recent": "Son kararlar",
+    "status": {
+      "open": "Açık",
+      "removed": "Kaldırıldı",
+      "rejected": "Reddedildi"
+    },
+    "roles": {
+      "owner": "hak sahibi",
+      "agent": "temsilci",
+      "other": "diğer"
+    },
+    "reasons": {
+      "copyright": "Telif",
+      "trademark": "Marka",
+      "prohibited": "Yasaklı ürün",
+      "other": "Diğer"
     }
   }
 }

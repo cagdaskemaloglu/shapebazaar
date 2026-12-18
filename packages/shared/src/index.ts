@@ -13,3 +13,4 @@ export * from "./storage";
 export * from "./phone";
 export * from "./safeRedirect";
 export * from "./money";
+export * from "./billing";

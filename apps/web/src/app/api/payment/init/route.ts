@@ -5,7 +5,7 @@ import {
   getPaytrConfig, createPaytrToken, orderIdToOid, clientIp, PAYTR_PAYMENT_URL,
 } from "@/lib/paytr";
 import { SITE_URL } from "@/lib/siteUrl";
-import { PRICE_TOLERANCE_TL, normalizeTrPhone } from "@shapebazaar/shared";
+import { PRICE_TOLERANCE_TL, normalizeTrPhone, parseBilling } from "@shapebazaar/shared";
 import { quoteCart } from "@/lib/planning";
 
 export async function POST(req: NextRequest) {
@@ -23,6 +23,13 @@ export async function POST(req: NextRequest) {
         (address.district != null && (typeof address.district !== "string" || address.district.length > 80))) {
       return NextResponse.json({ error: "Teslimat adresi eksik veya geçersiz", code: "INVALID_ADDRESS" }, { status: 400 });
     }
+
+    // Fatura: bireysel (varsayılan) ya da kurumsal (ünvan + VKN/TCKN kontrol basamağıyla + vergi dairesi)
+    const billing = parseBilling(body?.billing);
+    if (!billing.ok) {
+      return NextResponse.json({ error: "Fatura bilgisi eksik veya geçersiz", code: "INVALID_BILLING", field: billing.field }, { status: 400 });
+    }
+    const bill = billing.value;
 
     const cfg = getPaytrConfig();
     if (!cfg) {
@@ -97,6 +104,11 @@ export async function POST(req: NextRequest) {
       due_at:         quote.deliveryDays ? new Date(Date.now() + quote.deliveryDays * 86400000).toISOString() : null,
       rush_rate:      quote.rushRate,
       parcels:        quote.parcels,
+      // Bireysel siparişte fatura kolonları yazılmaz (DB varsayılanı 'individual'): 020 uygulanmadan deploy edilse bile
+      // normal ödemeler çalışır; yalnız kurumsal sipariş 020'ye ihtiyaç duyar.
+      ...(bill.type === "corporate"
+        ? { billing_type: "corporate", billing_company: bill.companyName, billing_tax_id: bill.taxId, billing_tax_office: bill.taxOffice }
+        : {}),
     });
 
     if (orderErr) {

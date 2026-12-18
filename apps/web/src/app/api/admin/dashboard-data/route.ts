@@ -102,7 +102,7 @@ interface OrderItemRow {
 async function loadOrdersPage(admin: Admin, page: number) {
   const from = page * ORDERS_PAGE_SIZE;
   const { data, count } = await admin.from("orders")
-    .select("id,status,total_amount,created_at,city,recipient_name,buyer:profiles(full_name)", { count: "exact" })
+    .select("id,status,total_amount,created_at,city,recipient_name,billing_type,billing_company,billing_tax_id,billing_tax_office,buyer:profiles(full_name)", { count: "exact" })
     .order("created_at", { ascending: false })
     .range(from, from + ORDERS_PAGE_SIZE - 1);
 

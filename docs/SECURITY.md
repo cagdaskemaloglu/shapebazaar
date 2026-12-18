@@ -41,6 +41,11 @@
 | İletişim formu girdiyi kaçışsız HTML'e gömüyor ve **formdaki adrese otomatik yanıt** gönderiyordu | bizim alan adımızdan herhangi bir adrese saldırganın yazdığı içerikle e-posta (spam/oltalama), Resend kotası | Faz A: otomatik yanıt kaldırıldı, HTML kaçışı, uzunluk sınırı, bal küpü alanı, IP başına 5 istek/10 dk |
 | Teslim onayında kazançlar ayrı ayrı yazılıyordu (durum önce `delivered`) | yarıda kesilirse kazanç kaybı / defter ≠ bakiye, tekrar deneme yolu yok | 016 `payout_order_delivery()` (tek işlem, `payout_key` tekil) |
 | Giriş sonrası `?next=` doğrulanmıyordu (`${origin}${next}`) | `?next=@kotu.com` → `https://site@kotu.com` açık yönlendirme (oltalama) | Faz A: `safeNextPath` (shared, testli) — auth callback + giriş formu |
+| 3MF tamamen belleğe açılıyordu (`unzipSync`) | küçük bir zip bombası geometri fonksiyonunu bellek tükenmesiyle düşürür | Faz B: `lib/zip3mf.ts` akış hâlinde açar, açılmış bayt 256 MB'ı aşınca durur (başlıktaki boyut yalan olsa da; testli) |
+| `admin/setup` sayfası `ADMIN_SETUP_KEY` ile herkesi admin yapabiliyordu | anahtar sızarsa/silinmezse tam yetki | Faz B: sayfa kaldırıldı; admin ataması SQL Editor'da (`UPDATE profiles SET role='admin' WHERE id=…`) |
+| Yazıcı havuzu başka yazıcıların üstlendiği işlerde ve tekliflerde alıcının ad/adres/telefonunu döndürüyordu | gereksiz kişisel veri ifşası | Faz B: `partner/jobs/list` yalnız işi üstlenen yazıcıya gönderir; diğerlerinde yalnız il/ilçe |
+| E-posta şablonları kullanıcı girdisini (ad, model başlığı, takip no) kaçışsız gömüyordu | e-postada HTML/bağlantı enjeksiyonu (oltalama) | Faz B: `escapeHtml` + konu satırında satır sonu temizliği (testli) |
+| Güvenlik başlıkları eksikti (HSTS, CSP, Permissions-Policy) | tıklama hırsızlığı, `<base>` enjeksiyonu, protokol düşürme | Faz B: `next.config.ts` — HSTS, Permissions-Policy, CSP (`frame-ancestors/base-uri/object-src/form-action` uygulanır; kaynak yönergeleri **report-only**) |
 
 ## 4. Yeni özellik kontrol listesi
 - [ ] Yeni tablo: RLS açık mı? Kullanıcıdan yazma yetkisi alındı mı? Hassas yazma service-role'de mi?
@@ -65,9 +70,11 @@
 - **Görüntüleyici hâlâ orijinal dosyayı indirir** (imzalı, 10 dk). Yayındaki modelin sayfasını açan kişi dosyayı tarayıcı geliştirici araçlarından kaydedebilir. Kalıcı çözüm: sunucuda üretilen düşük çözünürlüklü/filigranlı önizleme (GLB) — `docs/STARTUP-PLANI.md` Faz E. Bugünkü kazanç: kalıcı herkese açık adres yok, yayında olmayan dosyalar kapalı, adresler süreli.
 - `print-photos` bucket'ı herkese açık: onay bekleyen fotoğrafın adresini bilen önceden görebilir (UUID adlar tahmin edilemez).
 - Çekim ödemesi elle (banka); admin onayı kritik. Para tutan **cüzdan sistemi mevzuat/pazaryeri uyumu** için PayTR ve muhasebeciyle netleştirilmeli.
-- Oran sınırlama: yalnız iletişim formunda ve **süreç içi** (`lib/rateLimit.ts`; sunucusuz ortamda her örneğin kendi sayacı → en iyi çaba). Ödeme başlatma, hesap silme, teklif vb. için kalıcı/dağıtık sınır (Upstash/Vercel WAF) Faz B'de. Supabase Auth'un yerleşik limitleri geçerli.
+- Oran sınırlama: yalnız iletişim ve şikâyet formlarında ve **süreç içi** (`lib/rateLimit.ts`; sunucusuz ortamda her örneğin kendi sayacı → en iyi çaba). Ödeme başlatma, hesap silme, teklif vb. için kalıcı/dağıtık sınır (Upstash/Vercel WAF) Faz B'de. Supabase Auth'un yerleşik limitleri geçerli.
 - Aralık 2026: canlıda `security_audit.sql` sorgu 1 tümü `true` (011, 012 uygulanmış; 013–015 kontrolleri de `true`). Her migration'dan sonra yeniden çalıştır.
 - Yazıcı üstlendiği işte `deadline`'ı tarayıcıdan uzatabilir (008 kolon yetkisi) → `reset-print-jobs` işi geç geri alır. Toplu siparişte asıl tarih `ship_by` (yazıcı yazamaz); gerekirse üstlenme/baskıya alma da sunucu API'sine taşınmalı.
-- `partner/jobs/list` teklif edilen partide alıcının adresini kabulden önce de döndürür (havuzdaki işlerde de böyle; arayüz teklif kartında göstermiyor). Sıkılaştırılabilir.
+- **CSP kaynak yönergeleri yalnız raporlanıyor** (`Content-Security-Policy-Report-Only`). Canlıda tarayıcı konsolunda ihlal görülmezse `next.config.ts`'te `CSP_REPORT_ONLY` içeriği `CSP_ENFORCED`'a taşınmalı. `script-src 'unsafe-inline'` nonce'a geçilene kadar kalır.
+- Lisans beyanı tasarımcının **beyanıdır**; platform kaynağı doğrulamıyor. Şikâyet gelince admin karar verir (`takedown_requests`); tekrar ihlal sayısı panelde görünür, otomatik hesap kapatma yok.
+- Şikâyet formu herkese açık (giriş yok): IP başına saatte 5 + bal küpü, süreç içi sınır (en iyi çaba).
 - CI migration iş akışı çalışmıyor (secret'lar) → migration'lar elle uygulanıyor. **Dikkat:** secret'lar düzeltilirse iş akışı main'e push'ta tüm yeni migration'ları sırayla uygular — 018'in "önce kod" kuralı bozulur (kısa süre). Staging + onay adımı Faz B'de.
-- **Uygulama CI'ı (`.github/workflows/ci.yml`)** her push'ta testleri, tip denetimini, `next build`'i, mobil `tsc`'yi ve SQL testlerini çalıştırır; lint henüz engellemez (eski ~70 hata).
+- **Uygulama CI'ı (`.github/workflows/ci.yml`)** her push'ta testleri, tip denetimini, `next build`'i, mobil `tsc`'yi ve SQL testlerini çalıştırır; lint hataları engeller (React Compiler önerileri uyarı).

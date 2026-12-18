@@ -182,7 +182,7 @@ export function DesignerProfileClient({ designerId }: { designerId: string }) {
               { id: "newest",  label: t("sort.newest")  },
               { id: "rating",  label: t("sort.rating")  },
             ].map((s) => (
-              <button key={s.id} onClick={() => setSort(s.id as any)}
+              <button key={s.id} onClick={() => setSort(s.id as typeof sort)}
                 className={`px-3 py-1.5 rounded-lg text-xs transition-all ${sort === s.id ? "bg-[rgba(255,107,53,0.1)] text-[#FF6B35] font-medium" : "text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"}`}>
                 {s.label}
               </button>

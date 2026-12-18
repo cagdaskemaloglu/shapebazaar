@@ -578,7 +578,7 @@ function WalletTab({ balance, userId, t, locale }: {
                   {w.admin_note && <div className="text-xs text-red-500 mt-0.5">{w.admin_note}</div>}
                 </div>
                 <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_COLORS[w.status] ?? ""}`}>
-                  {t(`withdrawal${w.status.charAt(0).toUpperCase() + w.status.slice(1)}` as any)}
+                  {t(`withdrawal${w.status.charAt(0).toUpperCase() + w.status.slice(1)}` as Parameters<typeof t>[0])}
                 </span>
               </div>
             ))}

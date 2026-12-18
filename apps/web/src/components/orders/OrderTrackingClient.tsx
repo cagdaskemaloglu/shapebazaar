@@ -62,7 +62,7 @@ export function OrderTrackingClient({ order, items, locale }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const currentStepIndex = STATUS_STEPS.indexOf(status as any);
+  const currentStepIndex = STATUS_STEPS.indexOf(status as (typeof STATUS_STEPS)[number]);
 
   async function confirmDelivery() {
     setConfirming(true);
